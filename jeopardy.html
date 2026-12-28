@@ -4547,6 +4547,86 @@ const BUILTIN_PACKS = [
         "The Vatican"
       ]
     }
+  },
+  {
+    "id": "kids_5_12",
+    "name": "Kids (5–12) Fun Pack",
+    "single": [
+      {
+        "category": "Amazing Animals",
+        "clues": [
+          { "v": 100, "c": "Which huge gray land animal has a long trunk and big ears?", "a": "Elephant", "al": ["An elephant"] },
+          { "v": 200, "c": "What black-and-white bird cannot fly but swims like a pro in icy water?", "a": "Penguin", "al": ["A penguin"] },
+          { "v": 300, "c": "Which animal is the tallest living land animal on Earth?", "a": "Giraffe", "al": ["A giraffe"] },
+          { "v": 400, "c": "What is a baby kangaroo called?", "a": "Joey", "al": ["A joey"] },
+          { "v": 500, "c": "How many arms does an octopus have?", "a": "8", "al": ["Eight"] }
+        ]
+      },
+      {
+        "category": "Space & Weather",
+        "clues": [
+          { "v": 100, "c": "What is the closest star to Earth that keeps us warm?", "a": "The Sun", "al": ["Sun"] },
+          { "v": 200, "c": "What colorful arch appears in the sky when sun shines through rain?", "a": "Rainbow", "al": ["A rainbow"] },
+          { "v": 300, "c": "Which planet is famous for its big shiny rings?", "a": "Saturn", "al": [] },
+          { "v": 400, "c": "Which planet is called the Red Planet?", "a": "Mars", "al": [] },
+          { "v": 500, "c": "What is the frozen water that falls from clouds in winter flakes?", "a": "Snow", "al": ["Snowflakes"] }
+        ]
+      },
+      {
+        "category": "Animated Movies",
+        "clues": [
+          { "v": 100, "c": "In Frozen, what is the name of the funny talking snowman?", "a": "Olaf", "al": [] },
+          { "v": 200, "c": "In Toy Story, what is the name of the cowboy toy?", "a": "Woody", "al": ["Sheriff Woody"] },
+          { "v": 300, "c": "What kind of fish is Nemo in Finding Nemo?", "a": "Clownfish", "al": ["Clown fish"] },
+          { "v": 400, "c": "Who is the young lion cub who becomes king in The Lion King?", "a": "Simba", "al": [] },
+          { "v": 500, "c": "What color are the Minions in Despicable Me?", "a": "Yellow", "al": [] }
+        ]
+      },
+      {
+        "category": "Fairy Tales & Books",
+        "clues": [
+          { "v": 100, "c": "Which girl left a glass slipper behind at the royal ball?", "a": "Cinderella", "al": [] },
+          { "v": 200, "c": "How many bears lived in the cottage Goldilocks visited?", "a": "3", "al": ["Three"] },
+          { "v": 300, "c": "What did Jack trade his family's cow for before climbing a giant vine?", "a": "Magic beans", "al": ["Beans"] },
+          { "v": 400, "c": "Which wooden puppet's nose grew longer whenever he told a lie?", "a": "Pinocchio", "al": [] },
+          { "v": 500, "c": "What color hood did the girl visiting Grandma wear?", "a": "Red", "al": ["Little Red Riding Hood"] }
+        ]
+      },
+      {
+        "category": "Yummy Food",
+        "clues": [
+          { "v": 100, "c": "What sweet yellow fruit do monkeys love to peel?", "a": "Banana", "al": ["A banana"] },
+          { "v": 200, "c": "What frozen treat is scooped into a waffle cone?", "a": "Ice cream", "al": [] },
+          { "v": 300, "c": "What breakfast food is round, flat, and usually topped with maple syrup?", "a": "Pancake", "al": ["Pancakes"] },
+          { "v": 400, "c": "What sticky golden treat do honeybees make?", "a": "Honey", "al": [] },
+          { "v": 500, "c": "What Italian dish is round, flat, and topped with sauce and melted cheese?", "a": "Pizza", "al": [] }
+        ]
+      },
+      {
+        "category": "School & Sports",
+        "clues": [
+          { "v": 100, "c": "In soccer, what is the only player who can catch the ball with their hands?", "a": "Goalie", "al": ["Goalkeeper", "Goal keeper"] },
+          { "v": 200, "c": "How many sides does a triangle have?", "a": "3", "al": ["Three"] },
+          { "v": 300, "c": "What wax sticks do you use in kindergarten to color a picture?", "a": "Crayons", "al": ["Crayon"] },
+          { "v": 400, "c": "In baseball, how many bases do you run around to score a home run (including home)?", "a": "4", "al": ["Four"] },
+          { "v": 500, "c": "What primary colors do you mix together to make green?", "a": "Blue and yellow", "al": ["Yellow and blue"] }
+        ]
+      }
+    ],
+    "double": [],
+    "alternates": [
+      { "c": "What do caterpillars turn into after leaving their chrysalis?", "a": "Butterfly", "al": ["Butterflies"] },
+      { "c": "What is the largest ocean on Earth?", "a": "Pacific Ocean", "al": ["Pacific"] },
+      { "c": "What season comes right after winter?", "a": "Spring", "al": [] },
+      { "c": "How many days are in one week?", "a": "7", "al": ["Seven"] },
+      { "c": "What sound does a cow make?", "a": "Moo", "al": [] }
+    ],
+    "final": {
+      "category": "Dinosaurs & History",
+      "c": "Which giant meat-eating dinosaur has a name that means 'tyrant lizard king'?",
+      "a": "Tyrannosaurus rex",
+      "al": ["T-Rex", "T rex", "T. rex", "Tyrannosaurus"]
+    }
   }
 ];
 
@@ -5178,10 +5258,11 @@ function loadBoardForRound(roundName) {
   state.round = roundName;
   if (roundName === 'single') {
     const isParty = state.mode === 'party';
-    state.board = cloneRoundCategories(pack.single, 1, isParty ? 4 : 5, isParty ? 4 : 5, isParty ? 1 : 1);
+    const catLimit = isParty ? 4 : pack.single.length;
+    state.board = cloneRoundCategories(pack.single, 1, isParty ? 4 : 5, catLimit, isParty ? 1 : 1);
   } else if (roundName === 'double') {
     const src = (pack.double && pack.double.length) ? pack.double : pack.single;
-    state.board = cloneRoundCategories(src, 2, 5, 5, 2);
+    state.board = cloneRoundCategories(src, 2, 5, src.length, 2);
   }
   state.finalClue = pack.final || BUILTIN_PACKS[0].final;
   state.activeClue = null;

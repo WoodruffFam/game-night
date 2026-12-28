@@ -1649,7 +1649,8 @@ Feud</h1>
               <option value="Christmas">Christmas (20)</option>
               <option value="Thanksgiving">Thanksgiving (12)</option>
               <option value="Everyday Fun">Everyday Fun (10)</option>
-              <option value="all">All Categories (42)</option>
+              <option value="Kids (5–12)">Kids (5–12) (5)</option>
+              <option value="all">All Categories (47)</option>
             </select>
             <button id="btn-admin-fast-all" class="chip-btn">Select Category</button>
             <button id="btn-admin-fast-rand5" class="chip-btn">Pick 5 Random</button>
@@ -1870,7 +1871,19 @@ const EXTRA_CATEGORY_QUESTIONS = [
   { id: 'th_7', setName: 'Travel & Holidays', checked: false, q: "Name something that can make holiday travel stressful.", a: [["Traffic",30],["Delays",24],["Crowds",16],["Bad weather",13],["Lost luggage",8]] },
   { id: 'th_8', setName: 'Travel & Holidays', checked: false, q: "Name a souvenir people bring home.", a: [["T-shirt",32],["Magnet",28],["Keychain",18],["Mug",12],["Postcard",8]] },
   { id: 'th_9', setName: 'Travel & Holidays', checked: false, q: "Name something you see at a Fourth of July party.", a: [["Fireworks",44],["Flags",20],["Grill",16],["Hot dogs",10],["Sparklers",6]] },
-  { id: 'th_10', setName: 'Travel & Holidays', checked: false, q: "Name something people do on New Year's Eve.", a: [["Count down",36],["Watch the ball drop",24],["Make resolutions",16],["Go to a party",14],["Set off fireworks",8]] }
+  { id: 'th_10', setName: 'Travel & Holidays', checked: false, q: "Name something people do on New Year's Eve.", a: [["Count down",36],["Watch the ball drop",24],["Make resolutions",16],["Go to a party",14],["Set off fireworks",8]] },
+
+  // Kids (5–12)
+  { id: 'kd_1', setName: 'Kids (5–12)', checked: false, q: "Name a favorite playground activity.", a: [["Swings",34],["Slide",24],["Monkey bars",14],["Tag",10],["Sandbox",8],["Seesaw",6],["Jump rope",4]] },
+  { id: 'kd_2', setName: 'Kids (5–12)', checked: false, q: "Name a popular pizza topping for kids.", a: [["Pepperoni",38],["Cheese",32],["Sausage",11],["Ham/Pineapple",8],["Mushrooms",6],["Olives",5]] },
+  { id: 'kd_3', setName: 'Kids (5–12)', checked: false, q: "Name an animal you see at the zoo.", a: [["Lion",26],["Elephant",20],["Monkey",18],["Giraffe",14],["Tiger",10],["Penguin",7],["Zebra",5]] },
+  { id: 'kd_4', setName: 'Kids (5–12)', checked: false, q: "Name something you bring to a sleepover.", a: [["Sleeping bag",30],["Pillow",22],["Pajamas",18],["Toothbrush",12],["Flashlight",9],["Snacks",5],["Stuffed animal",4]] },
+  { id: 'kd_5', setName: 'Kids (5–12)', checked: false, q: "Name a favorite ice cream flavor.", a: [["Chocolate",32],["Vanilla",24],["Strawberry",14],["Cookies and cream",12],["Mint chocolate chip",10],["Cookie dough",8]] },
+  { id: 'kd_6', setName: 'Kids (5–12)', checked: false, q: "Name something kids pretend to be.", a: [["Superhero",34],["Pirate",18],["Princess/Prince",16],["Dinosaur",12],["Astronaut",10],["Doctor",6],["Teacher",4]] },
+  { id: 'kd_7', setName: 'Kids (5–12)', checked: false, q: "Name a classic school lunch food.", a: [["PB&J sandwich",30],["Pizza",22],["Chicken nuggets",16],["Mac and cheese",12],["Apple/Fruit",10],["String cheese",6],["Chips",4]] },
+  { id: 'kd_8', setName: 'Kids (5–12)', checked: false, q: "Name something you find in a backpack.", a: [["Pencils/Crayons",28],["Books",22],["Folders/Notebooks",18],["Lunchbox",14],["Water bottle",10],["Eraser",5],["Snacks",3]] },
+  { id: 'kd_9', setName: 'Kids (5–12)', checked: false, q: "Name a superhero power kids wish they had.", a: [["Flying",38],["Invisibility",22],["Super speed",14],["Super strength",12],["Reading minds",8],["Laser eyes",6]] },
+  { id: 'kd_10', setName: 'Kids (5–12)', checked: false, q: "Name something you do on a snow day.", a: [["Sledding",32],["Build a snowman",28],["Snowball fight",18],["Drink hot cocoa",12],["Snow angels",6],["Watch movies",4]] }
 ];
 
 const EXTRA_FAST_MONEY = [
@@ -1883,7 +1896,14 @@ const EXTRA_FAST_MONEY = [
   { id: 'gfm_7', setName: 'Everyday Fun', q: "Name something you open.", a: [["Door",38],["Window",20],["Present",14],["Mail",12],["Jar",8]] },
   { id: 'gfm_8', setName: 'Everyday Fun', q: "Name something that's round.", a: [["Ball",40],["Wheel",18],["Earth",14],["Plate",10],["Pizza",8],["Coin",6]] },
   { id: 'gfm_9', setName: 'Everyday Fun', q: "Name a sport played with a ball.", a: [["Football",30],["Basketball",26],["Baseball",22],["Soccer",12],["Tennis",6]] },
-  { id: 'gfm_10', setName: 'Everyday Fun', q: "Name a state that's always warm.", a: [["Florida",52],["Hawaii",20],["Arizona",12],["California",8],["Texas",6]] }
+  { id: 'gfm_10', setName: 'Everyday Fun', q: "Name a state that's always warm.", a: [["Florida",52],["Hawaii",20],["Arizona",12],["California",8],["Texas",6]] },
+
+  // Kids (5–12)
+  { id: 'kdfm_1', setName: 'Kids (5–12)', q: "Name a color in a rainbow.", a: [["Red",28],["Blue",22],["Yellow",16],["Green",14],["Purple",12],["Orange",8]] },
+  { id: 'kdfm_2', setName: 'Kids (5–12)', q: "Name a fruit kids love to eat.", a: [["Apple",26],["Strawberry",22],["Banana",20],["Watermelon",14],["Grapes",10],["Orange",8]] },
+  { id: 'kdfm_3', setName: 'Kids (5–12)', q: "Name a pet people keep at home.", a: [["Dog",44],["Cat",32],["Fish",10],["Hamster",6],["Bunny",5],["Turtle",3]] },
+  { id: 'kdfm_4', setName: 'Kids (5–12)', q: "Name a game you play at recess.", a: [["Tag",36],["Hide and seek",20],["Kickball",16],["Four square",12],["Jump rope",10],["Soccer",6]] },
+  { id: 'kdfm_5', setName: 'Kids (5–12)', q: "Name something you put on pancakes.", a: [["Syrup",56],["Butter",22],["Whipped cream",10],["Strawberries",7],["Chocolate chips",5]] }
 ];
 
 // --- AUDIO ENGINE (Web Audio API, no external files) ---
@@ -3435,7 +3455,7 @@ function updateAdminCounts() {
 function populateSetFilterDropdown() {
   const sel = $('admin-main-set-filter');
   const prev = state.mainSetFilter || 'Christmas';
-  sel.innerHTML = '<option value="Christmas">Christmas (47)</option><option value="Thanksgiving">Thanksgiving (27)</option><option value="Food &amp; Kitchen">Food &amp; Kitchen (12)</option><option value="Everyday Fun">Everyday Fun (12)</option><option value="Travel &amp; Holidays">Travel &amp; Holidays (10)</option>';
+  sel.innerHTML = '<option value="Christmas">Christmas (47)</option><option value="Thanksgiving">Thanksgiving (27)</option><option value="Food &amp; Kitchen">Food &amp; Kitchen (12)</option><option value="Everyday Fun">Everyday Fun (12)</option><option value="Travel &amp; Holidays">Travel &amp; Holidays (10)</option><option value="Kids (5–12)">Kids (5–12) (10)</option>';
   state.customSets.forEach(cs => {
     const opt = document.createElement('option');
     opt.value = cs.name;
