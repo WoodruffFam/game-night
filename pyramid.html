@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>$100,000 Pyramid</title>
+<style>
+  :root {
+    --bg-deep: #041d29;
+    --bg-teal: #084a5e;
+    --panel: rgba(7, 30, 54, 0.92);
+    --panel-soft: rgba(11, 44, 76, 0.82);
+    --border: rgba(255, 255, 255, 0.16);
+    --gold: #ffc20e;
+    --gold-bright: #ffe169;
+    --gold-dark: #c98a00;
+    --green: #10b981;
+    --green-dark: #047857;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --red-dark: #991b1b;
+    --purple: #7c3aed;
+    --blue: #0ea5e9;
+    --muted: #b5d1de;
+    --white: #ffffff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    min-height: 100%;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 50% 6%, #0d697f 0%, #063547 46%, #02121d 100%);
+    color: var(--white);
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 14% 16%, rgba(255, 194, 14, 0.14) 0%, transparent 28%),
+      radial-gradient(circle at 86% 20%, rgba(124, 58, 237, 0.18) 0%, transparent 30%),
+      radial-gradient(circle at 50% 96%, rgba(16, 185, 129, 0.16) 0%, transparent 36%);
+    z-index: 0;
+  }
+
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 60;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 16px 18px 36px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Top bar */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .brand-mini {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    font-size: 1rem;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+
+  .tri-logo {
+    width: 0;
+    height: 0;
+    border-left: 11px solid transparent;
+    border-right: 11px solid transparent;
+    border-bottom: 20px solid var(--gold);
+    filter: drop-shadow(0 0 8px rgba(255, 194, 14, 0.55));
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pill-btn {
+    background: rgba(7, 30, 54, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: var(--white);
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 7px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+  }
+  .pill-btn:hover:not(:disabled) {
+    border-color: var(--gold);
+    background: rgba(14, 52, 92, 0.95);
+  }
+  .pill-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+  .pill-btn.gold {
+    border-color: rgba(255, 194, 14, 0.65);
+    color: var(--gold);
+  }
+
+  /* Scoreboard strip */
+  .scoreboard {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .score-card {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .score-card.active {
+    border-color: var(--gold);
+    box-shadow: 0 0 22px rgba(255, 194, 14, 0.28);
+  }
+  .score-name {
+    font-weight: 800;
+    font-size: 0.96rem;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+  .score-card.active .score-name {
+    color: var(--gold);
+  }
+  .score-val {
+    font-size: clamp(1.5rem, 3.2vw, 2.2rem);
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    color: var(--white);
+  }
+  .round-pill {
+    background: linear-gradient(135deg, rgba(124, 58, 237, 0.9), rgba(79, 70, 229, 0.9));
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* Views */
+  .view { display: none; flex: 1; flex-direction: column; }
+  .view.active { display: flex; }
+
+  /* Home / Setup */
+  .hero {
+    text-align: center;
+    padding: 18px 12px 24px;
+  }
+  .hero-badge {
+    display: inline-block;
+    background: rgba(255, 194, 14, 0.16);
+    border: 1px solid rgba(255, 194, 14, 0.55);
+    color: var(--gold);
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+  }
+  .hero h1 {
+    font-size: clamp(2.2rem, 6vw, 4.1rem);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    text-shadow: 0 8px 26px rgba(0, 0, 0, 0.45);
+    margin-bottom: 10px;
+  }
+  .hero h1 span { color: var(--gold); }
+  .hero p {
+    color: var(--muted);
+    font-size: clamp(0.95rem, 2vw, 1.12rem);
+    max-width: 650px;
+    margin: 0 auto;
+    line-height: 1.48;
+  }
+
+  .setup-card {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 22px;
+    padding: 24px;
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.4);
+  }
+  .setup-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .field label {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%;
+    background: rgba(4, 20, 36, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 12px;
+    padding: 11px 13px;
+    color: var(--white);
+    font-size: 0.96rem;
+    font-family: inherit;
+    font-weight: 600;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none;
+    border-color: var(--gold);
+  }
+
+  .tip-strip {
+    background: rgba(255, 194, 14, 0.1);
+    border: 1px solid rgba(255, 194, 14, 0.35);
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 0.88rem;
+    color: #ffe8a3;
+    line-height: 1.45;
+    margin-bottom: 18px;
+    text-align: center;
+  }
+
+  .cta-row {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 14px;
+    padding: 13px 24px;
+    font-size: 1rem;
+    font-weight: 900;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.06); }
+  .btn:active:not(:disabled) { transform: translateY(0); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-gold {
+    background: linear-gradient(180deg, #ffd447 0%, #f5a600 100%);
+    color: #141414;
+    box-shadow: 0 8px 22px rgba(255, 194, 14, 0.35);
+  }
+  .btn-green {
+    background: linear-gradient(180deg, #22d393 0%, #059669 100%);
+    color: #032219;
+    box-shadow: 0 8px 22px rgba(16, 185, 129, 0.32);
+  }
+  .btn-amber {
+    background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+    color: #1e1200;
+    box-shadow: 0 8px 20px rgba(245, 158, 11, 0.28);
+  }
+  .btn-red {
+    background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+    color: #ffffff;
+    box-shadow: 0 8px 20px rgba(239, 68, 68, 0.28);
+  }
+  .btn-ghost {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: var(--white);
+  }
+
+  /* Pyramid Formation (used in both Main Board & Winner's Circle) */
+  .board-header {
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .board-header h2 {
+    font-size: clamp(1.35rem, 3vw, 2rem);
+    font-weight: 900;
+    margin-bottom: 4px;
+  }
+  .board-header p {
+    color: var(--muted);
+    font-size: 0.94rem;
+  }
+
+  .pyramid {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto 20px;
+  }
+
+  .pyr-row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .pyr-tile {
+    background: linear-gradient(160deg, rgba(16, 56, 98, 0.95) 0%, rgba(7, 28, 52, 0.98) 100%);
+    border: 2px solid rgba(255, 194, 14, 0.55);
+    border-radius: 16px;
+    padding: 18px 14px;
+    min-height: 106px;
+    width: calc(33.33% - 8px);
+    max-width: 300px;
+    min-width: 150px;
+    color: var(--white);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.38);
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    position: relative;
+  }
+  .pyr-tile:hover:not(:disabled) {
+    transform: translateY(-3px) scale(1.02);
+    border-color: var(--gold-bright);
+    box-shadow: 0 16px 32px rgba(255, 194, 14, 0.25);
+  }
+  .pyr-tile.used {
+    opacity: 0.45;
+    border-color: rgba(255, 255, 255, 0.18);
+    background: rgba(8, 22, 38, 0.72);
+    cursor: default;
+  }
+  .pyr-tile .tile-tag {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .pyr-tile .tile-title {
+    font-size: clamp(0.95rem, 1.9vw, 1.24rem);
+    font-weight: 900;
+    line-height: 1.18;
+    text-transform: uppercase;
+  }
+  .pyr-tile .tile-sub {
+    font-size: 0.76rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .pyr-tile.bonus {
+    border-color: #c084fc;
+    box-shadow: 0 0 22px rgba(168, 85, 247, 0.32);
+  }
+  .pyr-tile.bonus .tile-tag { color: #e9d5ff; }
+
+  /* Ready / Turn-away Screen */
+  .ready-card {
+    background: var(--panel);
+    border: 2px solid var(--gold);
+    border-radius: 26px;
+    padding: clamp(24px, 5vw, 44px);
+    max-width: 760px;
+    width: 100%;
+    margin: auto;
+    text-align: center;
+    box-shadow: 0 0 40px rgba(255, 194, 14, 0.2), 0 20px 44px rgba(0, 0, 0, 0.45);
+  }
+  .turn-away-pill {
+    display: inline-block;
+    background: rgba(239, 68, 68, 0.18);
+    border: 1px solid rgba(248, 113, 113, 0.65);
+    color: #fecaca;
+    font-size: 0.85rem;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border-radius: 999px;
+    margin-bottom: 14px;
+  }
+  .ready-cat {
+    font-size: clamp(1.9rem, 4.8vw, 3.2rem);
+    font-weight: 900;
+    color: var(--gold);
+    text-transform: uppercase;
+    line-height: 1.1;
+    margin: 12px 0;
+  }
+  .ready-sub {
+    color: #d6e7f0;
+    font-size: 1.02rem;
+    line-height: 1.5;
+    max-width: 540px;
+    margin: 0 auto 24px;
+  }
+
+  /* Active Main Round */
+  .timer-wrap {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 20px;
+    padding: 12px 20px 14px;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  .timer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .round-cat-chip {
+    font-size: 0.88rem;
+    font-weight: 900;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    background: rgba(255, 194, 14, 0.12);
+    border: 1px solid rgba(255, 194, 14, 0.45);
+    padding: 6px 12px;
+    border-radius: 999px;
+  }
+  .timer-big {
+    font-size: clamp(3.2rem, 9.5vw, 5.8rem);
+    font-weight: 900;
+    line-height: 0.95;
+    font-variant-numeric: tabular-nums;
+    color: var(--gold);
+    text-shadow: 0 0 24px rgba(255, 194, 14, 0.35);
+    min-width: 120px;
+    text-align: center;
+  }
+  .timer-big.warn {
+    color: #fb923c;
+    text-shadow: 0 0 24px rgba(251, 146, 60, 0.5);
+  }
+  .timer-big.danger {
+    color: #f87171;
+    text-shadow: 0 0 28px rgba(248, 113, 113, 0.7);
+    animation: pulseDanger 0.55s ease-in-out infinite alternate;
+  }
+  @keyframes pulseDanger {
+    from { transform: scale(1); }
+    to { transform: scale(1.07); }
+  }
+  .progress-track {
+    width: 100%;
+    height: 12px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #10b981 0%, #ffc20e 100%);
+    border-radius: 999px;
+    transition: width 0.2s linear, background 0.2s ease;
+  }
+  .progress-fill.warn { background: linear-gradient(90deg, #f97316, #fbbf24); }
+  .progress-fill.danger { background: linear-gradient(90deg, #ef4444, #f87171); }
+
+  .word-stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: linear-gradient(160deg, rgba(10, 40, 72, 0.96) 0%, rgba(4, 20, 38, 0.98) 100%);
+    border: 3px solid rgba(255, 194, 14, 0.72);
+    border-radius: 26px;
+    padding: clamp(24px, 5vw, 48px) 20px;
+    text-align: center;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
+    margin-bottom: 16px;
+    position: relative;
+  }
+  .word-pips {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .pip {
+    width: 34px;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    transition: all 0.15s ease;
+  }
+  .pip.got { background: var(--green); border-color: #6ee7b7; }
+  .pip.pass { background: var(--amber); border-color: #fde68a; }
+  .pip.current { background: var(--gold); border-color: #fff; transform: scaleY(1.3); }
+
+  .active-word {
+    font-size: clamp(2.4rem, 7.6vw, 5.2rem);
+    font-weight: 900;
+    letter-spacing: 0.01em;
+    line-height: 1.08;
+    text-transform: uppercase;
+    color: var(--white);
+    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+    word-break: break-word;
+    margin-bottom: 10px;
+  }
+  .word-meta {
+    color: var(--muted);
+    font-size: 0.92rem;
+    font-weight: 700;
+  }
+
+  .action-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 12px;
+  }
+  .big-action {
+    border: none;
+    border-radius: 20px;
+    padding: 20px 16px;
+    font-size: clamp(1.25rem, 3vw, 1.7rem);
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    transition: transform 0.1s ease, filter 0.12s ease;
+  }
+  .big-action:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.06); }
+  .big-action:active:not(:disabled) { transform: scale(0.98); }
+  .big-action:disabled { opacity: 0.45; cursor: not-allowed; }
+  .big-action small {
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+  .btn-pass {
+    background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+    color: #1c1200;
+    box-shadow: 0 10px 26px rgba(245, 158, 11, 0.32);
+  }
+  .btn-got {
+    background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+    color: #022116;
+    box-shadow: 0 10px 26px rgba(16, 185, 129, 0.35);
+  }
+
+  .sub-controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* Winner's Circle Pyramid */
+  .wc-banner {
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .wc-prize {
+    display: inline-block;
+    background: rgba(255, 194, 14, 0.16);
+    border: 1px solid rgba(255, 194, 14, 0.65);
+    color: var(--gold);
+    font-weight: 900;
+    font-size: 0.9rem;
+    padding: 5px 14px;
+    border-radius: 999px;
+    letter-spacing: 0.06em;
+    margin-top: 4px;
+  }
+
+  .wc-tile {
+    background: linear-gradient(160deg, rgba(16, 54, 92, 0.95), rgba(6, 26, 48, 0.98));
+    border: 3px solid rgba(255, 255, 255, 0.22);
+    border-radius: 18px;
+    padding: 18px 14px;
+    min-height: 118px;
+    width: calc(33.33% - 8px);
+    max-width: 300px;
+    min-width: 150px;
+    color: var(--white);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    position: relative;
+  }
+  .wc-tile .wc-val {
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: var(--gold);
+    letter-spacing: 0.08em;
+  }
+  .wc-tile .wc-title {
+    font-size: clamp(0.95rem, 2.2vw, 1.38rem);
+    font-weight: 900;
+    text-transform: uppercase;
+    line-height: 1.16;
+  }
+  .wc-tile .wc-hint {
+    font-size: 0.76rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .wc-tile.active {
+    border-color: var(--gold);
+    background: linear-gradient(160deg, rgba(64, 52, 12, 0.95), rgba(28, 34, 62, 0.98));
+    box-shadow: 0 0 32px rgba(255, 194, 14, 0.5);
+    transform: scale(1.04);
+    z-index: 2;
+  }
+  .wc-tile.got {
+    border-color: #34d399;
+    background: linear-gradient(160deg, rgba(6, 95, 70, 0.96), rgba(4, 60, 46, 0.98));
+    box-shadow: 0 0 22px rgba(16, 185, 129, 0.35);
+  }
+  .wc-tile.got .wc-val { color: #a7f3d0; }
+  .wc-tile.passed {
+    border-color: var(--amber);
+    background: linear-gradient(160deg, rgba(120, 53, 15, 0.85), rgba(69, 26, 3, 0.92));
+  }
+  .wc-tile.locked {
+    border-color: var(--red);
+    background: linear-gradient(160deg, rgba(127, 29, 29, 0.9), rgba(69, 10, 10, 0.96));
+    opacity: 0.85;
+  }
+  .wc-tile.locked .wc-val { color: #fecaca; }
+
+  .wc-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  /* Summary Lists */
+  .summary-card {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 22px;
+    padding: 24px;
+    max-width: 780px;
+    width: 100%;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .summary-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin: 18px 0 22px;
+    text-align: left;
+  }
+  .sum-item {
+    background: rgba(4, 20, 36, 0.88);
+    border: 2px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    padding: 11px 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    transition: border-color 0.14s ease;
+  }
+  .sum-item:hover { border-color: var(--gold); }
+  .sum-item.got { border-color: rgba(52, 211, 153, 0.7); }
+  .sum-item.pass { border-color: rgba(251, 191, 36, 0.65); }
+  .sum-word { font-weight: 800; font-size: 0.96rem; text-transform: uppercase; }
+  .sum-badge {
+    font-size: 0.72rem;
+    font-weight: 900;
+    padding: 3px 9px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+  .sum-item.got .sum-badge { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+  .sum-item.pass .sum-badge { background: rgba(245, 158, 11, 0.22); color: #fde68a; }
+  .sum-item.miss .sum-badge { background: rgba(255, 255, 255, 0.1); color: var(--muted); }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 10, 18, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 50;
+    backdrop-filter: blur(5px);
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #072238;
+    border: 2px solid rgba(255, 194, 14, 0.55);
+    border-radius: 20px;
+    max-width: 680px;
+    width: 100%;
+    max-height: 86vh;
+    overflow-y: auto;
+    padding: 22px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .modal-head h3 { font-size: 1.25rem; font-weight: 900; color: var(--gold); }
+  .custom-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 14px 0;
+    max-height: 190px;
+    overflow-y: auto;
+  }
+  .custom-item {
+    background: rgba(4, 18, 32, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.85rem;
+  }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(7, 30, 54, 0.96);
+    border: 1px solid var(--gold);
+    color: var(--white);
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 70;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 680px) {
+    .scoreboard { grid-template-columns: 1fr 1fr; }
+    .round-pill { grid-column: 1 / -1; order: -1; }
+    .pyr-row { flex-wrap: wrap; }
+    .pyr-tile, .wc-tile { width: calc(50% - 6px); min-width: 135px; min-height: 92px; padding: 14px 10px; }
+    .action-bar, .wc-actions { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+<div class="app">
+  <header class="topbar">
+    <div class="brand-mini">
+      <div class="tri-logo"></div>
+      <span>$100,000 Pyramid</span>
+    </div>
+    <div class="top-actions">
+      <button class="pill-btn" id="btnHome" type="button">Home</button>
+      <button class="pill-btn" id="btnEditCats" type="button">Custom Categories</button>
+      <button class="pill-btn" id="btnSound" type="button">Sound: On</button>
+      <button class="pill-btn gold" id="btnJumpWC" type="button">Winner's Circle</button>
+    </div>
+  </header>
+
+  <section class="scoreboard" id="scoreboard" style="display:none;">
+    <div class="score-card" id="scoreCard0">
+      <span class="score-name" id="scoreName0">Team 1</span>
+      <span class="score-val" id="scoreVal0">0</span>
+    </div>
+    <div class="round-pill" id="roundPill">Main Round</div>
+    <div class="score-card" id="scoreCard1">
+      <span class="score-name" id="scoreName1">Team 2</span>
+      <span class="score-val" id="scoreVal1">0</span>
+    </div>
+  </section>
+
+  <!-- VIEW: HOME / SETUP -->
+  <main class="view active" id="viewHome">
+    <div class="hero">
+      <div class="hero-badge">Family Game Night</div>
+      <h1>The <span>$100,000</span> Pyramid</h1>
+      <p>Fast-talking clue game built for your TV or laptop. Play 6 classic categories across two teams, then climb the Winner's Circle pyramid in 60 seconds!</p>
+    </div>
+
+    <div class="setup-card">
+      <div class="setup-grid">
+        <div class="field">
+          <label for="team0Input">Team 1 Name</label>
+          <input id="team0Input" type="text" value="Team 1" maxlength="20">
+        </div>
+        <div class="field">
+          <label for="team1Input">Team 2 Name</label>
+          <input id="team1Input" type="text" value="Team 2" maxlength="20">
+        </div>
+        <div class="field">
+          <label for="roundTimeSelect">Round Timer</label>
+          <select id="roundTimeSelect">
+            <option value="60" selected>60 seconds (Classic)</option>
+            <option value="45">45 seconds (Fast)</option>
+            <option value="90">90 seconds (Relaxed)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="wcPackSelect">Winner's Circle Pack</label>
+          <select id="wcPackSelect">
+            <option value="random" selected>Random Pyramid</option>
+            <option value="0">Pack 1: Classic Mix</option>
+            <option value="1">Pack 2: Everyday Life</option>
+            <option value="2">Pack 3: Fun &amp; Wordplay</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="tip-strip">
+        <strong>How to seat players:</strong> One <strong>clue-giver</strong> faces the TV/laptop. The <strong>guesser faces away</strong>.<br>
+        Keyboard shortcuts: <strong>Enter</strong> = Got It &nbsp;•&nbsp; <strong>Space</strong> = Pass &nbsp;•&nbsp; <strong>X</strong> = Buzz/Illegal Clue (Winner's Circle)
+      </div>
+
+      <div class="cta-row">
+        <button class="btn btn-gold" id="btnStartGame" type="button">Start Full Game →</button>
+        <button class="btn btn-ghost" id="btnStartWCPractice" type="button">Jump to Winner's Circle</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- VIEW: MAIN BOARD (6 CATEGORIES IN 1-2-3 PYRAMID) -->
+  <section class="view" id="viewBoard">
+    <div class="board-header">
+      <h2 id="boardTurnTitle">Team 1's Turn — Pick a Category</h2>
+      <p id="boardTurnSub">6 categories remaining. Highest score after all 6 advances to the Winner's Circle!</p>
+    </div>
+    <div class="pyramid" id="mainPyramid"></div>
+    <div class="cta-row">
+      <button class="btn btn-ghost" id="btnNewBoard" type="button">Shuffle New Categories</button>
+      <button class="btn btn-gold" id="btnGoWCFromBoard" type="button" style="display:none;">Advance to Winner's Circle →</button>
+    </div>
+  </section>
+
+  <!-- VIEW: READY / TURN AWAY -->
+  <section class="view" id="viewReady">
+    <div class="ready-card">
+      <div class="turn-away-pill" id="readyPill">Guesser: Turn Away From Screen!</div>
+      <div style="color:var(--muted); font-weight:800; font-size:0.95rem; text-transform:uppercase; letter-spacing:0.08em;" id="readyLabel">Clue-Giver Category</div>
+      <div class="ready-cat" id="readyTitle">Things in a Kitchen</div>
+      <p class="ready-sub" id="readySub">When you press Start, the first of 7 words will appear and the 60-second clock begins immediately. No saying the word itself or rhyming!</p>
+      <div class="cta-row">
+        <button class="btn btn-gold" id="btnBeginRound" type="button" style="font-size:1.15rem; padding:16px 32px;">Start 60-Second Round</button>
+        <button class="btn btn-ghost" id="btnCancelReady" type="button">Back to Board</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW: ACTIVE MAIN ROUND -->
+  <section class="view" id="viewPlay">
+    <div class="timer-wrap">
+      <div class="timer-row">
+        <span class="round-cat-chip" id="playCatChip">Category</span>
+        <div class="timer-big" id="playTimer">60</div>
+        <span class="round-cat-chip" id="playScoreChip">0 / 7 Got It</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="playProgress"></div>
+      </div>
+    </div>
+
+    <div class="word-stage">
+      <div class="word-pips" id="wordPips"></div>
+      <div class="active-word" id="activeWord">TOASTER</div>
+      <div class="word-meta" id="wordMeta">Word 1 of 7</div>
+    </div>
+
+    <div class="action-bar">
+      <button class="big-action btn-pass" id="btnPass" type="button">
+        <span>PASS</span>
+        <small>Space</small>
+      </button>
+      <button class="big-action btn-got" id="btnGotIt" type="button">
+        <span>GOT IT!</span>
+        <small>Enter</small>
+      </button>
+    </div>
+
+    <div class="sub-controls">
+      <button class="pill-btn" id="btnPausePlay" type="button">Pause Timer</button>
+      <button class="pill-btn" id="btnUndoPlay" type="button" disabled>Undo Last</button>
+      <button class="pill-btn" id="btnEndPlayEarly" type="button">End Round Early</button>
+    </div>
+  </section>
+
+  <!-- VIEW: MAIN ROUND SUMMARY -->
+  <section class="view" id="viewSummary">
+    <div class="summary-card">
+      <div class="hero-badge" id="sumBadge">Round Complete</div>
+      <h2 id="sumTitle" style="font-size:clamp(1.7rem,4vw,2.6rem); font-weight:900; margin-bottom:6px;">+5 Points!</h2>
+      <p id="sumSub" style="color:var(--muted); font-size:0.95rem;">Tap any word below to toggle Got It / Missed if you want to adjust a buzzer-beater call.</p>
+      <div class="summary-list" id="sumList"></div>
+      <div class="cta-row">
+        <button class="btn btn-gold" id="btnNextTurn" type="button">Next Team's Turn →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW: WINNER'S CIRCLE -->
+  <section class="view" id="viewWC">
+    <div class="wc-banner">
+      <div class="timer-wrap" style="margin-bottom:10px;">
+        <div class="timer-row">
+          <span class="round-cat-chip" id="wcTeamChip">Winner's Circle</span>
+          <div class="timer-big" id="wcTimer">60</div>
+          <span class="round-cat-chip" id="wcPrizeChip">$0 / $100,000</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="wcProgress"></div>
+        </div>
+      </div>
+      <div style="color:var(--muted); font-size:0.86rem; font-weight:700;" id="wcStatusLine">Describe things IN the highlighted category. No using words from the title!</div>
+    </div>
+
+    <div class="pyramid" id="wcPyramid"></div>
+
+    <div class="wc-actions">
+      <button class="big-action btn-pass" id="btnWCPass" type="button">
+        <span>PASS</span>
+        <small>Space</small>
+      </button>
+      <button class="big-action btn-got" id="btnWCGotIt" type="button">
+        <span>GOT IT!</span>
+        <small>Enter</small>
+      </button>
+      <button class="big-action btn-red" id="btnWCLock" type="button" style="min-width:130px;">
+        <span>BUZZ</span>
+        <small>Key X</small>
+      </button>
+    </div>
+
+    <div class="sub-controls">
+      <button class="pill-btn" id="btnWCPause" type="button">Pause Timer</button>
+      <button class="pill-btn" id="btnWCUndo" type="button" disabled>Undo Last</button>
+      <button class="pill-btn" id="btnWCEnd" type="button">Finish Winner's Circle</button>
+    </div>
+  </section>
+
+  <!-- VIEW: WINNER'S CIRCLE SUMMARY -->
+  <section class="view" id="viewWCSummary">
+    <div class="summary-card">
+      <div class="hero-badge" id="wcSumBadge">Winner's Circle Complete</div>
+      <h2 id="wcSumTitle" style="font-size:clamp(1.9rem,4.6vw,3rem); font-weight:900; color:var(--gold); margin-bottom:6px;">$100,000 WINNER!</h2>
+      <p id="wcSumSub" style="color:var(--muted); font-size:0.96rem; margin-bottom:8px;">Tap any category below to adjust Got It / Passed / Buzz if needed.</p>
+      <div class="summary-list" id="wcSumList"></div>
+      <div class="cta-row">
+        <button class="btn btn-gold" id="btnPlayAgain" type="button">Play New Game</button>
+        <button class="btn btn-ghost" id="btnNewWCPack" type="button">Try Another Pyramid</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- CUSTOM CATEGORY MODAL -->
+<div class="modal-backdrop" id="customModal" role="dialog" aria-modal="true" aria-labelledby="customModalTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="customModalTitle">Custom Main Round Categories</h3>
+      <button class="pill-btn" id="btnCloseModal" type="button">Close</button>
+    </div>
+    <p style="color:var(--muted); font-size:0.88rem; margin-bottom:14px;">Add your own 7-word categories for family inside jokes. Saved locally in your browser.</p>
+    <div class="field" style="margin-bottom:10px;">
+      <label for="custCatTitle">Category Title</label>
+      <input id="custCatTitle" type="text" placeholder="e.g., Things in Grandpa's Garage">
+    </div>
+    <div class="field" style="margin-bottom:12px;">
+      <label for="custCatWords">7 Words (comma-separated)</label>
+      <textarea id="custCatWords" rows="3" placeholder="Wrench, Duct Tape, Lawn Mower, Ladder, Flashlight, Oil Can, Workbench"></textarea>
+    </div>
+    <div class="cta-row" style="justify-content:flex-start; margin-bottom:14px;">
+      <button class="btn btn-gold" id="btnSaveCustomCat" type="button" style="padding:10px 18px; font-size:0.92rem;">Add Category</button>
+      <button class="btn btn-ghost" id="btnResetCustomCats" type="button" style="padding:10px 16px; font-size:0.88rem;">Reset Custom List</button>
+    </div>
+    <div class="custom-list" id="customList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const BUILTIN_CATEGORIES = [
+    { title: "In the Kitchen", sub: "Everyday items", words: ["Toaster", "Blender", "Spatula", "Colander", "Rolling Pin", "Measuring Cup", "Dish Towel"] },
+    { title: "At the Beach", sub: "Sun & sand", words: ["Sunscreen", "Beach Umbrella", "Flip-Flops", "Sandcastle", "Seashell", "Lifeguard", "Cooler"] },
+    { title: "Road Trip!", sub: "On the highway", words: ["Rest Stop", "License Plate", "GPS", "Car Snacks", "Playlist", "Toll Booth", "Trunk"] },
+    { title: "Breakfast Time", sub: "Morning favorites", words: ["Pancakes", "Bacon", "Scrambled Eggs", "Orange Juice", "Waffle", "Maple Syrup", "Hash Browns"] },
+    { title: "Backyard BBQ", sub: "Summer cookout", words: ["Charcoal", "Hot Dog", "Potato Salad", "Tongs", "Corn on the Cob", "Hammock", "Bug Spray"] },
+    { title: "Movie Night", sub: "Cinema classics", words: ["Popcorn", "Trailer", "Director", "Credit Roll", "Ticket Stub", "Armrest", "Sequel"] },
+    { title: "In the Garage", sub: "Tools & gear", words: ["Wrench", "Duct Tape", "Ladder", "Extension Cord", "Lawn Mower", "Toolbox", "Broom"] },
+    { title: "Winter Weather", sub: "Bundle up", words: ["Snow Shovel", "Mittens", "Icicle", "Sled", "Hot Cocoa", "Windshield Scraper", "Scarf"] },
+    { title: "At the Zoo", sub: "Wild things", words: ["Giraffe", "Penguin", "Flamingo", "Zebra", "Hippo", "Koala", "Zookeeper"] },
+    { title: "School Days", sub: "Classroom memories", words: ["Backpack", "Pencil Sharpener", "Recess", "Chalkboard", "Lunchbox", "Pop Quiz", "Locker"] },
+    { title: "Camping Trip", sub: "Under the stars", words: ["Tent", "Sleeping Bag", "Campfire", "Marshmallow", "Flashlight", "Compass", "Hiking Boots"] },
+    { title: "Sports Bag", sub: "Game day", words: ["Whistle", "Water Bottle", "Shin Guards", "Scoreboard", "Cleats", "Jersey", "Stopwatch"] },
+    { title: "Coffee Shop", sub: "Morning brew", words: ["Espresso", "Croissant", "Barista", "Tip Jar", "Sleeve", "Latte", "Wi-Fi"] },
+    { title: "Holiday Party", sub: "Festive moments", words: ["Ugly Sweater", "Gift Wrap", "Ornament", "Eggnog", "Confetti", "Mistletoe", "Photo Booth"] },
+    { title: "At the Airport", sub: "Wheels up", words: ["Boarding Pass", "Carry-On", "Security Line", "Gate", "Window Seat", "Luggage Tag", "Pilot"] },
+    { title: "Dog Owner Life", sub: "Good boy!", words: ["Leash", "Tennis Ball", "Squeaky Toy", "Belly Rub", "Kibble", "Dog Park", "Paw Print"] },
+    { title: "Rainy Day", sub: "Cozy indoors", words: ["Umbrella", "Puddle", "Raincoat", "Board Game", "Jigsaw Puzzle", "Thunder", "Blanket Fort"] },
+    { title: "Grocery Store", sub: "Aisle by aisle", words: ["Shopping Cart", "Checkout", "Coupon", "Produce", "Receipt", "Free Sample", "Paper Bag"] }
+  ];
+
+  // Classic Winner's Circle: 6 categories, ordered Bottom-Left -> Bottom-Right -> Middle-Left -> Middle-Right -> Top
+  const WC_PACKS = [
+    {
+      name: "Classic Mix",
+      boxes: [
+        { title: "Things That Are Sticky", val: 100, hint: "Honey, glue, gum..." },
+        { title: "Parts of a Car", val: 150, hint: "Tires, hood, wipers..." },
+        { title: "Things You Plug In", val: 200, hint: "Lamp, charger, toaster..." },
+        { title: "People in Uniform", val: 250, hint: "Pilot, nurse, chef..." },
+        { title: "Things in a Purse or Wallet", val: 300, hint: "Keys, coins, ID..." },
+        { title: "Things That Make You Smile", val: 500, hint: "Puppies, sunshine, laughter..." }
+      ]
+    },
+    {
+      name: "Everyday Life",
+      boxes: [
+        { title: "Things That Are Cold", val: 100, hint: "Ice, snow, popsicle..." },
+        { title: "Reasons to Call a Plumber", val: 150, hint: "Leak, clog, burst pipe..." },
+        { title: "Things You Zip Up", val: 200, hint: "Jacket, tent, suitcase..." },
+        { title: "Words That Rhyme with Cake", val: 250, hint: "Bake, lake, snake..." },
+        { title: "Things Found in a Hotel Room", val: 300, hint: "Towels, mini fridge, Bible..." },
+        { title: "Things You Wait In Line For", val: 500, hint: "Coffee, coaster, DMV..." }
+      ]
+    },
+    {
+      name: "Fun & Wordplay",
+      boxes: [
+        { title: "Things That Are Yellow", val: 100, hint: "Banana, taxi, lemon..." },
+        { title: "Things With Buttons", val: 150, hint: "Shirt, remote, elevator..." },
+        { title: "Things You Throw", val: 200, hint: "Ball, confetti, bouquet..." },
+        { title: "Animals With Tails", val: 250, hint: "Monkey, fox, horse..." },
+        { title: "Things That Melt", val: 300, hint: "Butter, snowman, cheese..." },
+        { title: "Things You Do Before Bed", val: 500, hint: "Brush teeth, read, alarm..." }
+      ]
+    }
+  ];
+
+  const STORAGE_KEY = "pyramid_custom_cats_v1";
+  const $ = (id) => document.getElementById(id);
+
+  // Audio synthesizer
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function ensureAudio() {
+    if (!soundEnabled) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function tone(freq, dur, type = "sine", vol = 0.14, delay = 0) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(vol, t + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  function sfxGotIt() {
+    tone(660, 0.11, "triangle", 0.18, 0);
+    tone(880, 0.18, "triangle", 0.2, 0.08);
+  }
+  function sfxPass() {
+    tone(320, 0.12, "sine", 0.12, 0);
+    tone(250, 0.14, "sine", 0.1, 0.07);
+  }
+  function sfxBuzz() {
+    tone(140, 0.35, "sawtooth", 0.18, 0);
+    tone(110, 0.4, "square", 0.12, 0.03);
+  }
+  function sfxTick(urgent = false) {
+    tone(urgent ? 980 : 720, urgent ? 0.07 : 0.045, "square", urgent ? 0.08 : 0.04, 0);
+  }
+  function sfxFanfare() {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((n, i) => tone(n, 0.26, "triangle", 0.2, i * 0.11));
+    tone(1046.5, 0.55, "sine", 0.18, 0.48);
+  }
+
+  // Confetti
+  const confettiCanvas = $("confettiCanvas");
+  const cctx = confettiCanvas.getContext("2d");
+  let confettiPieces = [];
+  let confettiRaf = null;
+
+  function resizeConfetti() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resizeConfetti);
+  resizeConfetti();
+
+  function launchConfetti() {
+    const colors = ["#ffc20e", "#34d399", "#38bdf8", "#f472b6", "#a78bfa", "#ffffff"];
+    confettiPieces = Array.from({ length: 130 }, () => ({
+      x: Math.random() * confettiCanvas.width,
+      y: -20 - Math.random() * 200,
+      w: 7 + Math.random() * 8,
+      h: 4 + Math.random() * 6,
+      vx: -2.2 + Math.random() * 4.4,
+      vy: 2.5 + Math.random() * 4.5,
+      rot: Math.random() * 360,
+      vr: -6 + Math.random() * 12,
+      color: colors[Math.floor(Math.random() * colors.length)]
+    }));
+    const start = performance.now();
+    if (confettiRaf) cancelAnimationFrame(confettiRaf);
+    function step(now) {
+      cctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      const elapsed = now - start;
+      confettiPieces.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vr;
+        p.vy += 0.045;
+        cctx.save();
+        cctx.translate(p.x, p.y);
+        cctx.rotate((p.rot * Math.PI) / 180);
+        cctx.fillStyle = p.color;
+        cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        cctx.restore();
+      });
+      if (elapsed < 4200) {
+        confettiRaf = requestAnimationFrame(step);
+      } else {
+        cctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+    confettiRaf = requestAnimationFrame(step);
+  }
+
+  // Toast
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+
+  // State
+  let customCats = [];
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) customCats = JSON.parse(raw);
+  } catch (e) { customCats = []; }
+
+  const state = {
+    view: "home",
+    teams: ["Team 1", "Team 2"],
+    scores: [0, 0],
+    activeTeam: 0,
+    roundTime: 60,
+    wcPackPref: "random",
+    boardCats: [], // 6 objects { title, sub, words, bonus, used }
+    activeCatIdx: null,
+    playWords: [], // { word, status: 'pending'|'got'|'pass' }
+    playQueue: [], // indices into playWords
+    playUndo: [],
+    playTimeLeft: 60,
+    playPaused: false,
+    playInterval: null,
+    playActive: false,
+    // Winner's Circle
+    wcBoxes: [], // 6 objects { title, val, hint, status: 'pending'|'got'|'pass'|'locked' }
+    wcActiveIdx: 0,
+    wcPackName: "",
+    wcTeamName: "",
+    wcTimeLeft: 60,
+    wcPaused: false,
+    wcInterval: null,
+    wcActive: false,
+    wcUndo: [],
+    wcPracticeOnly: false,
+    dirty: false
+  };
+
+  function allCategories() {
+    return [...customCats, ...BUILTIN_CATEGORIES];
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function clearTimers() {
+    if (state.playInterval) { clearInterval(state.playInterval); state.playInterval = null; }
+    if (state.wcInterval) { clearInterval(state.wcInterval); state.wcInterval = null; }
+  }
+
+  function showView(id) {
+    document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+    $(id).classList.add("active");
+    const showScore = id !== "viewHome";
+    $("scoreboard").style.display = showScore ? "grid" : "none";
+    updateScoreboard();
+  }
+
+  function updateScoreboard() {
+    $("scoreName0").textContent = state.teams[0];
+    $("scoreName1").textContent = state.teams[1];
+    $("scoreVal0").textContent = state.scores[0];
+    $("scoreVal1").textContent = state.scores[1];
+    $("scoreCard0").classList.toggle("active", state.activeTeam === 0 && state.view !== "wc" && state.view !== "wcSummary");
+    $("scoreCard1").classList.toggle("active", state.activeTeam === 1 && state.view !== "wc" && state.view !== "wcSummary");
+
+    if (state.view === "wc" || state.view === "wcSummary" || state.view === "readyWC") {
+      $("roundPill").textContent = "Winner's Circle";
+    } else {
+      const remaining = state.boardCats.filter((c) => !c.used).length;
+      $("roundPill").textContent = remaining > 0 ? `${remaining} Left` : "Board Done";
+    }
+  }
+
+  // Board setup
+  function pickBoardCategories() {
+    const pool = shuffle(allCategories()).slice(0, 6);
+    const bonusIdx = Math.floor(Math.random() * pool.length);
+    state.boardCats = pool.map((c, idx) => ({
+      title: c.title,
+      sub: c.sub || "Custom category",
+      words: c.words.slice(0, 7),
+      bonus: idx === bonusIdx,
+      used: false
+    }));
+  }
+
+  function renderMainBoard() {
+    const container = $("mainPyramid");
+    container.innerHTML = "";
+    // Pyramid rows: top (1), middle (2), bottom (3)
+    const rows = [[5], [3, 4], [0, 1, 2]];
+    rows.forEach((indices) => {
+      const row = document.createElement("div");
+      row.className = "pyr-row";
+      indices.forEach((idx) => {
+        const cat = state.boardCats[idx];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pyr-tile" + (cat.used ? " used" : "") + (cat.bonus && !cat.used ? " bonus" : "");
+        btn.disabled = cat.used;
+        btn.innerHTML = `
+          <span class="tile-tag">${cat.used ? "Played" : (cat.bonus ? "★ Mystery Bonus" : "7 Words")}</span>
+          <span class="tile-title">${escapeHtml(cat.title)}</span>
+          <span class="tile-sub">${escapeHtml(cat.sub)}</span>
+        `;
+        btn.addEventListener("click", () => {
+          if (!cat.used) openMainReady(idx);
+        });
+        row.appendChild(btn);
+      });
+      container.appendChild(row);
+    });
+
+    const remaining = state.boardCats.filter((c) => !c.used).length;
+    if (remaining > 0) {
+      $("boardTurnTitle").textContent = `${state.teams[state.activeTeam]}'s Turn — Pick a Category`;
+      $("boardTurnSub").textContent = `${remaining} ${remaining === 1 ? "category" : "categories"} left. Clue-giver faces the screen; guesser faces away.`;
+      $("btnGoWCFromBoard").style.display = "none";
+    } else {
+      const winnerIdx = state.scores[0] >= state.scores[1] ? 0 : 1;
+      const tied = state.scores[0] === state.scores[1];
+      $("boardTurnTitle").textContent = tied ? `It's a Tie at ${state.scores[0]}!` : `${state.teams[winnerIdx]} Advances to the Winner's Circle!`;
+      $("boardTurnSub").textContent = tied ? "Pick which team will play the Winner's Circle, or launch right in." : "All 6 categories complete — time for the $100,000 Pyramid!";
+      $("btnGoWCFromBoard").style.display = "inline-flex";
+    }
+    updateScoreboard();
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function startFullGame() {
+    ensureAudio();
+    state.teams = [
+      ($("team0Input").value || "Team 1").trim(),
+      ($("team1Input").value || "Team 2").trim()
+    ];
+    state.scores = [0, 0];
+    state.activeTeam = 0;
+    state.roundTime = parseInt($("roundTimeSelect").value, 10) || 60;
+    state.wcPackPref = $("wcPackSelect").value;
+    state.wcPracticeOnly = false;
+    state.dirty = false;
+    pickBoardCategories();
+    state.view = "board";
+    renderMainBoard();
+    showView("viewBoard");
+  }
+
+  function openMainReady(idx) {
+    ensureAudio();
+    state.activeCatIdx = idx;
+    const cat = state.boardCats[idx];
+    state.view = "readyMain";
+    $("readyPill").textContent = `${state.teams[state.activeTeam]} Guesser: Turn Away!`;
+    $("readyLabel").textContent = cat.bonus ? "★ Mystery Bonus Category" : "Clue-Giver Category";
+    $("readyTitle").textContent = cat.title;
+    $("readySub").textContent = `7 words • ${state.roundTime} seconds. No saying the word itself, spelling, or rhyming. Press Start when the guesser is turned away.`;
+    $("btnBeginRound").textContent = `Start ${state.roundTime}-Second Round`;
+    $("btnCancelReady").style.display = "inline-flex";
+    showView("viewReady");
+  }
+
+  // Main Round play
+  function beginMainRound() {
+    ensureAudio();
+    clearTimers();
+    const cat = state.boardCats[state.activeCatIdx];
+    state.playWords = cat.words.map((w) => ({ word: w, status: "pending" }));
+    state.playQueue = state.playWords.map((_, i) => i);
+    state.playUndo = [];
+    state.playTimeLeft = state.roundTime;
+    state.playPaused = false;
+    state.playActive = true;
+    state.dirty = true;
+    state.view = "play";
+    $("playCatChip").textContent = cat.title;
+    $("btnPausePlay").textContent = "Pause Timer";
+    $("btnUndoPlay").disabled = true;
+    updatePlayUI();
+    showView("viewPlay");
+
+    state.playInterval = setInterval(() => {
+      if (state.playPaused || !state.playActive) return;
+      state.playTimeLeft -= 1;
+      if (state.playTimeLeft <= 10 && state.playTimeLeft > 0) {
+        sfxTick(state.playTimeLeft <= 5);
+      }
+      updateTimerDisplay("playTimer", "playProgress", state.playTimeLeft, state.roundTime);
+      if (state.playTimeLeft <= 0) {
+        sfxBuzz();
+        endMainRound(false);
+      }
+    }, 1000);
+  }
+
+  function updateTimerDisplay(numId, barId, left, total) {
+    const el = $(numId);
+    const bar = $(barId);
+    const clamped = Math.max(0, left);
+    el.textContent = clamped;
+    el.classList.toggle("warn", clamped <= 15 && clamped > 5);
+    el.classList.toggle("danger", clamped <= 5);
+    const pct = total > 0 ? (clamped / total) * 100 : 0;
+    bar.style.width = `${pct}%`;
+    bar.classList.toggle("warn", clamped <= 15 && clamped > 5);
+    bar.classList.toggle("danger", clamped <= 5);
+  }
+
+  function updatePlayUI() {
+    const gotCount = state.playWords.filter((w) => w.status === "got").length;
+    $("playScoreChip").textContent = `${gotCount} / ${state.playWords.length} Got It`;
+    updateTimerDisplay("playTimer", "playProgress", state.playTimeLeft, state.roundTime);
+
+    const pips = $("wordPips");
+    pips.innerHTML = "";
+    const currentIdx = state.playQueue[0];
+    state.playWords.forEach((w, idx) => {
+      const d = document.createElement("div");
+      d.className = "pip";
+      if (w.status === "got") d.classList.add("got");
+      else if (idx === currentIdx) d.classList.add("current");
+      else if (w.status === "pass") d.classList.add("pass");
+      pips.appendChild(d);
+    });
+
+    if (currentIdx !== undefined) {
+      $("activeWord").textContent = state.playWords[currentIdx].word;
+      const pos = currentIdx + 1;
+      const label = state.playWords[currentIdx].status === "pass" ? " (Passed earlier)" : "";
+      $("wordMeta").textContent = `Word ${pos} of ${state.playWords.length}${label}`;
+    }
+    $("btnUndoPlay").disabled = state.playUndo.length === 0;
+  }
+
+  function recordPlayAction(action) {
+    if (!state.playActive || state.playPaused || state.playQueue.length === 0) return;
+    ensureAudio();
+    const currentIdx = state.playQueue[0];
+    state.playUndo.push({
+      words: state.playWords.map((w) => ({ ...w })),
+      queue: state.playQueue.slice()
+    });
+    state.playQueue.shift();
+    if (action === "got") {
+      state.playWords[currentIdx].status = "got";
+      sfxGotIt();
+    } else {
+      state.playWords[currentIdx].status = "pass";
+      state.playQueue.push(currentIdx);
+      sfxPass();
+    }
+
+    if (state.playQueue.length === 0) {
+      sfxFanfare();
+      endMainRound(true);
+    } else {
+      updatePlayUI();
+    }
+  }
+
+  function undoPlay() {
+    if (!state.playUndo.length) return;
+    const prev = state.playUndo.pop();
+    state.playWords = prev.words;
+    state.playQueue = prev.queue;
+    updatePlayUI();
+  }
+
+  function endMainRound(swept) {
+    clearTimers();
+    state.playActive = false;
+    state.boardCats[state.activeCatIdx].used = true;
+    state.view = "summary";
+    renderMainSummary(swept);
+    showView("viewSummary");
+  }
+
+  function renderMainSummary(swept) {
+    const cat = state.boardCats[state.activeCatIdx];
+    const got = state.playWords.filter((w) => w.status === "got").length;
+    $("sumBadge").textContent = swept ? `Sweep! ${cat.title}` : `Time's Up — ${cat.title}`;
+    $("sumTitle").textContent = `${state.teams[state.activeTeam]} earned +${got} ${got === 1 ? "Point" : "Points"}!`;
+
+    const list = $("sumList");
+    list.innerHTML = "";
+    state.playWords.forEach((w) => {
+      const item = document.createElement("div");
+      const cls = w.status === "got" ? "got" : (w.status === "pass" ? "pass" : "miss");
+      item.className = `sum-item ${cls}`;
+      const badge = w.status === "got" ? "Got It" : (w.status === "pass" ? "Passed" : "Missed");
+      item.innerHTML = `<span class="sum-word">${escapeHtml(w.word)}</span><span class="sum-badge">${badge}</span>`;
+      item.addEventListener("click", () => {
+        w.status = w.status === "got" ? "miss" : "got";
+        renderMainSummary(false);
+      });
+      list.appendChild(item);
+    });
+
+    const remaining = state.boardCats.filter((c) => !c.used).length;
+    $("btnNextTurn").textContent = remaining > 0 ? "Commit Score & Next Turn →" : "Commit Score & See Results →";
+  }
+
+  function commitMainSummary() {
+    const got = state.playWords.filter((w) => w.status === "got").length;
+    state.scores[state.activeTeam] += got;
+    state.activeTeam = state.activeTeam === 0 ? 1 : 0;
+    state.view = "board";
+    renderMainBoard();
+    showView("viewBoard");
+  }
+
+  // Winner's Circle
+  function openWCReady(practiceOnly = false) {
+    ensureAudio();
+    clearTimers();
+    state.wcPracticeOnly = practiceOnly;
+    let packIdx = 0;
+    if (state.wcPackPref === "random") {
+      packIdx = Math.floor(Math.random() * WC_PACKS.length);
+    } else {
+      packIdx = Math.min(WC_PACKS.length - 1, Math.max(0, parseInt(state.wcPackPref, 10) || 0));
+    }
+    const pack = WC_PACKS[packIdx];
+    state.wcPackName = pack.name;
+    state.wcBoxes = pack.boxes.map((b) => ({ ...b, status: "pending" }));
+    const winnerIdx = state.scores[0] >= state.scores[1] ? 0 : 1;
+    state.wcTeamName = practiceOnly ? "Practice Team" : state.teams[winnerIdx];
+    state.view = "readyWC";
+    $("readyPill").textContent = `${state.wcTeamName} Guesser: Face Away!`;
+    $("readyLabel").textContent = `Winner's Circle • ${pack.name}`;
+    $("readyTitle").textContent = "$100,000 Pyramid";
+    $("readySub").textContent = `6 categories • ${state.roundTime} seconds. Give clues for things inside the highlighted category without saying words from the title!`;
+    $("btnBeginRound").textContent = `Start Winner's Circle (${state.roundTime}s)`;
+    $("btnCancelReady").style.display = practiceOnly ? "none" : "inline-flex";
+    showView("viewReady");
+  }
+
+  function beginWC() {
+    ensureAudio();
+    clearTimers();
+    state.wcTimeLeft = state.roundTime;
+    state.wcPaused = false;
+    state.wcActive = true;
+    state.wcUndo = [];
+    state.wcActiveIdx = 0;
+    state.dirty = true;
+    state.view = "wc";
+    $("wcTeamChip").textContent = `${state.wcTeamName} — Winner's Circle`;
+    $("btnWCPause").textContent = "Pause Timer";
+    $("btnWCUndo").disabled = true;
+    renderWCPyramid();
+    updateTimerDisplay("wcTimer", "wcProgress", state.wcTimeLeft, state.roundTime);
+    showView("viewWC");
+
+    state.wcInterval = setInterval(() => {
+      if (state.wcPaused || !state.wcActive) return;
+      state.wcTimeLeft -= 1;
+      if (state.wcTimeLeft <= 10 && state.wcTimeLeft > 0) {
+        sfxTick(state.wcTimeLeft <= 5);
+      }
+      updateTimerDisplay("wcTimer", "wcProgress", state.wcTimeLeft, state.roundTime);
+      if (state.wcTimeLeft <= 0) {
+        sfxBuzz();
+        endWC(false);
+      }
+    }, 1000);
+  }
+
+  function calcWCPrize() {
+    const solved = state.wcBoxes.filter((b) => b.status === "got");
+    if (solved.length === 6) return 100000;
+    return solved.reduce((sum, b) => sum + b.val, 0);
+  }
+
+  function renderWCPyramid() {
+    const container = $("wcPyramid");
+    container.innerHTML = "";
+    // Top: idx 5 ($500), Middle: idx 3,4, Bottom: idx 0,1,2
+    const rows = [[5], [3, 4], [0, 1, 2]];
+    rows.forEach((indices) => {
+      const row = document.createElement("div");
+      row.className = "pyr-row";
+      indices.forEach((idx) => {
+        const b = state.wcBoxes[idx];
+        const tile = document.createElement("button");
+        tile.type = "button";
+        tile.className = "wc-tile";
+        if (b.status === "got") tile.classList.add("got");
+        else if (b.status === "locked") tile.classList.add("locked");
+        else if (idx === state.wcActiveIdx) tile.classList.add("active");
+        else if (b.status === "pass") tile.classList.add("passed");
+
+        const badge = b.status === "got" ? "✓ GOT IT" : (b.status === "locked" ? "✕ BUZZED" : (b.status === "pass" ? "PASSED • $" + b.val : "$" + b.val));
+        tile.innerHTML = `
+          <span class="wc-val">${badge}</span>
+          <span class="wc-title">${escapeHtml(b.title)}</span>
+          <span class="wc-hint">${escapeHtml(b.hint)}</span>
+        `;
+        tile.addEventListener("click", () => {
+          if (state.wcActive && b.status !== "got" && b.status !== "locked") {
+            state.wcActiveIdx = idx;
+            renderWCPyramid();
+          }
+        });
+        row.appendChild(tile);
+      });
+      container.appendChild(row);
+    });
+
+    const prize = calcWCPrize();
+    const gotCount = state.wcBoxes.filter((b) => b.status === "got").length;
+    $("wcPrizeChip").textContent = gotCount === 6 ? "$100,000!" : `$${prize.toLocaleString()} (${gotCount}/6)`;
+    $("btnWCUndo").disabled = state.wcUndo.length === 0;
+  }
+
+  function nextAvailableWCIndex(fromIdx) {
+    for (let offset = 1; offset <= 6; offset++) {
+      const i = (fromIdx + offset) % 6;
+      if (state.wcBoxes[i].status === "pending" || state.wcBoxes[i].status === "pass") {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  function recordWCAction(action) {
+    if (!state.wcActive || state.wcPaused) return;
+    const idx = state.wcActiveIdx;
+    if (idx < 0 || !state.wcBoxes[idx]) return;
+    ensureAudio();
+    state.wcUndo.push({
+      boxes: state.wcBoxes.map((b) => ({ ...b })),
+      activeIdx: state.wcActiveIdx
+    });
+
+    if (action === "got") {
+      state.wcBoxes[idx].status = "got";
+      sfxGotIt();
+    } else if (action === "pass") {
+      state.wcBoxes[idx].status = "pass";
+      sfxPass();
+    } else if (action === "lock") {
+      state.wcBoxes[idx].status = "locked";
+      sfxBuzz();
+    }
+
+    const gotCount = state.wcBoxes.filter((b) => b.status === "got").length;
+    if (gotCount === 6) {
+      sfxFanfare();
+      launchConfetti();
+      endWC(true);
+      return;
+    }
+
+    const nextIdx = nextAvailableWCIndex(idx);
+    if (nextIdx === -1) {
+      endWC(false);
+      return;
+    }
+    state.wcActiveIdx = nextIdx;
+    renderWCPyramid();
+  }
+
+  function undoWC() {
+    if (!state.wcUndo.length) return;
+    const prev = state.wcUndo.pop();
+    state.wcBoxes = prev.boxes;
+    state.wcActiveIdx = prev.activeIdx;
+    renderWCPyramid();
+  }
+
+  function endWC(grandWin) {
+    clearTimers();
+    state.wcActive = false;
+    state.view = "wcSummary";
+    renderWCSummary(grandWin);
+    showView("viewWCSummary");
+  }
+
+  function renderWCSummary(grandWin) {
+    const prize = calcWCPrize();
+    const gotCount = state.wcBoxes.filter((b) => b.status === "got").length;
+    const wonAll = gotCount === 6 || grandWin;
+    $("wcSumBadge").textContent = `${state.wcTeamName} • ${state.wcPackName}`;
+    $("wcSumTitle").textContent = wonAll ? "$100,000 GRAND PRIZE!" : `$${prize.toLocaleString()} Won (${gotCount}/6)`;
+    $("wcSumSub").textContent = wonAll
+      ? `Solved all 6 with ${state.wcTimeLeft}s left on the clock!`
+      : "Tap any category below to adjust Got It / Missed if needed.";
+
+    const list = $("wcSumList");
+    list.innerHTML = "";
+    state.wcBoxes.forEach((b) => {
+      const item = document.createElement("div");
+      const cls = b.status === "got" ? "got" : (b.status === "pass" ? "pass" : "miss");
+      item.className = `sum-item ${cls}`;
+      const badge = b.status === "got" ? `Got It ($${b.val})` : (b.status === "locked" ? "Buzzed" : (b.status === "pass" ? "Passed" : "Missed"));
+      item.innerHTML = `<span class="sum-word">${escapeHtml(b.title)}</span><span class="sum-badge">${badge}</span>`;
+      item.addEventListener("click", () => {
+        b.status = b.status === "got" ? "pass" : "got";
+        renderWCSummary(false);
+      });
+      list.appendChild(item);
+    });
+  }
+
+  // Custom Category Modal
+  function saveCustomCats() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(customCats)); } catch (e) {}
+  }
+
+  function renderCustomList() {
+    const el = $("customList");
+    if (!customCats.length) {
+      el.innerHTML = `<div style="color:var(--muted); font-size:0.84rem; text-align:center; padding:8px;">No custom categories saved yet.</div>`;
+      return;
+    }
+    el.innerHTML = "";
+    customCats.forEach((c, idx) => {
+      const row = document.createElement("div");
+      row.className = "custom-item";
+      row.innerHTML = `<div><strong>${escapeHtml(c.title)}</strong> <span style="color:var(--muted);">(${c.words.length} words)</span></div>`;
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "pill-btn";
+      del.textContent = "Delete";
+      del.addEventListener("click", () => {
+        customCats.splice(idx, 1);
+        saveCustomCats();
+        renderCustomList();
+        showToast("Custom category removed.");
+      });
+      row.appendChild(del);
+      el.appendChild(row);
+    });
+  }
+
+  function openModal() {
+    renderCustomList();
+    $("customModal").classList.add("open");
+  }
+  function closeModal() {
+    $("customModal").classList.remove("open");
+  }
+
+  // Event wiring
+  $("btnHome").addEventListener("click", () => {
+    clearTimers();
+    state.playActive = false;
+    state.wcActive = false;
+    state.view = "home";
+    showView("viewHome");
+  });
+  $("btnSound").addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    $("btnSound").textContent = soundEnabled ? "Sound: On" : "Sound: Off";
+    if (soundEnabled) ensureAudio();
+  });
+  $("btnEditCats").addEventListener("click", openModal);
+  $("btnCloseModal").addEventListener("click", closeModal);
+  $("customModal").addEventListener("click", (e) => {
+    if (e.target === $("customModal")) closeModal();
+  });
+
+  $("btnSaveCustomCat").addEventListener("click", () => {
+    const title = $("custCatTitle").value.trim();
+    const words = $("custCatWords").value.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean);
+    if (!title) { showToast("Enter a category title."); return; }
+    if (words.length < 3) { showToast("Add at least 3 words (7 recommended)."); return; }
+    customCats.unshift({ title, sub: "Custom", words: words.slice(0, 7) });
+    saveCustomCats();
+    $("custCatTitle").value = "";
+    $("custCatWords").value = "";
+    renderCustomList();
+    showToast(`Added "${title}"!`);
+  });
+  $("btnResetCustomCats").addEventListener("click", () => {
+    customCats = [];
+    saveCustomCats();
+    renderCustomList();
+    showToast("Cleared custom categories.");
+  });
+
+  $("btnStartGame").addEventListener("click", startFullGame);
+  $("btnStartWCPractice").addEventListener("click", () => {
+    state.roundTime = parseInt($("roundTimeSelect").value, 10) || 60;
+    state.wcPackPref = $("wcPackSelect").value;
+    openWCReady(true);
+  });
+  $("btnJumpWC").addEventListener("click", () => {
+    state.roundTime = parseInt($("roundTimeSelect").value, 10) || 60;
+    state.wcPackPref = $("wcPackSelect").value;
+    openWCReady(state.view === "home");
+  });
+  $("btnNewBoard").addEventListener("click", () => {
+    pickBoardCategories();
+    renderMainBoard();
+    showToast("Shuffled 6 new categories!");
+  });
+  $("btnGoWCFromBoard").addEventListener("click", () => openWCReady(false));
+
+  $("btnBeginRound").addEventListener("click", () => {
+    if (state.view === "readyMain") beginMainRound();
+    else if (state.view === "readyWC") beginWC();
+  });
+  $("btnCancelReady").addEventListener("click", () => {
+    state.view = "board";
+    renderMainBoard();
+    showView("viewBoard");
+  });
+
+  $("btnPass").addEventListener("click", () => recordPlayAction("pass"));
+  $("btnGotIt").addEventListener("click", () => recordPlayAction("got"));
+  $("btnPausePlay").addEventListener("click", () => {
+    state.playPaused = !state.playPaused;
+    $("btnPausePlay").textContent = state.playPaused ? "Resume Timer" : "Pause Timer";
+  });
+  $("btnUndoPlay").addEventListener("click", undoPlay);
+  $("btnEndPlayEarly").addEventListener("click", () => endMainRound(false));
+  $("btnNextTurn").addEventListener("click", commitMainSummary);
+
+  $("btnWCPass").addEventListener("click", () => recordWCAction("pass"));
+  $("btnWCGotIt").addEventListener("click", () => recordWCAction("got"));
+  $("btnWCLock").addEventListener("click", () => recordWCAction("lock"));
+  $("btnWCPause").addEventListener("click", () => {
+    state.wcPaused = !state.wcPaused;
+    $("btnWCPause").textContent = state.wcPaused ? "Resume Timer" : "Pause Timer";
+  });
+  $("btnWCUndo").addEventListener("click", undoWC);
+  $("btnWCEnd").addEventListener("click", () => endWC(false));
+
+  $("btnPlayAgain").addEventListener("click", () => {
+    state.view = "home";
+    showView("viewHome");
+  });
+  $("btnNewWCPack").addEventListener("click", () => {
+    state.wcPackPref = "random";
+    openWCReady(state.wcPracticeOnly);
+  });
+
+  // Keyboard shortcuts (Space = Pass, Enter = Got It, X = Buzz in WC)
+  document.addEventListener("keydown", (e) => {
+    if (document.querySelector(".modal-backdrop.open")) return;
+    const tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+    if (state.view === "play" && state.playActive) {
+      if (e.code === "Space") {
+        e.preventDefault();
+        recordPlayAction("pass");
+      } else if (e.code === "Enter") {
+        e.preventDefault();
+        recordPlayAction("got");
+      }
+    } else if (state.view === "wc" && state.wcActive) {
+      if (e.code === "Space") {
+        e.preventDefault();
+        recordWCAction("pass");
+      } else if (e.code === "Enter") {
+        e.preventDefault();
+        recordWCAction("got");
+      } else if (e.key === "x" || e.key === "X") {
+        e.preventDefault();
+        recordWCAction("lock");
+      }
+    }
+  });
+
+  // Score-loss guard
+  window.addEventListener("beforeunload", (e) => {
+    if (state.dirty && (state.scores[0] > 0 || state.scores[1] > 0 || state.playActive || state.wcActive)) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
+  });
+})();
+</script>
+</body>
+</html>
