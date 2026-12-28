@@ -984,8 +984,10 @@
 
     <div class="title-actions">
       <div data-wgn-menu data-offline="jeopardy-offline.html"></div>
-      <label data-online-only style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px;font-weight:800;"><input id="phone-buzzers" type="checkbox"> Phone Buzzers</label>
-      <div id="buzz-lobby" data-online-only style="display:none;margin-top:8px;text-align:center;"><div>Room <b data-buzz-code>----</b></div><div data-buzz-qr></div><div data-buzz-lobby></div><button type="button" class="chip-btn" id="btn-buzz-reset">Reset Buzzers</button></div>
+      <div data-online-only style="width:100%;margin-top:8px;text-align:center;">
+        <button type="button" id="phone-buzzers" aria-pressed="false" style="padding:12px 18px;border-radius:14px;border:2px solid #ffc20e;background:#072033;color:#ffc20e;font-weight:900;cursor:pointer;">📱 Use Phone Buzzers</button>
+        <div style="margin-top:6px;font-size:0.86rem;font-weight:700;opacity:.85;">Players buzz in from their own phones</div>
+      </div>
       <button type="button" id="btn-start-game" class="btn-start">START JEOPARDY!</button>
       <button type="button" id="btn-open-admin-title" class="btn-secondary">Admin Panel</button>
       <button type="button" id="btn-open-rules" class="btn-secondary">Rules</button>
@@ -1000,7 +1002,7 @@
       <button type="button" id="btn-home" class="chip-btn">Home</button>
       <button type="button" id="btn-open-admin-board" class="chip-btn">Admin</button>
       <button type="button" id="btn-undo" class="chip-btn" disabled title="Undo last action (Ctrl+Z)">&#8630; Undo</button>
-      <button type="button" id="btn-judge-board" class="chip-btn gold-outline">Judge Key / QR</button data-online-only>
+      <button type="button" id="btn-judge-board" class="chip-btn gold-outline" data-online-only>Answer Key (host only)</button>
       <button type="button" id="btn-print-key" class="chip-btn">Print Key</button>
       <button type="button" id="btn-sound" class="chip-btn">Sound: On</button>
       <button type="button" id="btn-next-stage" class="chip-btn">Double Jeopardy &rarr;</button>
@@ -1062,7 +1064,7 @@
       <button type="button" id="btn-reveal-answer" class="chip-btn">Nobody Knows / Show Answer</button>
       <button type="button" id="btn-replace-clue" class="chip-btn">&#8635; Replace Clue</button>
       <button type="button" id="btn-undo-clue" class="chip-btn" disabled>&#8630; Undo</button>
-      <button type="button" id="btn-judge-clue" class="chip-btn gold-outline">Judge Key / QR</button data-online-only>
+      <button type="button" id="btn-judge-clue" class="chip-btn gold-outline" data-online-only>Answer Key (host only)</button>
       <button type="button" id="btn-back-board" class="chip-btn">Back to Board</button>
     </div>
   </section>
@@ -1071,7 +1073,7 @@
   <section id="screen-final" class="screen">
     <div class="top-tools" style="margin-bottom:0;">
       <button type="button" id="btn-fj-undo" class="chip-btn" disabled>&#8630; Undo</button>
-      <button type="button" id="btn-fj-judge" class="chip-btn gold-outline">Judge Key / QR</button data-online-only>
+      <button type="button" id="btn-fj-judge" class="chip-btn gold-outline" data-online-only>Answer Key (host only)</button>
       <button type="button" id="btn-fj-toggle-hide" class="chip-btn">Show Hidden Inputs</button>
       <button type="button" id="btn-fj-sound" class="chip-btn">Sound: On</button>
       <button type="button" id="btn-fj-back-board" class="chip-btn">Back to Board</button>
@@ -1116,7 +1118,7 @@
 <div id="modal-judge" class="modal-backdrop">
   <div class="modal" style="max-width:620px;">
     <div class="modal-head">
-      <h2 style="font-size:1.15rem;color:var(--gold);">Judge Answer Key &amp; Offline QR</h2>
+      <h2 style="font-size:1.15rem;color:var(--gold);">Answer Key (host only)</h2>
       <button type="button" id="btn-close-judge" class="chip-btn">Close</button>
     </div>
     <div class="modal-body">
@@ -1126,7 +1128,7 @@
           <div id="judge-qr-caption" style="font-size:0.74rem;font-weight:700;text-align:center;max-width:220px;line-height:1.25;">Scan, then tap the link.</div>
         </div>
         <div style="flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:10px;">
-          <button type="button" id="btn-popout-judge" class="btn-start" style="font-size:0.88rem;padding:10px 16px;box-shadow:none;">Pop Out Live Judge Window</button data-online-only>
+          <button type="button" id="btn-popout-judge" class="btn-start" style="font-size:0.88rem;padding:10px 16px;box-shadow:none;" data-online-only>Pop Out Live Judge Window</button>
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
             <button type="button" id="btn-copy-judge-key" class="chip-btn">Copy Text Key</button>
             <button type="button" id="btn-toggle-inline-key" class="chip-btn">Show Key on This Screen</button>
@@ -1153,7 +1155,7 @@
       <p><strong>Prep &amp; Buzz-In:</strong> Picking a clue opens a ready screen with ghost buzzer pads so players can position fingers on <strong>A</strong>, <strong>G</strong>, and <strong>L</strong> (or rest thumbs on mobile pads). Press <strong>SPACEBAR</strong> to reveal the clue and unlock buzzers.</p>
       <p><strong>Scoring &amp; Control:</strong> First buzzer answers (press <strong>Enter</strong> to check, leading <em>&ldquo;What is / Who is / Where is&rdquo;</em> automatically stripped). Correct adds value and gives Board Control; wrong deducts value and re-opens buzzers for the other players. Hosts can always click <strong>Correct / Incorrect</strong> to override or <strong>Undo (Ctrl+Z)</strong>.</p>
       <p><strong>Daily Double:</strong> Only the player with Board Control plays. Wager a whole-dollar amount from <strong>$5</strong> up to the maximum of your current score or the highest clue value on this round's board.</p>
-      <p><strong>Host Tools:</strong> Use <strong>Replace Clue</strong> to swap out an unwanted clue from the same pack, <strong>Judge Key / QR</strong> for a private phone key or dual-monitor pop-out, and <strong>Admin Panel</strong> to import custom CSV boards or customize titles &amp; players.</p>
+      <p><strong>Host Tools:</strong> Use <strong>Replace Clue</strong> to swap out an unwanted clue from the same pack, <strong>Answer Key (host only)</strong> for a private phone key or dual-monitor pop-out, and <strong>Admin Panel</strong> to import custom CSV boards or customize titles &amp; players.</p>
     </div>
   </div>
 </div>
@@ -6564,8 +6566,14 @@ $('setup-pcount').addEventListener('change', (e) => {
   syncPlayerCountUi();
   syncPlayerKeyLabels();
 });
+$('phone-buzzers').addEventListener('click', () => {
+  const on = $('phone-buzzers').getAttribute('aria-pressed') !== 'true';
+  $('phone-buzzers').setAttribute('aria-pressed', on ? 'true' : 'false');
+  $('phone-buzzers').style.background = on ? '#ffc20e' : '#072033';
+  $('phone-buzzers').style.color = on ? '#17212b' : '#ffc20e';
+});
 $('btn-start-game').addEventListener('click', () => {
-  const wantBuzz = $('phone-buzzers') && $('phone-buzzers').checked && !(window.WGN_OFFLINE);
+  const wantBuzz = $('phone-buzzers') && $('phone-buzzers').getAttribute('aria-pressed') === 'true' && !(window.WGN_OFFLINE);
   const start = () => startNewGame(false);
   if (!wantBuzz || !window.BuzzerHost) return start();
   ensureAudio();
@@ -6574,12 +6582,10 @@ $('btn-start-game').addEventListener('click', () => {
     const idx = Number(w.team);
     if (Number.isInteger(idx)) triggerBuzz(idx);
   });
-  BuzzerHost.start('jeopardy_buzz', teams, $('buzz-lobby')).then(() => {
-    $('buzz-lobby').style.display = 'block';
-    start();
+  BuzzerHost.start('jeopardy_buzz', teams).then(() => {
+    BuzzerHost.showLobby(start);
   }).catch((err) => showToast(err.message || 'Could not open phone buzzers.'));
 });
-$('btn-buzz-reset').addEventListener('click', () => { if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.open(); });
 $('btn-open-admin-title').addEventListener('click', () => openAdmin('general'));
 $('btn-open-admin-board').addEventListener('click', () => openAdmin('general'));
 $('btn-close-admin').addEventListener('click', () => $('modal-admin').classList.remove('open'));

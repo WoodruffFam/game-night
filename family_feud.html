@@ -1356,8 +1356,10 @@ Feud</h1>
 
     <div class="title-actions">
       <div data-wgn-menu data-offline="family-feud-offline.html"></div>
-      <label data-online-only style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px;font-weight:800;"><input id="phone-buzzers" type="checkbox"> Phone Buzzers</label>
-      <div id="buzz-lobby" data-online-only style="display:none;margin-top:8px;text-align:center;"><div>Room <b data-buzz-code>----</b></div><div data-buzz-qr></div><div data-buzz-lobby></div><button type="button" class="chip-btn" id="btn-buzz-reset">Reset Buzzers</button></div>
+      <div data-online-only style="width:100%;margin-top:8px;text-align:center;">
+        <button type="button" id="phone-buzzers" aria-pressed="false" style="padding:12px 18px;border-radius:14px;border:2px solid #ffc20e;background:#072033;color:#ffc20e;font-weight:900;cursor:pointer;">📱 Use Phone Buzzers</button>
+        <div style="margin-top:6px;font-size:0.86rem;font-weight:700;opacity:.85;">Players buzz in from their own phones</div>
+      </div>
       <button id="btn-start-game" class="btn-start">START TV SHOW (4 Qs)</button>
       <button id="btn-open-fast-title" class="btn-secondary">Fast Money Round</button>
       <button id="btn-open-admin-title" class="btn-secondary">Admin Panel</button>
@@ -1426,7 +1428,7 @@ Feud</h1>
       <button id="btn-tv-caps" class="chip-btn active" title="Rounds 1–2: top 6, Round 3: top 5 (2×), Round 4: top 4 (3×)">TV Rules: On</button>
       <button id="btn-undo" class="chip-btn" disabled title="Undo last action (Ctrl+Z)" style="opacity:0.45;">&#8630; Undo</button>
       <button id="btn-swap-q" class="chip-btn" title="Skip this question and pull a replacement">↻ Replace Q</button>
-      <button id="btn-judge-view" class="chip-btn" style="border-color:rgba(255,209,59,0.7);color:var(--gold);">Judge Key / QR</button data-online-only>
+      <button id="btn-judge-view" class="chip-btn" style="border-color:rgba(255,209,59,0.7);color:var(--gold);" data-online-only>Answer Key (host only)</button>
       <button id="btn-reveal-all" class="chip-btn">Reveal All</button>
       <button id="btn-fast-money" class="chip-btn">Fast Money</button>
       <button id="btn-sound" class="chip-btn">Sound: On</button>
@@ -1488,7 +1490,7 @@ Feud</h1>
       <button id="btn-fm-hide-p1" class="chip-btn">Hide P1 Answers</button>
       <button id="btn-fm-show-key" class="chip-btn">Show Host Answer Key</button>
       <button id="btn-fm-undo" class="chip-btn" disabled title="Undo last action (Ctrl+Z)" style="opacity:0.45;">&#8630; Undo</button>
-      <button id="btn-fm-judge-view" class="chip-btn" style="border-color:rgba(255,209,59,0.7);color:var(--gold);">Judge Key / QR</button data-online-only>
+      <button id="btn-fm-judge-view" class="chip-btn" style="border-color:rgba(255,209,59,0.7);color:var(--gold);" data-online-only>Answer Key (host only)</button>
       <button id="btn-fm-sound" class="chip-btn">Sound: On</button>
     </div>
 
@@ -1547,7 +1549,7 @@ Feud</h1>
 <div id="modal-judge" class="modal-backdrop">
   <div class="modal" style="max-width:620px;">
     <div class="modal-head">
-      <h2 style="font-size:1.15rem;color:var(--gold);">Judge Answer Key &amp; QR</h2>
+      <h2 style="font-size:1.15rem;color:var(--gold);">Answer Key (host only)</h2>
       <button id="btn-close-judge" class="chip-btn">Close</button>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-top:8px;">
@@ -1556,7 +1558,7 @@ Feud</h1>
         <div id="judge-qr-caption" style="font-size:0.76rem;font-weight:700;text-align:center;max-width:240px;line-height:1.25;">Scan, then tap the link.</div>
       </div>
       <div style="flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:10px;">
-        <button id="btn-popout-judge" class="btn-start" style="font-size:0.88rem;padding:10px 16px;box-shadow:none;">Pop Out Live Judge Window</button data-online-only>
+        <button id="btn-popout-judge" class="btn-start" style="font-size:0.88rem;padding:10px 16px;box-shadow:none;" data-online-only>Pop Out Live Judge Window</button>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
           <button id="btn-copy-judge-key" class="chip-btn">Copy Text Key</button>
           <button id="btn-toggle-inline-key" class="chip-btn">Show Key on This Screen</button>
@@ -3284,19 +3286,23 @@ $('btn-start-game').addEventListener('click', () => {
   const cat = $('title-category-select').value || 'Christmas';
   const mode = $('title-mode-select') ? $('title-mode-select').value : 'tv';
   const launch = () => launchGame(mode, cat, true);
-  const wantBuzz = $('phone-buzzers') && $('phone-buzzers').checked && !window.WGN_OFFLINE;
+  const wantBuzz = $('phone-buzzers') && $('phone-buzzers').getAttribute('aria-pressed') === 'true' && !window.WGN_OFFLINE;
   if (!wantBuzz || !window.BuzzerHost) return launch();
   const teams = [
     { id: '1', name: ($('setup-t1').value || 'Team 1').trim() },
     { id: '2', name: ($('setup-t2').value || 'Team 2').trim() }
   ];
   BuzzerHost.onWinner((w) => arenaBuzz(Number(w.team) === 2 ? 2 : 1));
-  BuzzerHost.start('feud_buzz', teams, $('buzz-lobby')).then(() => {
-    $('buzz-lobby').style.display = 'block';
-    launch();
+  BuzzerHost.start('feud_buzz', teams).then(() => {
+    BuzzerHost.showLobby(launch);
   }).catch(() => launch());
 });
-$('btn-buzz-reset').addEventListener('click', () => { if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.open(); });
+$('phone-buzzers').addEventListener('click', () => {
+  const on = $('phone-buzzers').getAttribute('aria-pressed') !== 'true';
+  $('phone-buzzers').setAttribute('aria-pressed', on ? 'true' : 'false');
+  $('phone-buzzers').style.background = on ? '#ffc20e' : '#072033';
+  $('phone-buzzers').style.color = on ? '#17212b' : '#ffc20e';
+});
 if ($('title-mode-select')) {
   $('title-mode-select').addEventListener('change', updateTitleStartLabel);
 }

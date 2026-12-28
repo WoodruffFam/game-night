@@ -999,8 +999,10 @@
 
     <div class="title-actions">
       <div data-wgn-menu data-offline="wheel-of-fortune-offline.html"></div>
-      <label data-online-only style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px;font-weight:800;"><input id="phone-buzzers" type="checkbox"> Phone Buzzers</label>
-      <div id="buzz-lobby" data-online-only style="display:none;margin-top:8px;text-align:center;"><div>Room <b data-buzz-code>----</b></div><div data-buzz-qr></div><div data-buzz-lobby></div><button type="button" class="chip-btn" id="btn-buzz-reset">Reset Buzzers</button></div>
+      <div data-online-only style="width:100%;margin-top:8px;text-align:center;">
+        <button type="button" id="phone-buzzers" aria-pressed="false" style="padding:12px 18px;border-radius:14px;border:2px solid #ffc20e;background:#072033;color:#ffc20e;font-weight:900;cursor:pointer;">📱 Use Phone Buzzers</button>
+        <div style="margin-top:6px;font-size:0.86rem;font-weight:700;opacity:.85;">Players buzz in from their own phones</div>
+      </div>
       <button id="btn-start-game" class="btn-start">START GAME</button>
       <button id="btn-open-admin-title" class="btn-secondary">Admin Panel</button>
       <button id="btn-open-rules" class="btn-secondary">Rules</button>
@@ -1057,7 +1059,7 @@
       <button type="button" id="btn-tu-start" class="btn-start" style="font-size:1rem;padding:11px 28px;">Start Reveal (SPACEBAR)</button>
       <button type="button" id="btn-tu-reveal-all" class="chip-btn">Reveal Puzzle</button>
       <button type="button" id="btn-tu-skip" class="chip-btn">Skip to Round 1 →</button>
-      <button type="button" id="btn-tu-judge" class="chip-btn" style="color:var(--gold);border-color:rgba(255,194,14,0.65);">Judge Key / QR</button data-online-only>
+      <button type="button" id="btn-tu-judge" class="chip-btn" style="color:var(--gold);border-color:rgba(255,194,14,0.65);" data-online-only>Answer Key (host only)</button>
       <button type="button" id="btn-tu-home" class="chip-btn">Home</button>
     </div>
   </section>
@@ -1068,7 +1070,7 @@
       <button id="btn-home" class="chip-btn">Home</button>
       <button id="btn-undo" class="chip-btn" disabled title="Undo last action (Ctrl+Z)">↺ Undo</button>
       <button id="btn-swap-puzzle" class="chip-btn" title="Replace puzzle with unused alternate from same category">↻ Replace Puzzle</button>
-      <button id="btn-judge-view" class="chip-btn" style="border-color:rgba(255,209,59,0.7);color:var(--gold);">Judge Key / QR</button data-online-only>
+      <button id="btn-judge-view" class="chip-btn" style="border-color:rgba(255,209,59,0.7);color:var(--gold);" data-online-only>Answer Key (host only)</button>
       <button id="btn-reveal-all" class="chip-btn">Reveal Board</button>
       <button id="btn-open-admin-game" class="chip-btn">Admin</button>
       <button id="btn-sound" class="chip-btn">Sound: On</button>
@@ -1137,7 +1139,7 @@
       </div>
       <div style="display:flex;align-items:center;gap:10px;">
         <div id="bonus-timer" class="bonus-timer">10</div>
-        <button id="btn-bonus-judge" class="chip-btn" style="color:var(--gold);border-color:rgba(255,194,14,0.65);">Judge Key / QR</button data-online-only>
+        <button id="btn-bonus-judge" class="chip-btn" style="color:var(--gold);border-color:rgba(255,194,14,0.65);" data-online-only>Answer Key (host only)</button>
         <button id="btn-bonus-home" class="chip-btn">Home</button>
       </div>
     </div>
@@ -1190,7 +1192,7 @@
 <div id="modal-judge" class="modal-backdrop">
   <div class="modal" style="max-width:620px;">
     <div class="modal-head">
-      <h2 style="font-size:1.15rem;color:var(--gold);">Judge Key &amp; Offline QR</h2>
+      <h2 style="font-size:1.15rem;color:var(--gold);">Answer Key (host only)</h2>
       <button id="btn-close-judge" class="chip-btn">Close</button>
     </div>
     <div class="modal-body" style="flex-direction:row;flex-wrap:wrap;gap:16px;align-items:center;">
@@ -1199,7 +1201,7 @@
         <div id="judge-qr-caption" style="font-size:0.74rem;font-weight:700;text-align:center;max-width:220px;line-height:1.25;">Scan, then tap the link.</div>
       </div>
       <div style="flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:10px;">
-        <button id="btn-popout-judge" class="btn-start" style="font-size:0.88rem;padding:10px 14px;box-shadow:none;">Pop Out Live Judge Window</button data-online-only>
+        <button id="btn-popout-judge" class="btn-start" style="font-size:0.88rem;padding:10px 14px;box-shadow:none;" data-online-only>Pop Out Live Judge Window</button>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
           <button id="btn-toggle-inline-key" class="chip-btn">Show Solution on This Screen</button>
           <button id="btn-copy-judge-key" class="chip-btn">Copy Solution</button>
@@ -2896,17 +2898,21 @@ function fallbackCopy(txt, msg) {
 
 // --- EVENT WIRING ---
 $('btn-start-game').addEventListener('click', () => {
-  const wantBuzz = $('phone-buzzers') && $('phone-buzzers').checked && !window.WGN_OFFLINE;
+  const wantBuzz = $('phone-buzzers') && $('phone-buzzers').getAttribute('aria-pressed') === 'true' && !window.WGN_OFFLINE;
   if (!wantBuzz || !window.BuzzerHost) return startNewGame();
   ensureAudio();
   const teams = [0,1,2].map(i => ({ id: String(i), name: ($('setup-p' + i).value || ('Player ' + (i+1))).trim() }));
   BuzzerHost.onWinner((w) => tossUpBuzz(Number(w.team)));
-  BuzzerHost.start('wof_buzz', teams, $('buzz-lobby')).then(() => {
-    $('buzz-lobby').style.display = 'block';
-    startNewGame();
+  BuzzerHost.start('wof_buzz', teams).then(() => {
+    BuzzerHost.showLobby(startNewGame);
   }).catch(() => startNewGame());
 });
-$('btn-buzz-reset').addEventListener('click', () => { if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.open(); });
+$('phone-buzzers').addEventListener('click', () => {
+  const on = $('phone-buzzers').getAttribute('aria-pressed') !== 'true';
+  $('phone-buzzers').setAttribute('aria-pressed', on ? 'true' : 'false');
+  $('phone-buzzers').style.background = on ? '#ffc20e' : '#072033';
+  $('phone-buzzers').style.color = on ? '#17212b' : '#ffc20e';
+});
 $('wof-logo-oval').addEventListener('click', () => { applyTitleAndNames(); renderAdminCustomList(); renderHostKeyTable(); $('modal-admin').classList.add('open'); });
 $('btn-open-admin-title').addEventListener('click', () => { applyTitleAndNames(); renderAdminCustomList(); renderHostKeyTable(); $('modal-admin').classList.add('open'); });
 $('btn-open-admin-game').addEventListener('click', () => { applyTitleAndNames(); renderAdminCustomList(); renderHostKeyTable(); $('modal-admin').classList.add('open'); });
