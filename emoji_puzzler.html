@@ -127,7 +127,7 @@
     <div class="brand">🦁 Emoji Puzzler</div>
     <div class="top-actions">
       <button class="pill-btn" id="btnHome" type="button">Home</button>
-      <button class="pill-btn gold" id="btnQR" type="button">Judge Key / QR</button>
+      <button class="pill-btn gold" id="btnQR" type="button">Judge Key / QR</button data-online-only>
       <button class="pill-btn" id="btnSound" type="button">Sound: On</button>
     </div>
   </header>
@@ -145,6 +145,7 @@
 
   <!-- HOME -->
   <main class="view active" id="viewHome">
+    <div data-wgn-menu data-offline="emoji-puzzler-offline.html"></div>
     <div class="hero">
       <div class="hero-badge">Shout Out the Guess!</div>
       <h1>Emoji <span>Puzzler</span></h1>
@@ -436,5 +437,6 @@
   });
 })();
 </script>
+<script src="menu-offline.js"></script>
 </body>
 </html>

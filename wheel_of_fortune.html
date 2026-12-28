@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Wheel of Fortune</title>
 <script src="judge-qr.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="room.js"></script>
+<script src="buzzer-host.js"></script>
 <style>
   :root {
     --bg-deep: #041d29;
@@ -994,6 +998,9 @@
     </div>
 
     <div class="title-actions">
+      <div data-wgn-menu data-offline="wheel-of-fortune-offline.html"></div>
+      <label data-online-only style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px;font-weight:800;"><input id="phone-buzzers" type="checkbox"> Phone Buzzers</label>
+      <div id="buzz-lobby" data-online-only style="display:none;margin-top:8px;text-align:center;"><div>Room <b data-buzz-code>----</b></div><div data-buzz-qr></div><div data-buzz-lobby></div><button type="button" class="chip-btn" id="btn-buzz-reset">Reset Buzzers</button></div>
       <button id="btn-start-game" class="btn-start">START GAME</button>
       <button id="btn-open-admin-title" class="btn-secondary">Admin Panel</button>
       <button id="btn-open-rules" class="btn-secondary">Rules</button>
@@ -1050,7 +1057,7 @@
       <button type="button" id="btn-tu-start" class="btn-start" style="font-size:1rem;padding:11px 28px;">Start Reveal (SPACEBAR)</button>
       <button type="button" id="btn-tu-reveal-all" class="chip-btn">Reveal Puzzle</button>
       <button type="button" id="btn-tu-skip" class="chip-btn">Skip to Round 1 →</button>
-      <button type="button" id="btn-tu-judge" class="chip-btn" style="color:var(--gold);border-color:rgba(255,194,14,0.65);">Judge Key / QR</button>
+      <button type="button" id="btn-tu-judge" class="chip-btn" style="color:var(--gold);border-color:rgba(255,194,14,0.65);">Judge Key / QR</button data-online-only>
       <button type="button" id="btn-tu-home" class="chip-btn">Home</button>
     </div>
   </section>
@@ -1061,7 +1068,7 @@
       <button id="btn-home" class="chip-btn">Home</button>
       <button id="btn-undo" class="chip-btn" disabled title="Undo last action (Ctrl+Z)">↺ Undo</button>
       <button id="btn-swap-puzzle" class="chip-btn" title="Replace puzzle with unused alternate from same category">↻ Replace Puzzle</button>
-      <button id="btn-judge-view" class="chip-btn" style="border-color:rgba(255,209,59,0.7);color:var(--gold);">Judge Key / QR</button>
+      <button id="btn-judge-view" class="chip-btn" style="border-color:rgba(255,209,59,0.7);color:var(--gold);">Judge Key / QR</button data-online-only>
       <button id="btn-reveal-all" class="chip-btn">Reveal Board</button>
       <button id="btn-open-admin-game" class="chip-btn">Admin</button>
       <button id="btn-sound" class="chip-btn">Sound: On</button>
@@ -1130,7 +1137,7 @@
       </div>
       <div style="display:flex;align-items:center;gap:10px;">
         <div id="bonus-timer" class="bonus-timer">10</div>
-        <button id="btn-bonus-judge" class="chip-btn" style="color:var(--gold);border-color:rgba(255,194,14,0.65);">Judge Key / QR</button>
+        <button id="btn-bonus-judge" class="chip-btn" style="color:var(--gold);border-color:rgba(255,194,14,0.65);">Judge Key / QR</button data-online-only>
         <button id="btn-bonus-home" class="chip-btn">Home</button>
       </div>
     </div>
@@ -1192,7 +1199,7 @@
         <div id="judge-qr-caption" style="font-size:0.74rem;font-weight:700;text-align:center;max-width:220px;line-height:1.25;">Scan, then tap the link.</div>
       </div>
       <div style="flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:10px;">
-        <button id="btn-popout-judge" class="btn-start" style="font-size:0.88rem;padding:10px 14px;box-shadow:none;">Pop Out Live Judge Window</button>
+        <button id="btn-popout-judge" class="btn-start" style="font-size:0.88rem;padding:10px 14px;box-shadow:none;">Pop Out Live Judge Window</button data-online-only>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
           <button id="btn-toggle-inline-key" class="chip-btn">Show Solution on This Screen</button>
           <button id="btn-copy-judge-key" class="chip-btn">Copy Solution</button>
@@ -2419,6 +2426,7 @@ function openTossUp() {
 function startTossUpReveal() {
   if (state.tuPhase !== 'prep') return;
   ensureAudio();
+  if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.open();
   state.tuPhase = 'live';
   $('screen-tossup').classList.remove('prep');
   $('screen-tossup').classList.add('live');
@@ -2448,6 +2456,7 @@ function resumeTossUpInterval() {
 
 function tossUpBuzz(playerIdx) {
   if (state.tuPhase !== 'live' || state.tuLockedOut.has(playerIdx)) return;
+  if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.lock();
   ensureAudio();
   stopTossUpTimer();
   state.tuPhase = 'buzzed';
@@ -2482,6 +2491,7 @@ function handleTossUpMiss() {
     $('btn-tu-skip').classList.add('active');
   } else {
     state.tuPhase = 'live';
+    if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.open();
     $('tu-headline').textContent = 'Wrong guess! Reveals resuming...';
     resumeTossUpInterval();
   }
@@ -2782,7 +2792,9 @@ function openJudgePopup() {
   <script>function draw(p){if(!p)return;document.getElementById('root').innerHTML='<h1>'+p.round+'</h1><div class="cat">'+p.category+'</div><div class="sol">'+p.puzzle+'</div>';}
   try{draw(JSON.parse(localStorage.getItem('wof_judge_live')));}catch(e){}
   try{new BroadcastChannel('wof_judge').onmessage=e=>draw(e.data);}catch(e){}
-  window.addEventListener('storage',e=>{if(e.key==='wof_judge_live')try{draw(JSON.parse(e.newValue));}catch(err){}});<\/script></body></html>`;
+  window.addEventListener('storage',e=>{if(e.key==='wof_judge_live')try{draw(JSON.parse(e.newValue));}catch(err){}});<\/script>
+
+</body></html>`;
   const win = window.open('', 'wof_judge', 'width=460,height=300,resizable=yes');
   if (win) { win.document.open(); win.document.write(html); win.document.close(); broadcastJudgeState(); }
   else showToast('Popup blocked — use the QR code or allow popups.');
@@ -2883,7 +2895,18 @@ function fallbackCopy(txt, msg) {
 }
 
 // --- EVENT WIRING ---
-$('btn-start-game').addEventListener('click', startNewGame);
+$('btn-start-game').addEventListener('click', () => {
+  const wantBuzz = $('phone-buzzers') && $('phone-buzzers').checked && !window.WGN_OFFLINE;
+  if (!wantBuzz || !window.BuzzerHost) return startNewGame();
+  ensureAudio();
+  const teams = [0,1,2].map(i => ({ id: String(i), name: ($('setup-p' + i).value || ('Player ' + (i+1))).trim() }));
+  BuzzerHost.onWinner((w) => tossUpBuzz(Number(w.team)));
+  BuzzerHost.start('wof_buzz', teams, $('buzz-lobby')).then(() => {
+    $('buzz-lobby').style.display = 'block';
+    startNewGame();
+  }).catch(() => startNewGame());
+});
+$('btn-buzz-reset').addEventListener('click', () => { if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.open(); });
 $('wof-logo-oval').addEventListener('click', () => { applyTitleAndNames(); renderAdminCustomList(); renderHostKeyTable(); $('modal-admin').classList.add('open'); });
 $('btn-open-admin-title').addEventListener('click', () => { applyTitleAndNames(); renderAdminCustomList(); renderHostKeyTable(); $('modal-admin').classList.add('open'); });
 $('btn-open-admin-game').addEventListener('click', () => { applyTitleAndNames(); renderAdminCustomList(); renderHostKeyTable(); $('modal-admin').classList.add('open'); });
@@ -2891,7 +2914,7 @@ $('btn-close-admin').addEventListener('click', () => $('modal-admin').classList.
 $('btn-open-rules').addEventListener('click', () => $('modal-rules').classList.add('open'));
 $('btn-close-rules').addEventListener('click', () => $('modal-rules').classList.remove('open'));
 
-$('btn-home').addEventListener('click', () => { showScreen('screen-title'); requestAnimationFrame(fitTitleToOval); });
+$('btn-home').addEventListener('click', () => { if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.close(); showScreen('screen-title'); requestAnimationFrame(fitTitleToOval); });
 $('btn-tu-home').addEventListener('click', () => { stopTossUpTimer(); stopTossUpAutoAdvance(); showScreen('screen-title'); requestAnimationFrame(fitTitleToOval); });
 $('btn-bonus-home').addEventListener('click', () => { stopBonusTimer(); showScreen('screen-title'); requestAnimationFrame(fitTitleToOval); });
 $('btn-over-home').addEventListener('click', () => { showScreen('screen-title'); requestAnimationFrame(fitTitleToOval); });
@@ -3163,5 +3186,6 @@ renderAdminCustomList();
 renderHostKeyTable();
 drawWheel();
 </script>
+<script src="menu-offline.js"></script>
 </body>
 </html>

@@ -161,11 +161,13 @@
         var playerRef = ref.child("players/" + playerId);
         return playerRef.once("value").then(function (pSnap) {
           var existingScore = (pSnap.val() && typeof pSnap.val().score === "number") ? pSnap.val().score : 0;
+          var prevTeam = (pSnap.val() && pSnap.val().team) || (opts && opts.team) || "";
           var playerData = {
             id: playerId,
             name: name,
             score: existingScore,
             kidAssist: kidAssist,
+            team: prevTeam,
             joinedAt: Date.now()
           };
           return playerRef.set(playerData).then(function () {
@@ -243,6 +245,44 @@
 
     closeRoom: function (code) {
       return roomRef(code).remove();
+    },
+
+    setPlayerTeam: function (code, playerId, team) {
+      return roomRef(code).child("players/" + playerId + "/team").set(String(team || ""));
+    },
+
+    openBuzz: function (code, buzzId, payload) {
+      var buzz = Object.assign({
+        id: String(buzzId || Date.now()),
+        open: true,
+        winnerId: null,
+        winnerName: null,
+        winnerTeam: null,
+        ts: 0
+      }, payload || {});
+      return roomRef(code).update({
+        phase: "BUZZ",
+        buzz: buzz,
+        updatedAt: Date.now(),
+        timerEndsAt: 0
+      });
+    },
+
+    lockBuzz: function (code) {
+      return roomRef(code).child("buzz/open").set(false);
+    },
+
+    buzz: function (code, playerId) {
+      var ref = roomRef(code).child("buzz");
+      return ref.transaction(function (cur) {
+        if (!cur || cur.open !== true || cur.winnerId) return;
+        cur.winnerId = playerId;
+        cur.ts = Date.now();
+        return cur;
+      }).then(function (result) {
+        var val = result.snapshot && result.snapshot.val();
+        return { won: !!(result.committed && val && val.winnerId === playerId), buzz: val };
+      });
     }
   };
 

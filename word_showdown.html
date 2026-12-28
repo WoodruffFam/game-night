@@ -877,6 +877,7 @@
     </div>
 
     <div class="title-actions">
+      <div data-wgn-menu data-offline="word-showdown-offline.html"></div>
       <button type="button" id="btn-start-game" class="btn-start">START GAME</button>
       <button type="button" id="btn-open-phone-mode" class="btn-secondary">📱 Phone Card Mode</button>
       <button type="button" id="btn-open-admin-title" class="btn-secondary">Admin Panel</button>
@@ -974,7 +975,7 @@
         <div id="shield-sub" class="shield-sub">Keep this screen facing the room! Clue-giver should view the live Pop-Out Window, scan the QR code, or use Phone Card Mode.</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px;">
           <button type="button" id="btn-stage-peek" class="chip-btn gold-outline">Show Card Here (Spoils Screen)</button>
-          <button type="button" id="btn-stage-qr" class="chip-btn">Show QR Code</button>
+          <button type="button" id="btn-stage-qr" class="chip-btn" data-online-only>Show QR Code</button>
         </div>
       </div>
 
@@ -1857,7 +1858,9 @@ function openCluePopup() {
   document.getElementById('card').innerHTML='<div class="head"><div class="cat">'+esc(c.category)+'</div><div class="word">'+esc(c.word)+'</div></div>'+f;}
   try{draw(JSON.parse(localStorage.getItem('${LIVE_KEY}')));}catch(e){}
   try{new BroadcastChannel('word_showdown_clue').onmessage=e=>draw(e.data);}catch(e){}
-  window.addEventListener('storage',e=>{if(e.key==='${LIVE_KEY}')try{draw(JSON.parse(e.newValue));}catch(err){}});<\/script></body></html>`;
+  window.addEventListener('storage',e=>{if(e.key==='${LIVE_KEY}')try{draw(JSON.parse(e.newValue));}catch(err){}});<\/script>
+
+</body></html>`;
   const win = window.open('', 'word_showdown_clue', 'width=460,height=540,resizable=yes');
   if (win) { win.document.open(); win.document.write(html); win.document.close(); broadcastClueCard(); }
   else showToast('Popup blocked — scan the QR code or allow popups.');
@@ -2666,5 +2669,6 @@ window.addEventListener('beforeunload', e => {
   if (state.teams.some(t => t.score)) { e.preventDefault(); e.returnValue = ''; }
 });
 </script>
+<script src="menu-offline.js"></script>
 </body>
 </html>

@@ -13,8 +13,9 @@ header{max-width:1100px;margin:0 auto 16px;display:flex;align-items:center;justi
 #picture.crowd button.tile.wrong{border-color:#b91c1c;background:rgba(239,68,68,.6)}
 @media(max-width:600px){body{padding:10px}.row>*{min-width:100%}header{align-items:flex-start}}
 </style></head><body>
-<header><div><h1>The Impossible Picture</h1><p>A hidden-object detective challenge for the whole family.</p></div><button class="secondary" onclick="goHome()">⌂ Home</button></header>
+<header><div><h1>The Impossible Picture</h1><p>A hidden-object detective challenge for the whole family.</p></div><a class="secondary" href="index.html" onclick="if(!document.getElementById('setup') || document.getElementById('setup').classList.contains('hidden')){goHome();return false;}">Back to Menu</a></header>
 <main class="wrap">
+<div data-wgn-menu data-offline="impossible-picture-offline.html"></div>
 <section id="setup" class="panel setup"><div class="eyebrow">Hidden-object detective • teams or cooperative</div><h2>Look closely. What can you find?</h2><p class="muted">Search a busy picture for objects, symbols, and unusual details.</p>
 <label for="style">Play style</label><select id="style" onchange="syncSetupStyle()"><option value="teams">Two-team competition</option><option value="coop">Cooperative family hunt</option></select>
 <div class="row"><div><label for="difficulty">Difficulty</label><select id="difficulty"><option value="easy">Sprouts</option><option value="medium" selected>Explorers</option><option value="hard">Challengers</option><option value="expert">Adult</option></select></div><div><label for="rounds">Rounds</label><select id="rounds"><option>5</option><option selected>8</option><option>10</option></select></div></div>
@@ -114,4 +115,5 @@ function goHome(){
   $('leave').onclick=()=>{location.href='index.html'};
   $('stay').focus();
 }
-</script></body></html>
+</script><script src="menu-offline.js"></script>
+</body></html>

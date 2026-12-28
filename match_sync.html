@@ -624,6 +624,7 @@
     </div>
 
     <div class="title-actions">
+      <div data-wgn-menu data-offline="match-sync-offline.html"></div>
       <button type="button" id="btn-start-game" class="btn-start">START GAME</button>
       <button type="button" id="btn-open-admin-title" class="btn-secondary">Admin Panel</button>
       <button type="button" id="btn-open-rules" class="btn-secondary">Rules</button>
@@ -637,7 +638,7 @@
       <button type="button" id="btn-undo" class="chip-btn" disabled title="Undo last action (Ctrl+Z)">↺ Undo</button>
       <button type="button" id="btn-replace-prompt" class="chip-btn" title="Swap this prompt for a fresh unused one">↻ Replace Prompt</button>
       <button type="button" id="btn-secret-entry" class="chip-btn gold-outline">Pass-and-Play Entry</button>
-      <button type="button" id="btn-host-qr" class="chip-btn">Host Key / QR</button>
+      <button type="button" id="btn-host-qr" class="chip-btn" data-online-only>Host Key / QR</button>
       <button type="button" id="btn-open-admin-game" class="chip-btn">Admin</button>
       <button type="button" id="btn-sound" class="chip-btn">Sound: On</button>
     </div>
@@ -1760,7 +1761,9 @@ $('btn-sound').addEventListener('click', () => { soundOn = !soundOn; $('btn-soun
 $('btn-host-qr').addEventListener('click', () => { renderHostModal(); $('modal-host').classList.add('open'); });
 $('btn-close-host').addEventListener('click', () => $('modal-host').classList.remove('open'));
 $('btn-popout-host').addEventListener('click', () => {
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Match & Sync — Live Host</title><style>body{margin:0;padding:24px;font-family:-apple-system,sans-serif;background:#071b34;color:#fff;}h1{color:#ffc20e;margin:0 0 8px;}.p{font-size:1.7rem;font-weight:900;margin:10px 0;}.h{color:#86efac;font-weight:700;}</style></head><body><div id="r">Waiting...</div><script>function draw(x){if(!x)return;x=JSON.parse(JSON.stringify(x).replace(/</g,'&lt;'));document.getElementById('r').innerHTML='<h1>Round '+x.round+'</h1><div class="p">'+x.prompt+'</div>'+(x.hint?'<div class="h">Sample hint: '+x.hint+'</div>':'');}try{draw(JSON.parse(localStorage.getItem('${LIVE_KEY}')));}catch(e){}try{new BroadcastChannel('match_sync_host').onmessage=e=>draw(e.data);}catch(e){}window.addEventListener('storage',e=>{if(e.key==='${LIVE_KEY}')try{draw(JSON.parse(e.newValue));}catch(err){}});<\/script></body></html>`;
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Match & Sync — Live Host</title><style>body{margin:0;padding:24px;font-family:-apple-system,sans-serif;background:#071b34;color:#fff;}h1{color:#ffc20e;margin:0 0 8px;}.p{font-size:1.7rem;font-weight:900;margin:10px 0;}.h{color:#86efac;font-weight:700;}</style></head><body><div id="r">Waiting...</div><script>function draw(x){if(!x)return;x=JSON.parse(JSON.stringify(x).replace(/</g,'&lt;'));document.getElementById('r').innerHTML='<h1>Round '+x.round+'</h1><div class="p">'+x.prompt+'</div>'+(x.hint?'<div class="h">Sample hint: '+x.hint+'</div>':'');}try{draw(JSON.parse(localStorage.getItem('${LIVE_KEY}')));}catch(e){}try{new BroadcastChannel('match_sync_host').onmessage=e=>draw(e.data);}catch(e){}window.addEventListener('storage',e=>{if(e.key==='${LIVE_KEY}')try{draw(JSON.parse(e.newValue));}catch(err){}});<\/script>
+
+</body></html>`;
   const win = window.open('', 'match_sync_host', 'width=440,height=280,resizable=yes');
   if (win) { win.document.open(); win.document.write(html); win.document.close(); broadcastHost(); }
   else showToast('Popup blocked — scan the QR code or allow popups.');
@@ -1846,5 +1849,6 @@ window.addEventListener('beforeunload', e => {
   if (state.scores.some(s => s)) { e.preventDefault(); e.returnValue = ''; }
 });
 </script>
+<script src="menu-offline.js"></script>
 </body>
 </html>

@@ -838,7 +838,7 @@
       <button class="pill-btn" id="btnHome" type="button">Home</button>
       <button class="pill-btn" id="btnEditCats" type="button">Custom Categories</button>
       <button class="pill-btn" id="btnSound" type="button">Sound: On</button>
-      <button class="pill-btn" id="btnJudgeKey" type="button">Judge Key</button>
+      <button class="pill-btn" id="btnJudgeKey" type="button">Judge Key</button data-online-only>
       <button class="pill-btn gold" id="btnJumpWC" type="button">Winner's Circle</button>
     </div>
   </header>
@@ -898,7 +898,8 @@
         Keyboard shortcuts: <strong>Enter</strong> = Got It &nbsp;•&nbsp; <strong>Space</strong> = Pass &nbsp;•&nbsp; <strong>X</strong> = Buzz/Illegal Clue (Winner's Circle)
       </div>
 
-      <div class="cta-row">
+            <div data-wgn-menu data-offline="pyramid-offline.html"></div>
+<div class="cta-row">
         <button class="btn btn-gold" id="btnStartGame" type="button">Start Full Game →</button>
         <button class="btn btn-ghost" id="btnStartWCPractice" type="button">Jump to Winner's Circle</button>
       </div>
@@ -927,7 +928,7 @@
       <p class="ready-sub" id="readySub">When you press Start, the first of 7 words will appear and the 60-second clock begins immediately. No saying the word itself or rhyming!</p>
       <div class="cta-row">
         <button class="btn btn-gold" id="btnBeginRound" type="button" style="font-size:1.15rem; padding:16px 32px;">Start 60-Second Round</button>
-        <button class="btn btn-ghost" id="btnJudgeKeyReady" type="button">Judge Key</button>
+        <button class="btn btn-ghost" id="btnJudgeKeyReady" type="button">Judge Key</button data-online-only>
         <button class="btn btn-ghost" id="btnCancelReady" type="button">Back to Board</button>
       </div>
     </div>
@@ -2045,5 +2046,6 @@
   });
 })();
 </script>
+<script src="menu-offline.js"></script>
 </body>
 </html>

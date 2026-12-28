@@ -189,6 +189,17 @@
     </div>
   </section>
 
+  <!-- PHONE BUZZ (classic shared-screen games) -->
+  <section class="screen" id="scrBuzz">
+    <div class="card gold" style="text-align:center;">
+      <h2 id="buzzRaceTitle">Buzz in!</h2>
+      <p class="sub" id="buzzRaceSub">Wait for the TV to open the buzzers.</p>
+      <div id="teamPick" class="choice-list" style="display:none;"></div>
+      <button class="btn btn-gold" id="btnBigBuzz" type="button" style="min-height:140px;font-size:2rem;">BUZZ</button>
+      <p class="sub" id="buzzRaceStatus"></p>
+    </div>
+  </section>
+
   <!-- BUZZER / MC (Future reuse for YDKJ / Trivia) -->
   <section class="screen" id="scrBuzzer">
     <div class="card gold">
@@ -309,7 +320,8 @@
     const myVote = room.votes && room.votes[rKey] && room.votes[rKey][my.playerId];
 
     if (room.phase === "LOBBY") {
-      show("scrLobby");
+      if (room.teams && room.teams.length) renderBuzzRace(room);
+      else show("scrLobby");
       return;
     }
 
@@ -413,6 +425,11 @@
       return;
     }
 
+    if (room.phase === "BUZZ" || room.phase === "BUZZ_WAIT") {
+      renderBuzzRace(room);
+      return;
+    }
+
     if (room.phase === "BUZZER") {
       const opts = (room.prompt && Array.isArray(room.prompt.options)) ? room.prompt.options : [];
       const letters = ["A", "B", "C", "D"];
@@ -448,6 +465,57 @@
     }
   }
 
+  function renderBuzzRace(room) {
+    const teams = Array.isArray(room.teams) ? room.teams : [];
+    const me = (room.players && room.players[my.playerId]) || {};
+    const pick = $("teamPick");
+    if (teams.length && !me.team) {
+      pick.style.display = "flex";
+      const key = teams.map((t) => t.id + ":" + t.name).join("|");
+      if (pick.dataset.key !== key) {
+        pick.dataset.key = key;
+        pick.innerHTML = "";
+        teams.forEach((t) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "choice-btn";
+          b.textContent = t.name;
+          b.addEventListener("click", () => {
+            Room.setPlayerTeam(my.roomCode, my.playerId, t.id).catch(() => {});
+          });
+          pick.appendChild(b);
+        });
+      }
+    } else {
+      pick.style.display = "none";
+    }
+    const buzz = room.buzz || {};
+    const btn = $("btnBigBuzz");
+    const team = teams.find((t) => String(t.id) === String(me.team));
+    $("buzzRaceTitle").textContent = team ? team.name : (me.name || "Buzz in!");
+    if (team && team.color) btn.style.background = team.color;
+    if (!me.team && teams.length) {
+      $("buzzRaceSub").textContent = "Pick your team, then wait for the TV.";
+      btn.disabled = true;
+      $("buzzRaceStatus").textContent = "";
+    } else if (buzz.winnerId) {
+      const winner = (room.players && room.players[buzz.winnerId]) || {};
+      const won = buzz.winnerId === my.playerId;
+      $("buzzRaceSub").textContent = won ? "You buzzed first!" : ((winner.name || "Someone") + " buzzed first.");
+      btn.disabled = true;
+      $("buzzRaceStatus").textContent = won ? "Answer on the TV." : "Locked until the next buzz.";
+    } else if (room.phase === "BUZZ" && buzz.open) {
+      $("buzzRaceSub").textContent = "Tap BUZZ as soon as you know it!";
+      btn.disabled = false;
+      $("buzzRaceStatus").textContent = "";
+    } else {
+      $("buzzRaceSub").textContent = "Buzzers are locked. Watch the TV.";
+      btn.disabled = true;
+      $("buzzRaceStatus").textContent = "";
+    }
+    show("scrBuzz");
+  }
+
   function sendAnswer(rKey, text) {
     showErr("ansErr", "");
     Room.submitAnswer(my.roomCode, rKey, my.playerId, text)
@@ -471,6 +539,12 @@
         $("btnJoin").disabled = false;
         showErr("joinErr", err.message || "Could not join room.");
       });
+  });
+
+  $("btnBigBuzz").addEventListener("click", () => {
+    if (!curRoom || !my.playerId) return;
+    $("btnBigBuzz").disabled = true;
+    Room.buzz(my.roomCode, my.playerId).catch(() => { $("btnBigBuzz").disabled = false; });
   });
 
   $("btnSubmitAns").addEventListener("click", () => {

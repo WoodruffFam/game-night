@@ -204,7 +204,7 @@
     <div class="top-actions">
       <button class="pill-btn" id="btnHome" type="button">Home</button>
       <button class="pill-btn" id="btnReadAloud" type="button">🔊 Read Aloud</button>
-      <button class="pill-btn gold" id="btnQR" type="button">Judge Key / QR</button>
+      <button class="pill-btn gold" id="btnQR" type="button">Judge Key / QR</button data-online-only>
       <button class="pill-btn" id="btnSound" type="button">Sound: On</button>
     </div>
   </header>
@@ -223,6 +223,7 @@
 
   <!-- HOME -->
   <main class="view active" id="viewHome">
+    <div data-wgn-menu data-offline="act-it-out-offline.html"></div>
     <div class="hero">
       <div class="hero-badge">Charades • Zero Reading Needed</div>
       <h1><span>Act It Out!</span></h1>
@@ -623,5 +624,6 @@
   });
 })();
 </script>
+<script src="menu-offline.js"></script>
 </body>
 </html>

@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Jeopardy!</title>
 <script src="judge-qr.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="room.js"></script>
+<script src="buzzer-host.js"></script>
 <style>
   :root {
     --bg-studio-top: #0c1759;
@@ -518,6 +522,9 @@
   .buzzer-pads.two-players {
     grid-template-columns: repeat(2, 1fr);
   }
+  .buzzer-pads.four-players {
+    grid-template-columns: repeat(4, 1fr);
+  }
 
   .buzz-pad {
     border-radius: 20px;
@@ -547,6 +554,11 @@
     border: 5px solid #fde68a;
     box-shadow: 0 7px 0 #78350f, 0 14px 26px rgba(0,0,0,0.45);
   }
+  .buzz-pad.p4 {
+    background: linear-gradient(180deg, #db2777 0%, #9d174d 100%);
+    border: 5px solid #f9a8d4;
+    box-shadow: 0 7px 0 #831843, 0 14px 26px rgba(0,0,0,0.45);
+  }
 
   /* Ghost pads during prep screen */
   #screen-clue.prep .buzz-pad.p1 {
@@ -564,6 +576,12 @@
   #screen-clue.prep .buzz-pad.p3 {
     background: rgba(245, 158, 11, 0.16);
     border: 5px dashed rgba(253, 230, 138, 0.65);
+    box-shadow: none;
+    cursor: default;
+  }
+  #screen-clue.prep .buzz-pad.p4 {
+    background: rgba(219, 39, 119, 0.16);
+    border: 5px dashed rgba(249, 168, 212, 0.65);
     box-shadow: none;
     cursor: default;
   }
@@ -902,6 +920,7 @@
   @media (max-width: 640px) {
     .buzzer-pads { grid-template-columns: 1fr; min-height: auto; }
     .buzzer-pads.two-players { grid-template-columns: 1fr; }
+    .buzzer-pads.four-players { grid-template-columns: 1fr 1fr; }
     .buzz-pad { flex-direction: row; justify-content: flex-start; padding: 14px 18px; gap: 14px; text-align: left; }
     .jeop-board { min-width: 480px; }
     .podium-row { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
@@ -926,6 +945,7 @@
           <select id="setup-pcount">
             <option value="3" selected>3 Players (A / G / L)</option>
             <option value="2">2 Players (A / L)</option>
+            <option value="4">4 Players (A / G / L / S)</option>
           </select>
         </div>
         <div class="field-group">
@@ -948,17 +968,24 @@
           <input id="setup-p1" type="text" value="Player 1">
         </div>
         <div class="field-group">
-          <label for="setup-p2">Player 2 (Key G)</label>
+          <label for="setup-p2" id="setup-p2-label">Player 2 (Key G)</label>
           <input id="setup-p2" type="text" value="Player 2">
         </div>
         <div class="field-group" id="setup-p3-wrap">
           <label for="setup-p3">Player 3 (Key L)</label>
           <input id="setup-p3" type="text" value="Player 3">
         </div>
+        <div class="field-group" id="setup-p4-wrap" style="display:none;">
+          <label for="setup-p4">Player 4 (Key S)</label>
+          <input id="setup-p4" type="text" value="Player 4">
+        </div>
       </div>
     </div>
 
     <div class="title-actions">
+      <div data-wgn-menu data-offline="jeopardy-offline.html"></div>
+      <label data-online-only style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px;font-weight:800;"><input id="phone-buzzers" type="checkbox"> Phone Buzzers</label>
+      <div id="buzz-lobby" data-online-only style="display:none;margin-top:8px;text-align:center;"><div>Room <b data-buzz-code>----</b></div><div data-buzz-qr></div><div data-buzz-lobby></div><button type="button" class="chip-btn" id="btn-buzz-reset">Reset Buzzers</button></div>
       <button type="button" id="btn-start-game" class="btn-start">START JEOPARDY!</button>
       <button type="button" id="btn-open-admin-title" class="btn-secondary">Admin Panel</button>
       <button type="button" id="btn-open-rules" class="btn-secondary">Rules</button>
@@ -973,7 +1000,7 @@
       <button type="button" id="btn-home" class="chip-btn">Home</button>
       <button type="button" id="btn-open-admin-board" class="chip-btn">Admin</button>
       <button type="button" id="btn-undo" class="chip-btn" disabled title="Undo last action (Ctrl+Z)">&#8630; Undo</button>
-      <button type="button" id="btn-judge-board" class="chip-btn gold-outline">Judge Key / QR</button>
+      <button type="button" id="btn-judge-board" class="chip-btn gold-outline">Judge Key / QR</button data-online-only>
       <button type="button" id="btn-print-key" class="chip-btn">Print Key</button>
       <button type="button" id="btn-sound" class="chip-btn">Sound: On</button>
       <button type="button" id="btn-next-stage" class="chip-btn">Double Jeopardy &rarr;</button>
@@ -1002,10 +1029,11 @@
       <div id="dd-wager-box" class="dd-wager-box" style="display:none;">
         <div class="dd-wager-input-row">
           <span style="font-size:1.5rem;font-weight:900;color:var(--gold);">$</span>
-          <input id="dd-wager-input" class="dd-wager-input" type="number" min="0" step="100" value="1000" aria-label="Daily Double wager">
+          <input id="dd-wager-input" class="dd-wager-input" type="number" min="5" step="1" value="1000" aria-label="Daily Double wager">
+          <div id="dd-max-hint" class="dd-error" style="color:var(--gold);">Max wager: $0</div>
         </div>
         <div class="dd-quick-row">
-          <button type="button" id="btn-dd-min" class="chip-btn">$0</button>
+          <button type="button" id="btn-dd-min" class="chip-btn">$5</button>
           <button type="button" id="btn-dd-half" class="chip-btn">Half</button>
           <button type="button" id="btn-dd-max" class="chip-btn gold-outline">True Daily Double</button>
         </div>
@@ -1034,7 +1062,7 @@
       <button type="button" id="btn-reveal-answer" class="chip-btn">Nobody Knows / Show Answer</button>
       <button type="button" id="btn-replace-clue" class="chip-btn">&#8635; Replace Clue</button>
       <button type="button" id="btn-undo-clue" class="chip-btn" disabled>&#8630; Undo</button>
-      <button type="button" id="btn-judge-clue" class="chip-btn gold-outline">Judge Key / QR</button>
+      <button type="button" id="btn-judge-clue" class="chip-btn gold-outline">Judge Key / QR</button data-online-only>
       <button type="button" id="btn-back-board" class="chip-btn">Back to Board</button>
     </div>
   </section>
@@ -1043,7 +1071,7 @@
   <section id="screen-final" class="screen">
     <div class="top-tools" style="margin-bottom:0;">
       <button type="button" id="btn-fj-undo" class="chip-btn" disabled>&#8630; Undo</button>
-      <button type="button" id="btn-fj-judge" class="chip-btn gold-outline">Judge Key / QR</button>
+      <button type="button" id="btn-fj-judge" class="chip-btn gold-outline">Judge Key / QR</button data-online-only>
       <button type="button" id="btn-fj-toggle-hide" class="chip-btn">Show Hidden Inputs</button>
       <button type="button" id="btn-fj-sound" class="chip-btn">Sound: On</button>
       <button type="button" id="btn-fj-back-board" class="chip-btn">Back to Board</button>
@@ -1098,7 +1126,7 @@
           <div id="judge-qr-caption" style="font-size:0.74rem;font-weight:700;text-align:center;max-width:220px;line-height:1.25;">Scan, then tap the link.</div>
         </div>
         <div style="flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:10px;">
-          <button type="button" id="btn-popout-judge" class="btn-start" style="font-size:0.88rem;padding:10px 16px;box-shadow:none;">Pop Out Live Judge Window</button>
+          <button type="button" id="btn-popout-judge" class="btn-start" style="font-size:0.88rem;padding:10px 16px;box-shadow:none;">Pop Out Live Judge Window</button data-online-only>
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
             <button type="button" id="btn-copy-judge-key" class="chip-btn">Copy Text Key</button>
             <button type="button" id="btn-toggle-inline-key" class="chip-btn">Show Key on This Screen</button>
@@ -1124,7 +1152,7 @@
       <p><strong>Standard TV Flow:</strong> Single Jeopardy (5×5, $200–$1,000, 1 Daily Double) &rarr; Double Jeopardy (5×5, $400–$2,000, 2 Daily Doubles) &rarr; Final Jeopardy (hidden wagers, 30s timer, auto-scored reveal).</p>
       <p><strong>Prep &amp; Buzz-In:</strong> Picking a clue opens a ready screen with ghost buzzer pads so players can position fingers on <strong>A</strong>, <strong>G</strong>, and <strong>L</strong> (or rest thumbs on mobile pads). Press <strong>SPACEBAR</strong> to reveal the clue and unlock buzzers.</p>
       <p><strong>Scoring &amp; Control:</strong> First buzzer answers (press <strong>Enter</strong> to check, leading <em>&ldquo;What is / Who is / Where is&rdquo;</em> automatically stripped). Correct adds value and gives Board Control; wrong deducts value and re-opens buzzers for the other players. Hosts can always click <strong>Correct / Incorrect</strong> to override or <strong>Undo (Ctrl+Z)</strong>.</p>
-      <p><strong>Daily Double:</strong> Only the player with Board Control plays. Wager from <strong>$0</strong> up to the maximum of your current score or the top row value ($1,000 in Single, $2,000 in Double).</p>
+      <p><strong>Daily Double:</strong> Only the player with Board Control plays. Wager a whole-dollar amount from <strong>$5</strong> up to the maximum of your current score or the highest clue value on this round's board.</p>
       <p><strong>Host Tools:</strong> Use <strong>Replace Clue</strong> to swap out an unwanted clue from the same pack, <strong>Judge Key / QR</strong> for a private phone key or dual-monitor pop-out, and <strong>Admin Panel</strong> to import custom CSV boards or customize titles &amp; players.</p>
     </div>
   </div>
@@ -1158,6 +1186,7 @@
             <select id="admin-pcount-select">
               <option value="3">3 Players</option>
               <option value="2">2 Players</option>
+              <option value="4">4 Players</option>
             </select>
           </div>
           <div class="field-group">
@@ -1171,6 +1200,10 @@
           <div class="field-group">
             <label for="admin-p3-input">Player 3 Name</label>
             <input id="admin-p3-input" type="text" value="Player 3">
+          </div>
+          <div class="field-group" id="admin-p4-wrap">
+            <label for="admin-p4-input">Player 4 Name</label>
+            <input id="admin-p4-input" type="text" value="Player 4">
           </div>
         </div>
         <div class="admin-card" style="font-size:0.85rem;color:var(--muted);line-height:1.45;">
@@ -4944,7 +4977,7 @@ function playTone(freq, startOffset, dur, type = 'triangle', vol = 0.2) {
 function playDing() { playTone(880, 0, 0.35, 'triangle', 0.22); playTone(1318.5, 0.06, 0.42, 'triangle', 0.22); }
 function playBuzz() { playTone(130, 0, 0.45, 'sawtooth', 0.16); playTone(138, 0, 0.45, 'sawtooth', 0.12); }
 function playPlayerBuzz(idx) {
-  const base = [523.25, 659.25, 783.99][idx] || 587.33;
+  const base = [523.25, 659.25, 783.99, 987.77][idx] || 587.33;
   playTone(base, 0, 0.16, 'square', 0.12);
 }
 function playDailyDouble() {
@@ -5263,7 +5296,8 @@ const state = {
   players: [
     { name: 'Player 1', score: 0, key: 'A', cls: 'p1' },
     { name: 'Player 2', score: 0, key: 'G', cls: 'p2' },
-    { name: 'Player 3', score: 0, key: 'L', cls: 'p3' }
+    { name: 'Player 3', score: 0, key: 'L', cls: 'p3' },
+    { name: 'Player 4', score: 0, key: 'S', cls: 'p4' }
   ],
   customPacks: [],
   usedPackIds: new Set(),
@@ -5303,6 +5337,7 @@ function fmtMoney(n) {
 }
 
 function showScreen(id) {
+  if (id !== 'screen-clue') cancelBoardReturn();
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   $(id).classList.add('active');
 }
@@ -5332,7 +5367,7 @@ function loadSettings() {
     if (!raw) return;
     const cfg = JSON.parse(raw);
     if (cfg.title) state.title = cfg.title;
-    if (cfg.playerCount === 2 || cfg.playerCount === 3) state.playerCount = cfg.playerCount;
+    if (cfg.playerCount === 2 || cfg.playerCount === 3 || cfg.playerCount === 4) state.playerCount = cfg.playerCount;
     if (Array.isArray(cfg.names)) {
       cfg.names.forEach((n, i) => { if (state.players[i] && n) state.players[i].name = String(n); });
     }
@@ -5349,7 +5384,9 @@ function getPackById(id) {
 }
 
 function activePlayerKeys() {
-  return state.playerCount === 2 ? ['A', 'L'] : ['A', 'G', 'L'];
+  if (state.playerCount === 2) return ['A', 'L'];
+  if (state.playerCount === 4) return ['A', 'G', 'L', 'S'];
+  return ['A', 'G', 'L'];
 }
 
 function syncPlayerKeyLabels() {
@@ -5357,6 +5394,14 @@ function syncPlayerKeyLabels() {
   for (let i = 0; i < state.playerCount; i++) {
     state.players[i].key = keys[i];
   }
+}
+
+function syncPlayerCountUi() {
+  const count = state.playerCount;
+  if ($('setup-p2-label')) $('setup-p2-label').textContent = count === 2 ? 'Player 2 (Key L)' : 'Player 2 (Key G)';
+  if ($('setup-p3-wrap')) $('setup-p3-wrap').style.display = count >= 3 ? 'flex' : 'none';
+  if ($('setup-p4-wrap')) $('setup-p4-wrap').style.display = count === 4 ? 'flex' : 'none';
+  if ($('admin-p4-wrap')) $('admin-p4-wrap').style.display = count === 4 ? 'flex' : 'none';
 }
 
 function fitTitleToBox() {
@@ -5405,10 +5450,12 @@ function applyTitleAndPlayers() {
   $('setup-p1').value = state.players[0].name;
   $('setup-p2').value = state.players[1].name;
   $('setup-p3').value = state.players[2].name;
+  $('setup-p4').value = state.players[3].name;
   $('admin-p1-input').value = state.players[0].name;
   $('admin-p2-input').value = state.players[1].name;
   $('admin-p3-input').value = state.players[2].name;
-  $('setup-p3-wrap').style.display = state.playerCount === 3 ? 'flex' : 'none';
+  $('admin-p4-input').value = state.players[3].name;
+  syncPlayerCountUi();
   syncPlayerKeyLabels();
   populatePackDropdown();
   requestAnimationFrame(fitTitleToBox);
@@ -5451,6 +5498,7 @@ function pushUndo(label) {
 }
 
 function undoLast() {
+  cancelBoardReturn();
   if (!undoStack.length) { showToast('Nothing to undo!'); return; }
   const s = undoStack.pop();
   state.round = s.round;
@@ -5542,6 +5590,7 @@ function startNewGame(pickFreshPack = false) {
   state.players[0].name = $('setup-p1').value.trim() || 'Player 1';
   state.players[1].name = $('setup-p2').value.trim() || 'Player 2';
   state.players[2].name = $('setup-p3').value.trim() || 'Player 3';
+  state.players[3].name = ($('setup-p4') && $('setup-p4').value.trim()) || 'Player 4';
   state.playerCount = Number($('setup-pcount').value) || 3;
   state.mode = $('setup-mode-select').value || 'standard';
   syncPlayerKeyLabels();
@@ -5569,9 +5618,21 @@ function startNewGame(pickFreshPack = false) {
 }
 
 function getTopRowValue() {
-  let maxV = 1000;
+  let maxV = 0;
   state.board.forEach(cat => cat.clues.forEach(cl => { if (cl.v > maxV) maxV = cl.v; }));
   return maxV;
+}
+
+function dailyDoubleMax() {
+  const p = state.players[state.boardControl] || { score: 0 };
+  return Math.max(Number(p.score) || 0, getTopRowValue());
+}
+
+function parseWholeWager(raw) {
+  if (typeof raw === 'string' && raw.trim() === '') return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || !Number.isInteger(n)) return null;
+  return n;
 }
 
 function countRemainingClues() {
@@ -5660,6 +5721,7 @@ function renderBoard() {
 
 // --- CLUE, GHOST BUZZER & DAILY DOUBLE FLOW ---
 function openClue(ci, ri) {
+  cancelBoardReturn();
   ensureAudio();
   const cat = state.board[ci];
   const cl = cat.clues[ri];
@@ -5719,14 +5781,18 @@ function renderClueScreen() {
 
   if (state.cluePhase === 'dd_wager') {
     const p = state.players[state.boardControl];
-    const maxWager = Math.max(p.score, getTopRowValue());
+    const maxWager = dailyDoubleMax();
+    const minWager = Math.min(5, maxWager);
     meta.textContent = `DAILY DOUBLE! • ${ac.catName}`;
     big.textContent = `${p.name}, Make Your Wager!`;
-    sub.textContent = `Valid range: $0 to ${fmtMoney(maxWager)} (max of your score or top row value)`;
+    sub.textContent = `Valid range: ${fmtMoney(minWager)} to ${fmtMoney(maxWager)} (max of your score or the highest clue value)`;
     ddBox.style.display = 'flex';
     const wInp = $('dd-wager-input');
+    wInp.min = minWager;
     wInp.max = maxWager;
-    wInp.value = Math.min(Math.max(0, ac.value), maxWager);
+    wInp.step = 1;
+    wInp.value = Math.min(Math.max(minWager, ac.value), maxWager);
+    $('dd-max-hint').textContent = `Max wager: ${fmtMoney(maxWager)}`;
     $('dd-error').textContent = '';
     pads.style.display = 'none';
     return;
@@ -5747,6 +5813,7 @@ function renderClueScreen() {
 
   pads.style.display = 'grid';
   pads.classList.toggle('two-players', state.playerCount === 2);
+  pads.classList.toggle('four-players', state.playerCount === 4);
   renderBuzzerPads();
 
   if (state.cluePhase === 'prep') {
@@ -5815,10 +5882,12 @@ function revealClueLive() {
   playDing();
   renderClueScreen();
   broadcastJudgeState();
+  if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.open();
 }
 
 function triggerBuzz(playerIdx) {
   if (state.cluePhase !== 'live') return;
+  if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.lock();
   if (playerIdx >= state.playerCount || state.lockedOut.has(playerIdx)) return;
   pushUndo(`${state.players[playerIdx].name} buzzed in`);
   ensureAudio();
@@ -5844,6 +5913,7 @@ function resolveCurrentClueCorrect(playerIdx, valueDelta) {
   renderClueScreen();
   renderBoard();
   broadcastJudgeState();
+  scheduleBoardReturn();
 }
 
 function resolveCurrentClueWrong(playerIdx, valueDelta, isDD) {
@@ -5869,6 +5939,7 @@ function resolveCurrentClueWrong(playerIdx, valueDelta, isDD) {
       };
     } else {
       state.cluePhase = 'live';
+      if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.open();
       state.lastFeedback = {
         cls: 'wrong',
         html: `<span>&#10007; ${escapeHtml(state.players[playerIdx].name)} -${fmtMoney(valueDelta)} &mdash; Buzzers re-opened!</span>`
@@ -5878,6 +5949,7 @@ function resolveCurrentClueWrong(playerIdx, valueDelta, isDD) {
   renderClueScreen();
   renderBoard();
   broadcastJudgeState();
+  if (state.cluePhase === 'resolved') scheduleBoardReturn();
 }
 
 function handleClueAnswerSubmit(override = null) {
@@ -5913,6 +5985,7 @@ function revealNobodyKnows() {
   renderClueScreen();
   renderBoard();
   broadcastJudgeState();
+  scheduleBoardReturn();
 }
 
 function replaceCurrentClue() {
@@ -5944,7 +6017,23 @@ function replaceCurrentClue() {
   showToast('Replaced clue with an alternate!');
 }
 
+let boardReturnTimer = null;
+function cancelBoardReturn() {
+  if (boardReturnTimer) {
+    clearTimeout(boardReturnTimer);
+    boardReturnTimer = null;
+  }
+}
+function scheduleBoardReturn() {
+  cancelBoardReturn();
+  boardReturnTimer = setTimeout(() => {
+    boardReturnTimer = null;
+    if (state.cluePhase === 'resolved' && $('screen-clue').classList.contains('active')) returnToBoard();
+  }, 1500);
+}
+
 function returnToBoard() {
+  cancelBoardReturn();
   state.activeClue = null;
   renderBoard();
   showScreen('screen-board');
@@ -5953,6 +6042,7 @@ function returnToBoard() {
 
 // --- END-OF-BOARD TRANSITION ---
 function advanceStage() {
+  cancelBoardReturn();
   ensureAudio();
   if (state.mode === 'standard' && state.round === 'single') {
     pushUndo('Advance to Double Jeopardy');
@@ -5965,6 +6055,7 @@ function advanceStage() {
 
 // --- FINAL JEOPARDY ---
 function openFinalJeopardy() {
+  cancelBoardReturn();
   pushUndo('Start Final Jeopardy');
   stopFjTimer();
   state.round = 'final';
@@ -6038,7 +6129,8 @@ function renderFinalScreen() {
       } else {
         body = `
           <label style="font-size:0.75rem;color:var(--muted);font-weight:700;">Wager ($0 – ${fmtMoney(maxW)})</label>
-          <input type="${state.fjHideInputs ? 'password' : 'number'}" min="0" max="${maxW}" value="${d.wager}" data-fj-w="${i}" placeholder="Enter wager">
+          <div style="font-size:0.75rem;color:var(--gold);font-weight:800;">Max wager: ${fmtMoney(maxW)}</div>
+          <input type="${state.fjHideInputs ? 'password' : 'number'}" min="0" max="${maxW}" step="1" value="${d.wager}" data-fj-w="${i}" placeholder="Enter wager">
         `;
       }
     } else if (state.fjPhase === 'clue') {
@@ -6073,8 +6165,7 @@ function renderFinalScreen() {
     const wInp = card.querySelector(`[data-fj-w="${i}"]`);
     if (wInp) {
       wInp.addEventListener('input', (e) => {
-        let v = Math.max(0, Math.min(maxW, Number(e.target.value) || 0));
-        d.wager = v;
+        d.wager = e.target.value;
       });
     }
     const aInp = card.querySelector(`[data-fj-a="${i}"]`);
@@ -6300,7 +6391,9 @@ function openJudgePopup() {
     try{draw(JSON.parse(localStorage.getItem('jeop_judge_live')));}catch(e){}
     try{const ch=new BroadcastChannel('jeopardy_judge');ch.onmessage=e=>draw(e.data);}catch(e){}
     window.addEventListener('storage',e=>{if(e.key==='jeop_judge_live'){try{draw(JSON.parse(e.newValue));}catch(err){}}});
-  <\/script></body></html>`;
+  <\/script>
+
+</body></html>`;
   const win = window.open('', 'jeop_judge', 'width=460,height=600,resizable=yes,scrollbars=yes');
   if (win) { win.document.open(); win.document.write(html); win.document.close(); broadcastJudgeState(); }
   else showToast('Popup blocked — scan the QR code instead!');
@@ -6468,10 +6561,25 @@ function fallbackCopy(text) {
 $('logo-plaque').addEventListener('click', () => openAdmin('general'));
 $('setup-pcount').addEventListener('change', (e) => {
   state.playerCount = Number(e.target.value) || 3;
-  $('setup-p3-wrap').style.display = state.playerCount === 3 ? 'flex' : 'none';
+  syncPlayerCountUi();
   syncPlayerKeyLabels();
 });
-$('btn-start-game').addEventListener('click', () => startNewGame(false));
+$('btn-start-game').addEventListener('click', () => {
+  const wantBuzz = $('phone-buzzers') && $('phone-buzzers').checked && !(window.WGN_OFFLINE);
+  const start = () => startNewGame(false);
+  if (!wantBuzz || !window.BuzzerHost) return start();
+  ensureAudio();
+  const teams = [0,1,2,3].slice(0, Number($('setup-pcount').value) || 3).map(i => ({ id: String(i), name: ($('setup-p' + (i+1)).value || ('Player ' + (i+1))).trim() }));
+  BuzzerHost.onWinner((w) => {
+    const idx = Number(w.team);
+    if (Number.isInteger(idx)) triggerBuzz(idx);
+  });
+  BuzzerHost.start('jeopardy_buzz', teams, $('buzz-lobby')).then(() => {
+    $('buzz-lobby').style.display = 'block';
+    start();
+  }).catch((err) => showToast(err.message || 'Could not open phone buzzers.'));
+});
+$('btn-buzz-reset').addEventListener('click', () => { if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.open(); });
 $('btn-open-admin-title').addEventListener('click', () => openAdmin('general'));
 $('btn-open-admin-board').addEventListener('click', () => openAdmin('general'));
 $('btn-close-admin').addEventListener('click', () => $('modal-admin').classList.remove('open'));
@@ -6484,6 +6592,7 @@ $('btn-admin-save').addEventListener('click', () => {
   state.players[0].name = $('admin-p1-input').value.trim() || 'Player 1';
   state.players[1].name = $('admin-p2-input').value.trim() || 'Player 2';
   state.players[2].name = $('admin-p3-input').value.trim() || 'Player 3';
+  state.players[3].name = $('admin-p4-input').value.trim() || 'Player 4';
   applyTitleAndPlayers();
   saveSettings();
   if ($('screen-board').classList.contains('active')) renderBoard();
@@ -6498,6 +6607,7 @@ $('btn-admin-reset').addEventListener('click', () => {
   state.players[0].name = 'Player 1';
   state.players[1].name = 'Player 2';
   state.players[2].name = 'Player 3';
+  state.players[3].name = 'Player 4';
   try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
   applyTitleAndPlayers();
   showToast('Reset to defaults.');
@@ -6506,7 +6616,7 @@ $('btn-admin-reset').addEventListener('click', () => {
 $('btn-open-rules').addEventListener('click', () => $('modal-rules').classList.add('open'));
 $('btn-close-rules').addEventListener('click', () => $('modal-rules').classList.remove('open'));
 
-$('btn-home').addEventListener('click', () => { showScreen('screen-title'); requestAnimationFrame(fitTitleToBox); });
+$('btn-home').addEventListener('click', () => { if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.close(); showScreen('screen-title'); requestAnimationFrame(fitTitleToBox); });
 $('btn-next-stage').addEventListener('click', advanceStage);
 $('btn-print-key').addEventListener('click', openPrintableKey);
 
@@ -6530,24 +6640,24 @@ $('btn-override-correct').addEventListener('click', () => handleClueAnswerSubmit
 $('btn-override-wrong').addEventListener('click', () => handleClueAnswerSubmit(false));
 
 // Daily Double wager controls
-$('btn-dd-min').addEventListener('click', () => { $('dd-wager-input').value = 0; $('dd-error').textContent = ''; });
+$('btn-dd-min').addEventListener('click', () => { $('dd-wager-input').value = Math.min(5, dailyDoubleMax()); $('dd-error').textContent = ''; });
 $('btn-dd-half').addEventListener('click', () => {
-  const maxW = Math.max(state.players[state.boardControl].score, getTopRowValue());
-  $('dd-wager-input').value = Math.floor(maxW / 2 / 100) * 100;
+  const maxW = dailyDoubleMax();
+  $('dd-wager-input').value = Math.max(Math.min(5, maxW), Math.floor(maxW / 2));
   $('dd-error').textContent = '';
 });
 $('btn-dd-max').addEventListener('click', () => {
-  const maxW = Math.max(state.players[state.boardControl].score, getTopRowValue());
-  $('dd-wager-input').value = maxW;
+  $('dd-wager-input').value = dailyDoubleMax();
   $('dd-error').textContent = '';
 });
 $('btn-dd-lock').addEventListener('click', () => {
   const ac = state.activeClue;
   if (!ac) return;
-  const maxW = Math.max(state.players[state.boardControl].score, getTopRowValue());
-  const raw = Number($('dd-wager-input').value);
-  if (isNaN(raw) || raw < 0 || raw > maxW) {
-    $('dd-error').textContent = `Enter a wager between $0 and ${fmtMoney(maxW)}.`;
+  const maxW = dailyDoubleMax();
+  const minW = Math.min(5, maxW);
+  const raw = parseWholeWager($('dd-wager-input').value);
+  if (raw === null || raw < minW || raw > maxW) {
+    $('dd-error').textContent = `Enter a whole-dollar wager from ${fmtMoney(minW)} to ${fmtMoney(maxW)}.`;
     return;
   }
   pushUndo('Lock Daily Double wager');
@@ -6569,6 +6679,16 @@ $('btn-fj-timer-reset').addEventListener('click', () => { stopFjTimer(); state.f
 $('btn-fj-action').addEventListener('click', () => {
   ensureAudio();
   if (state.fjPhase === 'wager') {
+    for (let i = 0; i < state.playerCount; i++) {
+      const maxW = Math.max(0, state.players[i].score);
+      if (maxW <= 0) { state.fjData[i].wager = 0; continue; }
+      const raw = parseWholeWager(state.fjData[i].wager);
+      if (raw === null || raw < 0 || raw > maxW) {
+        showToast(`${state.players[i].name}: enter a whole-dollar wager from $0 to ${fmtMoney(maxW)}.`);
+        return;
+      }
+      state.fjData[i].wager = raw;
+    }
     pushUndo('Lock FJ wagers');
     state.fjPhase = 'clue';
     renderFinalScreen();
@@ -6686,5 +6806,6 @@ window.addEventListener('beforeunload', e => {
   if (state.players.some(p => p.score)) { e.preventDefault(); e.returnValue = ''; }
 });
 </script>
+<script src="menu-offline.js"></script>
 </body>
 </html>

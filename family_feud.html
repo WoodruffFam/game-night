@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Family Feud</title>
 <script src="judge-qr.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="room.js"></script>
+<script src="buzzer-host.js"></script>
 <style>
   :root {
     --bg-deep: #005b73;
@@ -1351,6 +1355,9 @@ Feud</h1>
     </div>
 
     <div class="title-actions">
+      <div data-wgn-menu data-offline="family-feud-offline.html"></div>
+      <label data-online-only style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px;font-weight:800;"><input id="phone-buzzers" type="checkbox"> Phone Buzzers</label>
+      <div id="buzz-lobby" data-online-only style="display:none;margin-top:8px;text-align:center;"><div>Room <b data-buzz-code>----</b></div><div data-buzz-qr></div><div data-buzz-lobby></div><button type="button" class="chip-btn" id="btn-buzz-reset">Reset Buzzers</button></div>
       <button id="btn-start-game" class="btn-start">START TV SHOW (4 Qs)</button>
       <button id="btn-open-fast-title" class="btn-secondary">Fast Money Round</button>
       <button id="btn-open-admin-title" class="btn-secondary">Admin Panel</button>
@@ -1419,7 +1426,7 @@ Feud</h1>
       <button id="btn-tv-caps" class="chip-btn active" title="Rounds 1–2: top 6, Round 3: top 5 (2×), Round 4: top 4 (3×)">TV Rules: On</button>
       <button id="btn-undo" class="chip-btn" disabled title="Undo last action (Ctrl+Z)" style="opacity:0.45;">&#8630; Undo</button>
       <button id="btn-swap-q" class="chip-btn" title="Skip this question and pull a replacement">↻ Replace Q</button>
-      <button id="btn-judge-view" class="chip-btn" style="border-color:rgba(255,209,59,0.7);color:var(--gold);">Judge Key / QR</button>
+      <button id="btn-judge-view" class="chip-btn" style="border-color:rgba(255,209,59,0.7);color:var(--gold);">Judge Key / QR</button data-online-only>
       <button id="btn-reveal-all" class="chip-btn">Reveal All</button>
       <button id="btn-fast-money" class="chip-btn">Fast Money</button>
       <button id="btn-sound" class="chip-btn">Sound: On</button>
@@ -1481,7 +1488,7 @@ Feud</h1>
       <button id="btn-fm-hide-p1" class="chip-btn">Hide P1 Answers</button>
       <button id="btn-fm-show-key" class="chip-btn">Show Host Answer Key</button>
       <button id="btn-fm-undo" class="chip-btn" disabled title="Undo last action (Ctrl+Z)" style="opacity:0.45;">&#8630; Undo</button>
-      <button id="btn-fm-judge-view" class="chip-btn" style="border-color:rgba(255,209,59,0.7);color:var(--gold);">Judge Key / QR</button>
+      <button id="btn-fm-judge-view" class="chip-btn" style="border-color:rgba(255,209,59,0.7);color:var(--gold);">Judge Key / QR</button data-online-only>
       <button id="btn-fm-sound" class="chip-btn">Sound: On</button>
     </div>
 
@@ -1549,7 +1556,7 @@ Feud</h1>
         <div id="judge-qr-caption" style="font-size:0.76rem;font-weight:700;text-align:center;max-width:240px;line-height:1.25;">Scan, then tap the link.</div>
       </div>
       <div style="flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:10px;">
-        <button id="btn-popout-judge" class="btn-start" style="font-size:0.88rem;padding:10px 16px;box-shadow:none;">Pop Out Live Judge Window</button>
+        <button id="btn-popout-judge" class="btn-start" style="font-size:0.88rem;padding:10px 16px;box-shadow:none;">Pop Out Live Judge Window</button data-online-only>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
           <button id="btn-copy-judge-key" class="chip-btn">Copy Text Key</button>
           <button id="btn-toggle-inline-key" class="chip-btn">Show Key on This Screen</button>
@@ -2810,6 +2817,7 @@ function openFaceoffPrep() {
 function revealFaceoffQuestion() {
   if (!faceoffPrepMode) return;
   ensureAudio();
+  if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.open();
   faceoffPrepMode = false;
   faceoffLocked = false;
   const q = currentQ();
@@ -2827,6 +2835,7 @@ function revealFaceoffQuestion() {
 
 function arenaBuzz(team) {
   if (faceoffPrepMode || faceoffLocked) return;
+  if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.lock();
   ensureAudio();
   faceoffLocked = true;
   playBuzzerSound(team);
@@ -3274,8 +3283,20 @@ $('btn-start-game').addEventListener('click', () => {
   syncTeamNames('title');
   const cat = $('title-category-select').value || 'Christmas';
   const mode = $('title-mode-select') ? $('title-mode-select').value : 'tv';
-  launchGame(mode, cat, true);
+  const launch = () => launchGame(mode, cat, true);
+  const wantBuzz = $('phone-buzzers') && $('phone-buzzers').checked && !window.WGN_OFFLINE;
+  if (!wantBuzz || !window.BuzzerHost) return launch();
+  const teams = [
+    { id: '1', name: ($('setup-t1').value || 'Team 1').trim() },
+    { id: '2', name: ($('setup-t2').value || 'Team 2').trim() }
+  ];
+  BuzzerHost.onWinner((w) => arenaBuzz(Number(w.team) === 2 ? 2 : 1));
+  BuzzerHost.start('feud_buzz', teams, $('buzz-lobby')).then(() => {
+    $('buzz-lobby').style.display = 'block';
+    launch();
+  }).catch(() => launch());
 });
+$('btn-buzz-reset').addEventListener('click', () => { if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.open(); });
 if ($('title-mode-select')) {
   $('title-mode-select').addEventListener('change', updateTitleStartLabel);
 }
@@ -3299,7 +3320,7 @@ $('btn-close-rules').addEventListener('click', () => $('modal-rules').classList.
 $('t1-name').addEventListener('input', () => syncTeamNames('board'));
 $('t2-name').addEventListener('input', () => syncTeamNames('board'));
 
-$('btn-home').addEventListener('click', () => { showScreen('screen-title'); requestAnimationFrame(fitTitleToOval); });
+$('btn-home').addEventListener('click', () => { if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.close(); showScreen('screen-title'); requestAnimationFrame(fitTitleToOval); });
 $('btn-picker').addEventListener('click', () => {
   renderPicker();
   $('modal-picker').classList.add('open');
@@ -4509,7 +4530,9 @@ function openJudgePopup() {
     try{draw(JSON.parse(localStorage.getItem('ff_judge_live')));}catch(e){}
     try{const ch=new BroadcastChannel('family_feud_judge');ch.onmessage=e=>draw(e.data);}catch(e){}
     window.addEventListener('storage',e=>{if(e.key==='ff_judge_live'){try{draw(JSON.parse(e.newValue));}catch(err){}}});
-  <\/script></body></html>`;
+  <\/script>
+
+</body></html>`;
   judgePopup = window.open('', 'ff_judge', 'width=480,height=640,resizable=yes,scrollbars=yes');
   if (judgePopup) {
     judgePopup.document.open();
@@ -4774,5 +4797,6 @@ window.addEventListener('beforeunload', e => {
   if (state.t1Score || state.t2Score) { e.preventDefault(); e.returnValue = ''; }
 });
 </script>
+<script src="menu-offline.js"></script>
 </body>
 </html>
