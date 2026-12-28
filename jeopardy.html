@@ -5288,6 +5288,71 @@ function checkAnswerMatch(guess, answer, aliases = []) {
   return false;
 }
 
+function checkPhoneAnswerMatch(guess, answer, aliases = []) {
+  if (checkAnswerMatch(guess, answer, aliases)) return true;
+  const candidates = [answer].concat(aliases || []);
+  return window.BuzzerHost && BuzzerHost.fuzzyAny(guess, candidates);
+}
+
+function hostTookClueJudge() {
+  if (window.BuzzerHost && BuzzerHost.isOn()) {
+    BuzzerHost.clearAnswerTimer();
+    BuzzerHost.hideReview();
+  }
+}
+
+function armJeopardyPhoneAnswer(seconds, phase) {
+  if (!(window.BuzzerHost && BuzzerHost.isOn())) return;
+  BuzzerHost.onTimeout(() => {
+    if (state.cluePhase === 'buzzed' || state.cluePhase === 'dd_clue') handleClueAnswerSubmit(false);
+  });
+  BuzzerHost.beginAnswer({ seconds: seconds, phase: phase || 'BUZZ_ANSWER', prompt: 'Answer in the form of a question if you can.' });
+}
+
+function onJeopardyPhoneWager(wager) {
+  if (!wager) return;
+  if (state.cluePhase === 'dd_wager' && state.activeClue) {
+    const maxW = dailyDoubleMax();
+    const minW = Math.min(5, maxW);
+    let n = Math.round(Number(wager.wager));
+    if (!Number.isFinite(n)) n = minW;
+    n = Math.min(maxW, Math.max(minW, n));
+    $('dd-wager-input').value = n;
+    $('btn-dd-lock').click();
+    return;
+  }
+  if (state.fjPhase === 'wager' && state.fjData) {
+    const room = BuzzerHost.room() || {};
+    const player = room.players && room.players[wager.player];
+    const idx = player ? Number(player.team) : -1;
+    if (!Number.isInteger(idx) || !state.fjData[idx]) return;
+    const maxW = Math.max(0, state.players[idx].score);
+    let n = Math.round(Number(wager.wager));
+    if (!Number.isFinite(n) || maxW <= 0) n = 0;
+    state.fjData[idx].wager = Math.min(maxW, Math.max(0, n));
+    renderFinalScreen();
+  }
+}
+
+function onJeopardyPhoneAnswer(answer) {
+  const ac = state.activeClue;
+  if (!ac || !answer) return;
+  if (state.fjPhase === 'clue' && $('screen-final').classList.contains('active')) {
+    const room = BuzzerHost.room() || {};
+    const player = room.players && room.players[answer.player];
+    const idx = player ? Number(player.team) : -1;
+    if (Number.isInteger(idx) && state.fjData[idx]) {
+      state.fjData[idx].answer = answer.text;
+      renderFinalScreen();
+    }
+    return;
+  }
+  if (state.cluePhase !== 'buzzed' && state.cluePhase !== 'dd_clue') return;
+  BuzzerHost.clearAnswerTimer();
+  const auto = checkPhoneAnswerMatch(answer.text, ac.clue.a, ac.clue.al);
+  BuzzerHost.showReview(answer.text, auto, (correct) => handleClueAnswerSubmit(correct));
+}
+
 // --- STATE ---
 const STORAGE_KEY = 'jeopardy_app_settings_v1';
 const DEFAULT_TITLE = 'JEOPARDY!';
@@ -5745,6 +5810,14 @@ function openClue(ci, ri) {
   if (cl.dd) {
     state.cluePhase = 'dd_wager';
     playDailyDouble();
+    if (window.BuzzerHost && BuzzerHost.isOn()) {
+      const actor = BuzzerHost.actorForTeam(String(state.boardControl));
+      const maxW = dailyDoubleMax();
+      const minW = Math.min(5, maxW);
+      const openWager = () => BuzzerHost.beginWager({ phase: 'DD_WAGER', seconds: 20, wagerMin: minW, wagerMax: maxW, hint: 'Daily Double wager' });
+      if (actor) BuzzerHost.setActor(actor).then(openWager);
+      else openWager();
+    }
   } else {
     state.cluePhase = 'prep';
   }
@@ -5889,8 +5962,10 @@ function revealClueLive() {
 
 function triggerBuzz(playerIdx) {
   if (state.cluePhase !== 'live') return;
-  if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.lock();
   if (playerIdx >= state.playerCount || state.lockedOut.has(playerIdx)) return;
+  if (window.BuzzerHost && BuzzerHost.isOn()) {
+    BuzzerHost.lock().then(() => armJeopardyPhoneAnswer(5, 'BUZZ_ANSWER'));
+  }
   pushUndo(`${state.players[playerIdx].name} buzzed in`);
   ensureAudio();
   playPlayerBuzz(playerIdx);
@@ -5955,6 +6030,7 @@ function resolveCurrentClueWrong(playerIdx, valueDelta, isDD) {
 }
 
 function handleClueAnswerSubmit(override = null) {
+  hostTookClueJudge();
   const ac = state.activeClue;
   if (!ac) return;
   const isDD = state.cluePhase === 'dd_clue';
@@ -6073,6 +6149,9 @@ function openFinalJeopardy() {
   renderFinalScreen();
   showScreen('screen-final');
   broadcastJudgeState();
+  if (window.BuzzerHost && BuzzerHost.isOn()) {
+    BuzzerHost.beginWager({ phase: 'FJ_WAGER', seconds: 45, wagerMin: 0, wagerMax: null, hint: 'Wager from $0 up to your score' });
+  }
 }
 
 function stopFjTimer() {
@@ -6582,6 +6661,8 @@ $('btn-start-game').addEventListener('click', () => {
     const idx = Number(w.team);
     if (Number.isInteger(idx)) triggerBuzz(idx);
   });
+  BuzzerHost.onAnswer(onJeopardyPhoneAnswer);
+  BuzzerHost.onWager(onJeopardyPhoneWager);
   BuzzerHost.start('jeopardy_buzz', teams).then(() => {
     BuzzerHost.showLobby(start);
   }).catch((err) => showToast(err.message || 'Could not open phone buzzers.'));
@@ -6672,6 +6753,12 @@ $('btn-dd-lock').addEventListener('click', () => {
   $('answer-input').value = '';
   renderClueScreen();
   broadcastJudgeState();
+  if (window.BuzzerHost && BuzzerHost.isOn()) {
+    const actor = BuzzerHost.actorForTeam(String(state.boardControl));
+    const startAnswer = () => armJeopardyPhoneAnswer(10, 'DD_ANSWER');
+    if (actor) BuzzerHost.setActor(actor).then(startAnswer);
+    else startAnswer();
+  }
 });
 
 // Undo buttons
@@ -6699,7 +6786,15 @@ $('btn-fj-action').addEventListener('click', () => {
     state.fjPhase = 'clue';
     renderFinalScreen();
     broadcastJudgeState();
+    if (window.BuzzerHost && BuzzerHost.isOn()) {
+      if (!state.fjRunning) toggleFjTimer();
+      BuzzerHost.onTimeout(() => {
+        if (state.fjPhase === 'clue') showToast("Time's up! Lock responses when ready.");
+      });
+      BuzzerHost.beginAnswer({ seconds: 30, phase: 'FJ_ANSWER', prompt: 'Final Jeopardy response' });
+    }
   } else if (state.fjPhase === 'clue') {
+    if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.clearAnswerTimer();
     stopFjTimer();
     pushUndo('Lock FJ answers');
     state.fjPhase = 'reveal';

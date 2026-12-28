@@ -2840,6 +2840,7 @@ function arenaBuzz(team) {
   if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.lock();
   ensureAudio();
   faceoffLocked = true;
+  armFeudPhoneAnswer();
   playBuzzerSound(team);
   state.faceoffBuzzer = team;
   state.activeTurnTeam = team;
@@ -3052,6 +3053,61 @@ function renderPhaseBanner() {
   }
 }
 
+function feudPhoneMatchIndex(guess) {
+  const q = currentQ();
+  const list = activeAnswers(q);
+  const exact = findMatchingAnswerIndex(guess, q);
+  if (exact >= 0) return exact;
+  if (!(window.BuzzerHost && BuzzerHost.fuzzyEquals)) return -1;
+  for (let i = 0; i < list.length; i++) {
+    if (BuzzerHost.fuzzyAny(guess, [list[i][0]])) return i;
+  }
+  return -1;
+}
+
+function armFeudPhoneAnswer() {
+  if (!(window.BuzzerHost && BuzzerHost.isOn())) return;
+  const team = state.faceoffBuzzer;
+  const actor = team ? BuzzerHost.actorForTeam(String(team)) : null;
+  const start = () => {
+    BuzzerHost.onTimeout(() => {
+      if (state.phase === 'faceoff' && state.faceoffBuzzer !== null && !BuzzerHost.reviewing()) {
+        applyFeudPhoneGuess(' ', -1);
+      }
+    });
+    BuzzerHost.beginAnswer({ seconds: 8, phase: 'BUZZ_ANSWER', prompt: 'Face-off answer' });
+  };
+  setTimeout(() => {
+    if (actor) BuzzerHost.setActor(actor).then(start);
+    else start();
+  }, 700);
+}
+
+function applyFeudPhoneGuess(guess, matchIdx) {
+  const inp = $('guess-input');
+  if (!inp) return;
+  if (matchIdx >= 0) {
+    const list = activeAnswers(currentQ());
+    inp.value = (list[matchIdx] && list[matchIdx][0]) || guess;
+  } else {
+    inp.value = guess || 'no match';
+  }
+  $('guess-form').requestSubmit();
+}
+
+function onFeudPhoneAnswer(answer) {
+  if (!answer || state.phase !== 'faceoff' || state.faceoffBuzzer === null) return;
+  BuzzerHost.clearAnswerTimer();
+  const matchIdx = feudPhoneMatchIndex(answer.text);
+  BuzzerHost.showReview(answer.text, matchIdx >= 0, (correct) => {
+    if (correct && matchIdx < 0) {
+      showToast('Host accepted. Tap the matching answer tile.');
+      return;
+    }
+    applyFeudPhoneGuess(answer.text, correct ? matchIdx : -1);
+  });
+}
+
 // --- SMART ANSWER MATCHER (TYPE & HIT ENTER) ---
 const STOP_WORDS = new Set(['the','a','an','of','on','in','to','for','and','or','my','your','his','her','its','at','with','is','are','you']);
 
@@ -3124,6 +3180,10 @@ function findMatchingAnswerIndexInList(guess, list) {
 
 $('guess-form').addEventListener('submit', (e) => {
   e.preventDefault();
+  if (window.BuzzerHost && BuzzerHost.isOn()) {
+    BuzzerHost.clearAnswerTimer();
+    if (!BuzzerHost.reviewing()) BuzzerHost.hideReview();
+  }
   ensureAudio();
   const inp = $('guess-input');
   const guess = inp.value.trim();
@@ -3222,6 +3282,7 @@ $('guess-form').addEventListener('submit', (e) => {
       }
       renderPhaseBanner();
       renderScores();
+      if (state.phase === 'faceoff' && state.faceoffBuzzer !== null) armFeudPhoneAnswer();
     }
     return;
   }
@@ -3293,6 +3354,7 @@ $('btn-start-game').addEventListener('click', () => {
     { id: '2', name: ($('setup-t2').value || 'Team 2').trim() }
   ];
   BuzzerHost.onWinner((w) => arenaBuzz(Number(w.team) === 2 ? 2 : 1));
+  BuzzerHost.onAnswer(onFeudPhoneAnswer);
   BuzzerHost.start('feud_buzz', teams).then(() => {
     BuzzerHost.showLobby(launch);
   }).catch(() => launch());

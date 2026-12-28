@@ -189,6 +189,33 @@
     </div>
   </section>
 
+  <!-- PHONE ANSWER after a buzz win -->
+  <section class="screen" id="scrBuzzAnswer">
+    <div class="card gold">
+      <div class="timer-pill" id="buzzAnsTimer">5s</div>
+      <h2 id="buzzAnsTitle">You buzzed in!</h2>
+      <p class="sub" id="buzzAnsSub">Type your answer and tap Submit.</p>
+      <form id="buzzAnswerForm" autocomplete="off">
+        <div id="buzzWagerWrap" style="display:none;margin-bottom:10px;">
+          <label for="buzzWagerInput">Wager</label>
+          <input id="buzzWagerInput" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" autocomplete="off">
+          <p class="sub" id="buzzWagerHint"></p>
+        </div>
+        <div id="buzzTextWrap">
+          <label for="buzzAnswerInput">Your answer</label>
+          <input id="buzzAnswerInput" type="text" maxlength="120" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" autocorrect="on">
+        </div>
+        <button class="btn btn-gold" id="btnBuzzAnswerSubmit" type="submit" style="margin-top:12px;">Submit</button>
+      </form>
+      <div id="buzzAnsSent" style="display:none;text-align:center;">
+        <div class="big-icon">✅</div>
+        <h2>Sent!</h2>
+        <p class="sub">Look at the TV.</p>
+      </div>
+      <div class="err" id="buzzAnsErr"></div>
+    </div>
+  </section>
+
   <!-- PHONE BUZZ (classic shared-screen games) -->
   <section class="screen" id="scrBuzz">
     <div class="card gold" style="text-align:center;">
@@ -260,6 +287,7 @@
   let kidRenderKey = "";
   let voteRenderKey = "";
   let buzzRenderKey = "";
+  let buzzAnswerSession = "";
 
   function show(id) {
     document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
@@ -425,6 +453,11 @@
       return;
     }
 
+    if (room.phase === "BUZZ_ANSWER" || room.phase === "DD_ANSWER" || room.phase === "DD_WAGER" || room.phase === "FJ_WAGER" || room.phase === "FJ_ANSWER") {
+      renderBuzzAnswer(room);
+      return;
+    }
+
     if (room.phase === "BUZZ" || room.phase === "BUZZ_WAIT") {
       renderBuzzRace(room);
       return;
@@ -462,6 +495,69 @@
       $("waitTitle").textContent = "Game Over!";
       $("waitSub").textContent = "Check the TV for the final podium!";
       show("scrWait");
+    }
+  }
+
+  function renderBuzzAnswer(room) {
+    const me = (room.players && room.players[my.playerId]) || {};
+    const buzz = room.buzz || {};
+    const phase = room.phase;
+    const winnerId = buzz.winnerId;
+    const iAmActor = phase === "FJ_WAGER" || phase === "FJ_ANSWER" || winnerId === my.playerId;
+    const session = phase + "|" + (room.timerEndsAt || 0) + "|" + (winnerId || "") + "|" + (room.round || 0);
+    if (session !== buzzAnswerSession) {
+      buzzAnswerSession = session;
+      $("buzzAnswerInput").value = "";
+      $("buzzWagerInput").value = "";
+      $("buzzAnsSent").style.display = "none";
+      $("buzzAnswerForm").style.display = "block";
+      showErr("buzzAnsErr", "");
+    }
+    startLocalTimer(room.timerEndsAt, "buzzAnsTimer");
+
+    const sent = phase === "FJ_ANSWER"
+      ? (room.fjAnswers && room.fjAnswers[my.playerId])
+      : phase === "FJ_WAGER"
+        ? (room.fjWagers && room.fjWagers[my.playerId])
+        : phase === "DD_WAGER"
+          ? room.wager
+          : room.answer;
+
+    if (!iAmActor) {
+      const winner = (room.players && room.players[winnerId]) || {};
+      $("buzzAnsTitle").textContent = (winner.name || "Someone") + " is answering";
+      $("buzzAnsSub").textContent = "Wait — look at the TV.";
+      $("buzzAnswerForm").style.display = "none";
+      $("buzzAnsSent").style.display = "none";
+      show("scrBuzzAnswer");
+      return;
+    }
+
+    if (sent && (phase !== "DD_WAGER" || sent.player === my.playerId)) {
+      $("buzzAnswerForm").style.display = "none";
+      $("buzzAnsSent").style.display = "block";
+      $("buzzAnsTitle").textContent = "Sent!";
+      $("buzzAnsSub").textContent = "Look at the TV.";
+      show("scrBuzzAnswer");
+      return;
+    }
+
+    const wagerOnly = phase === "DD_WAGER" || phase === "FJ_WAGER";
+    $("buzzWagerWrap").style.display = (wagerOnly || phase === "DD_ANSWER") ? "block" : "none";
+    $("buzzTextWrap").style.display = wagerOnly ? "none" : "block";
+    $("buzzAnsTitle").textContent = wagerOnly ? "Enter your wager" : "You buzzed in!";
+    $("buzzAnsSub").textContent = room.answerPrompt || (wagerOnly ? "Whole dollars only." : "Type your answer and tap Submit.");
+    if (room.wagerMin != null && room.wagerMax != null) {
+      $("buzzWagerHint").textContent = "Wager from $" + room.wagerMin + " to $" + room.wagerMax + ".";
+    } else {
+      $("buzzWagerHint").textContent = room.wagerHint || "";
+    }
+    $("buzzAnswerForm").style.display = "block";
+    $("buzzAnsSent").style.display = "none";
+    show("scrBuzzAnswer");
+    const focusEl = wagerOnly ? $("buzzWagerInput") : $("buzzAnswerInput");
+    if (document.activeElement !== focusEl && document.activeElement !== $("buzzWagerInput") && document.activeElement !== $("buzzAnswerInput")) {
+      setTimeout(() => { try { focusEl.focus(); } catch (e) {} }, 30);
     }
   }
 
@@ -539,6 +635,34 @@
         $("btnJoin").disabled = false;
         showErr("joinErr", err.message || "Could not join room.");
       });
+  });
+
+  $("buzzAnswerForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!curRoom || !my.playerId) return;
+    showErr("buzzAnsErr", "");
+    const phase = curRoom.phase;
+    const wagerRaw = $("buzzWagerInput").value.trim();
+    if (phase === "DD_WAGER" || phase === "FJ_WAGER") {
+      if (!/^-?\d+$/.test(wagerRaw)) { showErr("buzzAnsErr", "Enter a whole-dollar wager."); return; }
+      let wager = Number(wagerRaw);
+      if (curRoom.wagerMin != null && curRoom.wagerMax != null) {
+        wager = Math.max(Number(curRoom.wagerMin), wager);
+        wager = Math.min(Number(curRoom.wagerMax), wager);
+      } else if (curRoom.wagerMin != null) {
+        wager = Math.max(Number(curRoom.wagerMin), wager);
+      }
+      $("btnBuzzAnswerSubmit").disabled = true;
+      Room.submitWager(my.roomCode, my.playerId, wager)
+        .catch((err) => showErr("buzzAnsErr", err.message))
+        .finally(() => { $("btnBuzzAnswerSubmit").disabled = false; });
+      return;
+    }
+    const text = $("buzzAnswerInput").value;
+    $("btnBuzzAnswerSubmit").disabled = true;
+    Room.submitBuzzAnswer(my.roomCode, my.playerId, text, wagerRaw ? { wager: wagerRaw } : null)
+      .catch((err) => showErr("buzzAnsErr", err.message))
+      .finally(() => { $("btnBuzzAnswerSubmit").disabled = false; });
   });
 
   $("btnBigBuzz").addEventListener("click", () => {

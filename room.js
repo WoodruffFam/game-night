@@ -283,6 +283,72 @@
         var val = result.snapshot && result.snapshot.val();
         return { won: !!(result.committed && val && val.winnerId === playerId), buzz: val };
       });
+    },
+
+    setBuzzWinner: function (code, playerId) {
+      return roomRef(code).child("buzz").update({
+        open: false,
+        winnerId: playerId || null,
+        ts: Date.now()
+      });
+    },
+
+    clearAnswer: function (code) {
+      return roomRef(code).update({
+        answer: null,
+        wager: null,
+        fjAnswers: null,
+        updatedAt: Date.now()
+      });
+    },
+
+    openAnswer: function (code, payload) {
+      var update = Object.assign({
+        phase: "BUZZ_ANSWER",
+        answer: null,
+        updatedAt: Date.now()
+      }, payload || {});
+      return roomRef(code).update(update);
+    },
+
+    submitBuzzAnswer: function (code, playerId, text, extra) {
+      var clean = String(text || "").trim().slice(0, 120);
+      if (!clean) return Promise.reject(new Error("Type an answer first."));
+      var ref = roomRef(code);
+      return ref.once("value").then(function (snap) {
+        var room = snap.val();
+        if (!room) throw new Error("Room closed.");
+        var phase = room.phase;
+        if (phase !== "BUZZ_ANSWER" && phase !== "DD_ANSWER" && phase !== "FJ_ANSWER") {
+          throw new Error("Answers are locked.");
+        }
+        if ((phase === "BUZZ_ANSWER" || phase === "DD_ANSWER") && (!room.buzz || room.buzz.winnerId !== playerId)) {
+          throw new Error("Only the player who buzzed can answer.");
+        }
+        var payload = { player: playerId, text: clean, ts: Date.now() };
+        if (extra && extra.wager != null && extra.wager !== "") payload.wager = Number(extra.wager);
+        if (phase === "FJ_ANSWER") {
+          if (room.fjAnswers && room.fjAnswers[playerId]) throw new Error("Answer already sent.");
+          return ref.child("fjAnswers/" + playerId).set(payload);
+        }
+        if (room.answer && room.answer.ts) throw new Error("Answer already sent.");
+        return ref.child("answer").set(payload);
+      });
+    },
+
+    submitWager: function (code, playerId, wager) {
+      var n = Number(wager);
+      if (!Number.isFinite(n)) return Promise.reject(new Error("Enter a whole-dollar wager."));
+      var ref = roomRef(code);
+      return ref.once("value").then(function (snap) {
+        var room = snap.val();
+        if (!room) throw new Error("Room closed.");
+        if (room.phase !== "DD_WAGER" && room.phase !== "FJ_WAGER") throw new Error("Wagers are locked.");
+        var payload = { player: playerId, wager: Math.round(n), ts: Date.now() };
+        if (room.phase === "FJ_WAGER") return ref.child("fjWagers/" + playerId).set(payload);
+        if (!room.buzz || room.buzz.winnerId !== playerId) throw new Error("Only the Daily Double player can wager.");
+        return ref.child("wager").set(payload);
+      });
     }
   };
 

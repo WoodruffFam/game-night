@@ -9,10 +9,18 @@
     unsub: null,
     buzzSeq: 0,
     winnerHandler: null,
+    answerHandler: null,
+    wagerHandler: null,
+    timeoutHandler: null,
     lastWinner: null,
+    lastAnswerTs: 0,
+    lastWagerTs: 0,
     teams: [],
     room: null,
-    started: false
+    started: false,
+    answerTimer: null,
+    reviewTimer: null,
+    reviewApply: null
   };
 
   function joinUrl(code) {
@@ -66,6 +74,22 @@
     document.getElementById('btn-buzz-reset').addEventListener('click', function () {
       if (state.on) BuzzerHost.open();
     });
+
+    var review = document.createElement('div');
+    review.id = 'buzz-answer-review';
+    review.setAttribute('data-online-only', '');
+    review.style.cssText = 'display:none;position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:75;width:min(720px,92vw);background:#071828;color:#fff;border:2px solid #ffc20e;border-radius:18px;padding:18px 20px;text-align:center;box-shadow:0 18px 40px rgba(0,0,0,.45);';
+    review.innerHTML =
+      '<div style="letter-spacing:.12em;font-weight:900;color:#ffc20e;font-size:.78rem;">PHONE ANSWER</div>' +
+      '<div data-review-text style="font-size:clamp(1.6rem,4vw,2.6rem);font-weight:900;margin:8px 0;word-break:break-word;"></div>' +
+      '<div data-review-judge style="font-weight:800;margin-bottom:12px;"></div>' +
+      '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">' +
+        '<button type="button" id="btn-buzz-accept" style="padding:10px 16px;border:0;border-radius:12px;font-weight:900;background:#10b981;color:#042016;cursor:pointer;">Accept</button>' +
+        '<button type="button" id="btn-buzz-reject" style="padding:10px 16px;border:0;border-radius:12px;font-weight:900;background:#ef4444;color:#fff;cursor:pointer;">Reject</button>' +
+      '</div>';
+    document.body.appendChild(review);
+    document.getElementById('btn-buzz-accept').addEventListener('click', function () { BuzzerHost.finishReview(true); });
+    document.getElementById('btn-buzz-reject').addEventListener('click', function () { BuzzerHost.finishReview(false); });
   }
 
   function paint() {
@@ -112,6 +136,34 @@
               team: player.team || ''
             });
           }
+          var answer = room.answer;
+          if (answer && answer.ts && answer.ts !== state.lastAnswerTs) {
+            state.lastAnswerTs = answer.ts;
+            if (state.answerHandler) state.answerHandler(answer);
+          }
+          var wager = room.wager;
+          if (wager && wager.ts && wager.ts !== state.lastWagerTs) {
+            state.lastWagerTs = wager.ts;
+            if (state.wagerHandler) state.wagerHandler(wager);
+          }
+          if (room.fjAnswers && state.answerHandler && room.phase === 'FJ_ANSWER') {
+            Object.keys(room.fjAnswers).forEach(function (pid) {
+              var item = room.fjAnswers[pid];
+              if (item && item.ts && item.ts !== state['fj_' + pid]) {
+                state['fj_' + pid] = item.ts;
+                state.answerHandler(item);
+              }
+            });
+          }
+          if (room.fjWagers && state.wagerHandler && room.phase === 'FJ_WAGER') {
+            Object.keys(room.fjWagers).forEach(function (pid) {
+              var item = room.fjWagers[pid];
+              if (item && item.ts && item.ts !== state['fjw_' + pid]) {
+                state['fjw_' + pid] = item.ts;
+                state.wagerHandler(item);
+              }
+            });
+          }
         });
         paint();
         return res;
@@ -146,24 +198,128 @@
     },
 
     onWinner: function (fn) { state.winnerHandler = fn; },
+    onAnswer: function (fn) { state.answerHandler = fn; },
+    onWager: function (fn) { state.wagerHandler = fn; },
+
+    room: function () { return state.room; },
+
+    clearAnswerTimer: function () {
+      if (state.answerTimer) { clearTimeout(state.answerTimer); state.answerTimer = null; }
+    },
+
+    setActor: function (playerId) {
+      if (!state.on || !state.code || !playerId) return Promise.resolve();
+      return Room.setBuzzWinner(state.code, playerId);
+    },
+
+    actorForTeam: function (team) {
+      var players = (state.room && state.room.players) || {};
+      var ids = Object.keys(players);
+      for (var i = 0; i < ids.length; i++) {
+        if (String(players[ids[i]].team) === String(team)) return ids[i];
+      }
+      return null;
+    },
+
+    beginAnswer: function (opts) {
+      if (!state.on || !state.code) return Promise.resolve();
+      opts = opts || {};
+      BuzzerHost.clearAnswerTimer();
+      BuzzerHost.hideReview();
+      state.lastAnswerTs = 0;
+      var seconds = Number(opts.seconds) || 5;
+      var ends = Date.now() + seconds * 1000;
+      var phase = opts.phase || 'BUZZ_ANSWER';
+      return Room.openAnswer(state.code, {
+        phase: phase,
+        timerEndsAt: ends,
+        answerPrompt: opts.prompt || '',
+        wagerMin: opts.wagerMin == null ? null : opts.wagerMin,
+        wagerMax: opts.wagerMax == null ? null : opts.wagerMax,
+        answer: null
+      }).then(function () {
+        state.answerTimer = setTimeout(function () {
+          state.answerTimer = null;
+          var room = state.room || {};
+          if (phase === 'FJ_ANSWER') {
+            if (state.timeoutHandler) state.timeoutHandler();
+            return;
+          }
+          if (room.answer && room.answer.ts) return;
+          if (state.timeoutHandler) state.timeoutHandler();
+        }, seconds * 1000 + 250);
+      });
+    },
+
+    onTimeout: function (fn) { state.timeoutHandler = fn; },
+
+    beginWager: function (opts) {
+      if (!state.on || !state.code) return Promise.resolve();
+      opts = opts || {};
+      state.lastWagerTs = 0;
+      return Room.setPhase(state.code, opts.phase || 'DD_WAGER', {
+        timerEndsAt: Date.now() + (Number(opts.seconds) || 20) * 1000,
+        wagerMin: opts.wagerMin,
+        wagerMax: opts.wagerMax,
+        wagerHint: opts.hint || '',
+        wager: null,
+        answer: null
+      });
+    },
+
+    showReview: function (text, autoCorrect, applyFn) {
+      ensureUi();
+      BuzzerHost.hideReview();
+      var box = document.getElementById('buzz-answer-review');
+      box.querySelector('[data-review-text]').textContent = text || '(blank)';
+      box.querySelector('[data-review-judge]').textContent = autoCorrect ? 'Auto-judge: Correct' : 'Auto-judge: Wrong';
+      box.style.display = 'block';
+      state.reviewApply = applyFn;
+      state.reviewAuto = !!autoCorrect;
+      state.reviewTimer = setTimeout(function () {
+        BuzzerHost.finishReview(state.reviewAuto);
+      }, 3000);
+    },
+
+    finishReview: function (correct) {
+      var apply = state.reviewApply;
+      BuzzerHost.hideReview();
+      if (apply) apply(!!correct);
+    },
+
+    hideReview: function () {
+      if (state.reviewTimer) { clearTimeout(state.reviewTimer); state.reviewTimer = null; }
+      state.reviewApply = null;
+      var box = document.getElementById('buzz-answer-review');
+      if (box) box.style.display = 'none';
+    },
+
+    reviewing: function () { return !!state.reviewApply; },
 
     open: function () {
       if (!state.on || !state.code) return Promise.resolve();
+      BuzzerHost.clearAnswerTimer();
+      BuzzerHost.hideReview();
       state.buzzSeq += 1;
       state.lastWinner = null;
-      return Room.openBuzz(state.code, 'b' + state.buzzSeq);
+      state.lastAnswerTs = 0;
+      return Room.clearAnswer(state.code).then(function () {
+        return Room.openBuzz(state.code, 'b' + state.buzzSeq);
+      });
     },
 
     lock: function () {
       if (!state.on || !state.code) return Promise.resolve();
       return Room.lockBuzz(state.code).then(function () {
-        return Room.setPhase(state.code, 'BUZZ_WAIT', { timerEndsAt: 0 });
+        return Room.setPhase(state.code, 'BUZZ_WAIT', { timerEndsAt: 0, answer: null });
       });
     },
 
     close: function () {
       var code = state.code;
       if (state.unsub) { state.unsub(); state.unsub = null; }
+      BuzzerHost.clearAnswerTimer();
+      BuzzerHost.hideReview();
       state.on = false;
       state.code = null;
       state.url = '';
@@ -177,6 +333,66 @@
       if (code) return Room.closeRoom(code).catch(function () {});
       return Promise.resolve();
     }
+  };
+
+  function levenshtein(a, b) {
+    a = String(a || '');
+    b = String(b || '');
+    if (a === b) return 0;
+    if (!a.length) return b.length;
+    if (!b.length) return a.length;
+    var prev = [];
+    for (var j = 0; j <= b.length; j++) prev[j] = j;
+    for (var i = 1; i <= a.length; i++) {
+      var cur = [i];
+      for (var k = 1; k <= b.length; k++) {
+        var cost = a.charAt(i - 1) === b.charAt(k - 1) ? 0 : 1;
+        cur[k] = Math.min(prev[k] + 1, cur[k - 1] + 1, prev[k - 1] + cost);
+      }
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+
+  function typoBudget(len) {
+    if (len < 4) return 0;
+    return Math.max(1, Math.round(len / 5));
+  }
+
+  BuzzerHost.normalizeLoose = function (str) {
+    return String(str || '')
+      .toLowerCase()
+      .replace(/['’]/g, '')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/^(?:(?:what|who|where|when|which)\s+(?:is|are|was|were)\s+)/, '')
+      .replace(/^(?:a|an|the)\s+/, '')
+      .trim();
+  };
+
+  BuzzerHost.compact = function (str) {
+    return String(str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  };
+
+  BuzzerHost.fuzzyEquals = function (guess, candidate) {
+    var g = BuzzerHost.normalizeLoose(guess);
+    var c = BuzzerHost.normalizeLoose(candidate);
+    if (!g || !c) return false;
+    if (g === c) return true;
+    var gp = g.replace(/s\b/g, '');
+    var cp = c.replace(/s\b/g, '');
+    if (gp && gp === cp) return true;
+    var dist = levenshtein(g, c);
+    return dist <= typoBudget(Math.max(g.length, c.length));
+  };
+
+  BuzzerHost.fuzzyAny = function (guess, candidates) {
+    return (candidates || []).some(function (cand) {
+      return String(cand || '').split('/').some(function (part) {
+        return BuzzerHost.fuzzyEquals(guess, part);
+      });
+    });
   };
 
   global.BuzzerHost = BuzzerHost;
