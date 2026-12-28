@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deal or No Deal</title>
+<style>
+  :root {
+    --panel: rgba(7, 30, 54, 0.92);
+    --border: rgba(255, 255, 255, 0.16);
+    --gold: #ffc20e;
+    --gold-bright: #ffe169;
+    --gold-dark: #a66c00;
+    --green: #10b981;
+    --red: #ef4444;
+    --blue: #0ea5e9;
+    --muted: #b5d1de;
+    --white: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 50% 6%, #0d697f 0%, #063547 46%, #02121d 100%);
+    color: var(--white);
+    overflow-x: hidden;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(255,194,14,0.16) 0%, transparent 30%),
+      radial-gradient(circle at 88% 20%, rgba(245,158,11,0.14) 0%, transparent 30%),
+      radial-gradient(circle at 50% 96%, rgba(16,185,129,0.14) 0%, transparent 36%);
+    z-index: 0;
+  }
+  #confettiCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 70; }
+  .app { position: relative; z-index: 1; max-width: 1140px; margin: 0 auto; padding: 14px 16px 34px; min-height: 100vh; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .brand { font-weight: 900; font-size: 1.05rem; color: var(--gold); letter-spacing: 0.05em; text-transform: uppercase; }
+  .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill-btn {
+    background: rgba(7,30,54,0.85); border: 1px solid rgba(255,255,255,0.22);
+    color: var(--white); font-size: 0.82rem; font-weight: 700; padding: 7px 13px; border-radius: 999px; cursor: pointer;
+  }
+  .pill-btn:hover { border-color: var(--gold); }
+
+  .view { display: none; flex: 1; flex-direction: column; }
+  .view.active { display: flex; }
+
+  /* Home */
+  .hero { text-align: center; padding: 20px 12px 24px; }
+  .hero-badge {
+    display: inline-block; background: rgba(255,194,14,0.16); border: 1px solid rgba(255,194,14,0.55);
+    color: var(--gold); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em;
+    text-transform: uppercase; padding: 5px 14px; border-radius: 999px; margin-bottom: 12px;
+  }
+  .hero h1 { font-size: clamp(2.4rem, 6vw, 4.4rem); font-weight: 900; line-height: 1.04; margin-bottom: 10px; text-shadow: 0 8px 26px rgba(0,0,0,0.45); }
+  .hero h1 span { color: var(--gold); }
+  .hero p { color: var(--muted); max-width: 600px; margin: 0 auto; font-size: clamp(0.95rem, 2vw, 1.12rem); line-height: 1.48; }
+
+  .card {
+    background: var(--panel); border: 2px solid var(--border); border-radius: 22px;
+    padding: 24px; max-width: 620px; width: 100%; margin: 0 auto; box-shadow: 0 18px 42px rgba(0,0,0,0.4);
+  }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .field input, .field select {
+    width: 100%; background: rgba(4,20,36,0.9); border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 12px; padding: 12px 14px; color: var(--white); font-size: 1rem; font-weight: 700;
+  }
+  .cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    border: none; border-radius: 14px; padding: 14px 26px; font-size: 1.04rem; font-weight: 900;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: transform 0.12s ease, filter 0.15s ease;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.06); }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn-gold { background: linear-gradient(180deg, #ffd447, #f5a600); color: #141414; box-shadow: 0 8px 22px rgba(255,194,14,0.34); }
+  .btn-green { background: linear-gradient(180deg, #34d399, #059669); color: #022116; box-shadow: 0 8px 22px rgba(16,185,129,0.32); }
+  .btn-red { background: linear-gradient(180deg, #f87171, #dc2626); color: #ffffff; box-shadow: 0 8px 22px rgba(239,68,68,0.32); }
+  .btn-ghost { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.24); color: var(--white); }
+
+  /* Game Layout */
+  .banner {
+    background: var(--panel); border: 2px solid var(--gold); border-radius: 16px;
+    padding: 12px 18px; text-align: center; margin-bottom: 14px;
+    box-shadow: 0 0 24px rgba(255,194,14,0.2);
+  }
+  .banner-title { font-size: clamp(1.15rem, 2.8vw, 1.65rem); font-weight: 900; color: var(--gold); }
+  .banner-sub { color: #d6e7f0; font-size: 0.9rem; margin-top: 2px; font-weight: 600; }
+
+  .board-layout {
+    display: grid; grid-template-columns: 155px 1fr 155px; gap: 14px; align-items: start;
+  }
+  .money-col { display: flex; flex-direction: column; gap: 7px; }
+  .money-pill {
+    border-radius: 10px; padding: 8px 10px; font-size: 0.92rem; font-weight: 900;
+    font-variant-numeric: tabular-nums; text-align: right; letter-spacing: 0.02em;
+    border: 1px solid rgba(255,255,255,0.22); transition: opacity 0.25s ease, filter 0.25s ease;
+  }
+  .money-pill.low { background: linear-gradient(90deg, #0b3c6e, #0e5a9e); color: #e0f2fe; }
+  .money-pill.high { background: linear-gradient(90deg, #b45309, #f59e0b); color: #1b1100; border-color: rgba(255,225,105,0.7); }
+  .money-pill.gone { opacity: 0.22; text-decoration: line-through; filter: grayscale(1); }
+
+  .stage-center { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+
+  .cases-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; width: 100%;
+  }
+  .briefcase {
+    position: relative;
+    background: linear-gradient(160deg, #d7dde4 0%, #8e99a6 55%, #5b6572 100%);
+    color: #0b1929;
+    border: 3px solid #f1f5f9;
+    border-radius: 14px;
+    padding: 18px 8px 14px;
+    font-size: clamp(1.35rem, 3vw, 2rem);
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.4), inset 0 2px 4px rgba(255,255,255,0.65);
+    transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.2s ease;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 78px;
+  }
+  .briefcase::before {
+    content: ""; position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
+    width: 34px; height: 10px; border: 3px solid #cbd5e1; border-bottom: none; border-radius: 6px 6px 0 0;
+  }
+  .briefcase:hover:not(:disabled) { transform: translateY(-3px) scale(1.03); box-shadow: 0 14px 26px rgba(255,194,14,0.35); border-color: var(--gold); }
+  .briefcase.player-case {
+    background: linear-gradient(160deg, #ffe169 0%, #f5a600 65%, #a66c00 100%);
+    border-color: #fff; color: #1b1100; opacity: 0.45; cursor: default;
+  }
+  .briefcase.opened {
+    background: rgba(8, 26, 44, 0.72); border-color: rgba(255,255,255,0.16);
+    color: var(--muted); font-size: clamp(0.8rem, 1.8vw, 0.98rem); cursor: default; box-shadow: none;
+  }
+  .briefcase.opened::before { display: none; }
+  .briefcase.opened.low-hit { border-color: rgba(52,211,153,0.6); color: #6ee7b7; }
+  .briefcase.opened.high-hit { border-color: rgba(248,113,113,0.6); color: #fca5a5; }
+
+  .my-case-box {
+    background: linear-gradient(160deg, rgba(255,194,14,0.2), rgba(7,30,54,0.92));
+    border: 2px solid var(--gold); border-radius: 16px;
+    padding: 12px 22px; display: flex; align-items: center; gap: 14px;
+    box-shadow: 0 0 24px rgba(255,194,14,0.24);
+  }
+  .my-case-badge {
+    width: 54px; height: 42px; border-radius: 10px;
+    background: linear-gradient(160deg, #ffe169, #f5a600);
+    color: #1a1100; font-weight: 900; font-size: 1.4rem;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.35);
+  }
+
+  /* Reveal toast */
+  .reveal-flash {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(2,10,18,0.68); z-index: 45; pointer-events: none;
+  }
+  .reveal-flash.show { display: flex; }
+  .reveal-inner {
+    background: #072238; border: 4px solid var(--gold); border-radius: 26px;
+    padding: 28px 44px; text-align: center; box-shadow: 0 0 48px rgba(255,194,14,0.45);
+  }
+  .reveal-inner.good { border-color: #34d399; box-shadow: 0 0 48px rgba(16,185,129,0.45); }
+  .reveal-inner.bad { border-color: #f87171; box-shadow: 0 0 48px rgba(239,68,68,0.45); }
+  .reveal-case { font-size: 0.95rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+  .reveal-val { font-size: clamp(2.4rem, 7vw, 4.4rem); font-weight: 900; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+  /* Banker Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(2,10,18,0.84); display: none;
+    align-items: center; justify-content: center; padding: 18px; z-index: 50; backdrop-filter: blur(6px);
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: linear-gradient(160deg, #0b2d4d, #041526);
+    border: 3px solid var(--gold); border-radius: 26px;
+    max-width: 520px; width: 100%; padding: 28px 24px; text-align: center;
+    box-shadow: 0 0 54px rgba(255,194,14,0.3), 0 24px 60px rgba(0,0,0,0.65);
+  }
+  .phone-icon { font-size: 3rem; margin-bottom: 6px; animation: ring 0.6s ease-in-out infinite; }
+  @keyframes ring { 0%,100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+  .offer-val {
+    font-size: clamp(2.5rem, 8vw, 4rem); font-weight: 900; color: var(--gold);
+    font-variant-numeric: tabular-nums; margin: 12px 0 8px;
+    text-shadow: 0 0 24px rgba(255,194,14,0.4);
+  }
+  .modal-sub { color: #d6e7f0; font-size: 0.96rem; margin-bottom: 20px; line-height: 1.45; }
+
+  /* Result View */
+  .result-card {
+    background: var(--panel); border: 3px solid var(--gold); border-radius: 26px;
+    padding: clamp(24px, 5vw, 42px); max-width: 680px; width: 100%; margin: auto; text-align: center;
+    box-shadow: 0 0 44px rgba(255,194,14,0.25);
+  }
+  .result-won { font-size: clamp(2.6rem, 8vw, 4.4rem); font-weight: 900; color: var(--gold); margin: 10px 0; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 780px) {
+    .board-layout { grid-template-columns: 1fr; }
+    .money-col { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    #colLow { order: -2; }
+    #colHigh { order: -1; }
+    .money-pill { text-align: center; font-size: 0.78rem; padding: 6px 4px; }
+  }
+  .scores { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 10px; }
+  .score { border: 1px solid var(--gold); border-radius: 999px; padding: 4px 12px; font-size: 0.9rem; }
+  .score.now { background: var(--gold); color: #041d29; font-weight: 900; transform: scale(1.1); }
+  .remaining { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 16px; }
+  .briefcase small { display: block; font-size: 0.65rem; overflow: hidden; max-width: 9ch; margin: 0 auto; }
+  .briefcase.player-case:disabled { opacity: 1; }
+  #bankerModal .modal { max-height: 92vh; overflow-y: auto; }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">💼 Deal or No Deal</div>
+    <div class="top-actions">
+      <button class="pill-btn" id="btnHome" type="button">New Game</button>
+      <button class="pill-btn" id="btnSound" type="button">Sound: On</button>
+    </div>
+  </header>
+
+  <!-- HOME -->
+  <main class="view active" id="viewHome">
+    <div class="hero">
+      <div class="hero-badge">Pure Luck • Every Age Can Win</div>
+      <h1>Deal or <span>No Deal</span></h1>
+      <p>Pick your lucky briefcase, open cases one by one, and listen for the Banker's offer! Zero reading required—a 5-year-old can beat the Banker for a million dollars.</p>
+    </div>
+    <div class="card">
+      <div class="field">
+        <label for="playerName">Players (up to 4, separated by commas)</label>
+        <input id="playerName" type="text" value="Contestant" maxlength="80">
+      </div>
+      <div class="field">
+        <label for="prizeMode">Prize Board</label>
+        <select id="prizeMode">
+          <option value="cash" selected>Classic Cash ($1 to $1,000,000)</option>
+          <option value="family">Kids / Family Points (1 pt to 10,000 pts)</option>
+          <option value="pictures">Picture Prizes (little kids)</option>
+        </select>
+      </div>
+      <label style="display:block; margin-bottom:12px;"><input type="checkbox" id="dealtOpen" checked> Players who took a deal keep opening cases</label>
+      <div class="cta-row">
+        <button class="btn btn-gold" id="btnStart" type="button">Pick Your Case →</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- PLAY -->
+  <section class="view" id="viewPlay">
+    <div class="banner">
+      <div class="banner-title" id="bannerTitle">Choose Your Lucky Case!</div>
+      <div class="banner-sub" id="bannerSub">Tap any briefcase from 1 to 16 to keep as your own.</div>
+    </div>
+
+    <div class="scores" id="scores"></div>
+    <div class="board-layout">
+      <div class="money-col" id="colLow"></div>
+      <div class="stage-center">
+        <div class="cases-grid" id="casesGrid"></div>
+      </div>
+      <div class="money-col" id="colHigh"></div>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section class="view" id="viewResult">
+    <div class="result-card">
+      <div class="hero-badge" id="resBadge">Game Complete</div>
+      <h2 id="resHeading" style="font-size:clamp(1.6rem,4vw,2.4rem); font-weight:900;">Congratulations!</h2>
+      <div class="result-won" id="resAmount">$0</div>
+      <p id="resDetail" style="color:#d6e7f0; font-size:1.02rem; line-height:1.5; max-width:500px; margin:0 auto 24px;"></p>
+      <div class="scores" id="finalScores"></div>
+      <div class="cta-row">
+        <button class="btn btn-gold" id="btnPlayAgain" type="button">Play Again</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- REVEAL FLASH -->
+<div class="reveal-flash" id="revealFlash">
+  <div class="reveal-inner" id="revealInner">
+    <div class="reveal-case" id="revealCaseLabel">Case #1</div>
+    <div class="reveal-val" id="revealVal">$1</div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="quitModal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <p class="modal-sub">Quit this game and start a new one?</p>
+    <div class="cta-row">
+      <button class="btn btn-green" id="btnStay" type="button">Keep Playing</button>
+      <button class="btn btn-red" id="btnQuit" type="button">Quit Game</button>
+    </div>
+  </div>
+</div>
+
+<!-- BANKER MODAL -->
+<div class="modal-backdrop" id="bankerModal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="phone-icon">📞</div>
+    <div style="font-size:0.82rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted);" id="offerWho">The Banker Calls...</div>
+    <div class="offer-val" id="offerAmount">$50,000</div>
+    <p class="modal-sub" id="offerSub"></p>
+    <div class="remaining" id="remaining"></div>
+    <div class="cta-row">
+      <button class="btn btn-green" id="btnDeal" type="button" style="min-width:145px;">DEAL!</button>
+      <button class="btn btn-red" id="btnNoDeal" type="button" style="min-width:145px;">NO DEAL!</button>
+    </div>
+  </div>
+</div>
+
+<!-- FINAL SWAP MODAL -->
+<div class="modal-backdrop" id="swapModal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div style="font-size:2.8rem; margin-bottom:6px;">✨</div>
+    <h3 style="color:var(--gold); font-size:1.5rem; font-weight:900; margin-bottom:8px;">Final Two Cases!</h3>
+    <p class="modal-sub" id="swapSub">Do you want to keep your case or swap it for the last case on stage?</p>
+    <div class="cta-row">
+      <button class="btn btn-gold" id="btnKeep" type="button">Keep My Case</button>
+      <button class="btn btn-green" id="btnSwap" type="button">Swap Cases!</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const CASH_VALUES = [1, 5, 10, 25, 50, 100, 250, 500, 1000, 5000, 10000, 25000, 50000, 100000, 500000, 1000000];
+  const FAMILY_VALUES = [1, 2, 5, 10, 20, 25, 50, 75, 100, 250, 500, 750, 1000, 2500, 5000, 10000];
+
+  const $ = (id) => document.getElementById(id);
+  let audioCtx = null, soundOn = true;
+
+  function ensureAudio() {
+    if (!soundOn) return null;
+    if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  function tone(f, d, t="triangle", v=0.16, delay=0) {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const now = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = t; o.frequency.setValueAtTime(f, now);
+    g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(v, now + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+    o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + d + 0.02);
+  }
+  const sfxGood = () => { tone(660,0.12,"triangle",0.18,0); tone(880,0.2,"triangle",0.18,0.08); };
+  const sfxBad = () => { tone(240,0.2,"sawtooth",0.14,0); tone(180,0.28,"sawtooth",0.14,0.12); };
+  const sfxRing = () => { tone(900,0.09,"square",0.08,0); tone(1100,0.09,"square",0.08,0.1); tone(900,0.09,"square",0.08,0.24); tone(1100,0.09,"square",0.08,0.34); };
+  const sfxWin = () => { [523,659,784,1046].forEach((n,i)=>tone(n,0.28,"triangle",0.2,i*0.1)); };
+
+  function shuffle(a) {
+    const x = a.slice();
+    for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; }
+    return x;
+  }
+
+  // Confetti
+  const cc = $("confettiCanvas"), cctx = cc.getContext("2d");
+  let raf = null;
+  function resizeC() { cc.width = window.innerWidth; cc.height = window.innerHeight; }
+  window.addEventListener("resize", resizeC); resizeC();
+  function confetti() {
+    const cols = ["#ffc20e","#34d399","#38bdf8","#f472b6","#ffffff"];
+    const pcs = Array.from({ length: 120 }, () => ({
+      x: Math.random()*cc.width, y: -20 - Math.random()*180, w: 8+Math.random()*7, h: 4+Math.random()*6,
+      vx: -2+Math.random()*4, vy: 2.5+Math.random()*4.2, r: Math.random()*360, vr: -6+Math.random()*12, c: cols[Math.floor(Math.random()*cols.length)]
+    }));
+    const t0 = performance.now(); if (raf) cancelAnimationFrame(raf);
+    function step(now) {
+      cctx.clearRect(0,0,cc.width,cc.height);
+      pcs.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; p.vy+=0.04; cctx.save(); cctx.translate(p.x,p.y); cctx.rotate(p.r*Math.PI/180); cctx.fillStyle=p.c; cctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); cctx.restore(); });
+      if (now - t0 < 4000) raf = requestAnimationFrame(step); else cctx.clearRect(0,0,cc.width,cc.height);
+    }
+    raf = requestAnimationFrame(step);
+  }
+
+  const PICS = ["🧦 Sort socks","🧹 Sweep up","🍽️ Set table","🗑️ Trash duty","🐔 Chicken dance","🤪 Silly face","🤗 Group hug","⭐ Gold star","🎵 Pick music","🍪 A cookie","📖 Extra story","🎲 Pick a game","🌙 Stay up late","🍦 Pick dessert","🎬 Pick movie","🍕 Pick dinner"];
+  const PLANS = { 1: [5,4,3,2], 2: [5,4,3,2], 3: [5,4,3,1], 4: [5,4,3] };
+  const state = { mode: "cash", values: CASH_VALUES, players: [], cases: [], dirty: false };
+  let revealTimer = null, key = "", totals = [];
+
+  const fmt = (v, short) => state.mode === "pictures" ? (short ? PICS[v-1].split(" ")[0] : PICS[v-1])
+    : state.mode === "cash" ? `$${v.toLocaleString()}` : `${v.toLocaleString()} pts`;
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+  const unopened = () => state.cases.filter((c) => !c.opened);
+  const caseOf = (p) => state.cases[p.num - 1];
+  const showView = (id) => document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === id));
+  const modal = (id, on) => $(id).classList.toggle("open", on);
+
+  function startGame() {
+    ensureAudio();
+    const names = $("playerName").value.split(",").map((n) => n.trim()).filter(Boolean).slice(0, 4);
+    if (!names.length) names.push("Contestant");
+    state.mode = $("prizeMode").value;
+    state.values = state.mode === "cash" ? CASH_VALUES : state.mode === "family" ? FAMILY_VALUES : PICS.map((_, i) => i + 1);
+    const k = state.mode + "|" + names.join("|");
+    if (k !== key) { key = k; totals = names.map(() => ({ sum: 0, won: [] })); }
+    state.players = names.map((name) => ({ name, num: null, result: null }));
+    state.cases = shuffle(state.values).map((val, i) => ({ num: i + 1, val, opened: false }));
+    Object.assign(state, { round: 0, picksLeft: PLANS[names.length][0], turn: 0, busy: false, dirty: false, queue: [] });
+    renderBoard(); showView("viewPlay");
+  }
+
+  const chooser = () => state.players.find((p) => p.num === null);
+
+  function renderBoard() {
+    const gone = new Set(state.cases.filter((c) => c.opened).map((c) => c.val));
+    const pill = (cls) => (v) => `<div class="money-pill ${cls}${gone.has(v) ? " gone" : ""}">${fmt(v)}</div>`;
+    $("colLow").innerHTML = state.values.slice(0, 8).map(pill("low")).join("");
+    $("colHigh").innerHTML = state.values.slice(8).map(pill("high")).join("");
+    const grid = $("casesGrid"); grid.innerHTML = "";
+    state.cases.forEach((c) => {
+      const b = document.createElement("button"), owner = state.players.find((p) => p.num === c.num);
+      b.type = "button"; b.className = "briefcase";
+      if (owner) { b.classList.add("player-case"); b.disabled = true; b.innerHTML = `<span>${c.num}<small>${esc(owner.name)}</small></span>`; }
+      else if (c.opened) { b.classList.add("opened", c.val <= state.values[7] ? "low-hit" : "high-hit"); b.disabled = true; b.textContent = fmt(c.val, true); }
+      else { b.textContent = c.num; b.onclick = () => pickCase(c); }
+      grid.appendChild(b);
+    });
+    const who = chooser();
+    if (!$("dealtOpen").checked && state.players.some((p) => p.result === null)) {
+      while (state.players[state.turn].result !== null) state.turn = (state.turn + 1) % state.players.length;
+    }
+    $("bannerTitle").textContent = who ? `${who.name}, choose your case!`
+      : `${state.players[state.turn].name}, open a case (${state.picksLeft} left)`;
+    $("bannerSub").textContent = who ? "You keep it until you make a deal or the game ends."
+      : `Round ${state.round + 1} • Hope for little prizes so the Banker offers big!`;
+    renderScores($("scores"));
+  }
+
+  function renderScores(el) {
+    const show = state.players.length > 1 || totals.some((t) => t.won.length);
+    el.innerHTML = show ? state.players.map((p, i) => {
+      const t = totals[i];
+      const score = state.mode === "pictures" ? (t.won.map((v) => fmt(v, true)).join(" ") || "–") : fmt(t.sum);
+      const now = el.id === "scores" && p === (state.queue[0] || chooser() || state.players[state.turn]);
+      return `<div class="score${now ? " now" : ""}">${esc(p.name)}: <b>${score}</b>${p.result !== null ? " ✅" : ""}</div>`;
+    }).join("") : "";
+  }
+
+  function pickCase(c) {
+    if (state.busy || c.opened) return;
+    ensureAudio();
+    const who = chooser();
+    if (who) { who.num = c.num; state.dirty = true; sfxGood(); renderBoard(); return; }
+    c.opened = true; state.picksLeft--; state.busy = true;
+    state.turn = (state.turn + 1) % state.players.length;
+    const good = c.val <= state.values[7];
+    good ? sfxGood() : sfxBad();
+    $("revealCaseLabel").textContent = `Case #${c.num}`;
+    $("revealVal").textContent = fmt(c.val);
+    $("revealInner").className = `reveal-inner ${good ? "good" : "bad"}`;
+    $("revealFlash").classList.add("show");
+    renderBoard();
+    revealTimer = setTimeout(endReveal, 1200);
+  }
+
+  function endReveal() {
+    $("revealFlash").classList.remove("show");
+    state.busy = false;
+    if (state.picksLeft <= 0) startOffers();
+  }
+
+  function startOffers() {
+    const left = unopened().map((c) => c.val).sort((a, b) => a - b);
+    const avg = left.reduce((s, v) => s + v, 0) / left.length;
+    let raw = avg * [0.42, 0.56, 0.70, 0.84][state.round];
+    if (state.mode === "cash") { const step = raw >= 10000 ? 1000 : raw >= 1000 ? 100 : raw >= 100 ? 10 : 1; raw = Math.round(raw / step) * step; }
+    state.offer = Math.max(1, Math.round(raw));
+    $("remaining").innerHTML = left.map((v) => `<span class="money-pill ${v <= state.values[7] ? "low" : "high"}">${fmt(v)}</span>`).join("");
+    state.queue = state.players.filter((p) => p.result === null);
+    sfxRing(); nextOffer();
+  }
+
+  function nextOffer() {
+    const p = state.queue[0];
+    if (!p) return afterOffers();
+    $("offerWho").textContent = `The Banker calls ${p.name}...`;
+    $("offerAmount").textContent = fmt(state.offer);
+    $("offerSub").textContent = `Still in play (your Case #${p.num} is one of these):`;
+    modal("bankerModal", true);
+    renderScores($("scores"));
+  }
+
+  function answer(deal) {
+    const p = state.queue.shift();
+    if (!p) return;
+    modal("bankerModal", false);
+    if (deal) { p.result = state.offer; sfxGood(); } else sfxBad();
+    renderScores($("scores"));
+    nextOffer();
+  }
+
+  function afterOffers() {
+    const active = state.players.filter((p) => p.result === null);
+    const plan = PLANS[state.players.length];
+    if (active.length && state.round < plan.length - 1) {
+      state.round++; state.picksLeft = plan[state.round]; renderBoard(); return;
+    }
+    if (active.length && state.players.length === 1) {
+      const other = unopened().find((c) => c.num !== active[0].num);
+      $("swapSub").textContent = `Keep your Case #${active[0].num} or swap for Case #${other.num}?`;
+      $("btnKeep").textContent = `Keep Case #${active[0].num}`;
+      $("btnSwap").textContent = `Swap for Case #${other.num}`;
+      modal("swapModal", true); return;
+    }
+    active.forEach((p) => { p.result = caseOf(p).val; });
+    finish();
+  }
+
+  function finalChoice(swap) {
+    modal("swapModal", false);
+    const p = state.players[0];
+    p.result = swap ? unopened().find((c) => c.num !== p.num).val : caseOf(p).val;
+    finish();
+  }
+
+  function finish() {
+    state.dirty = false;
+    state.players.forEach((p, i) => { totals[i].sum += p.result; totals[i].won.push(p.result); });
+    const best = Math.max(...state.players.map((p) => p.result));
+    const winners = state.players.filter((p) => p.result === best);
+    sfxWin(); confetti();
+    $("resBadge").textContent = "Game Complete";
+    $("resHeading").textContent = state.players.length === 1 ? "Congratulations!" : `${winners.map((p) => p.name).join(" & ")} won this round!`;
+    $("resAmount").textContent = fmt(best);
+    $("resDetail").innerHTML = state.players.map((p) => `${esc(p.name)} won <b>${fmt(p.result)}</b> (Case #${p.num} held ${fmt(caseOf(p).val)})`).join("<br>");
+    renderScores($("finalScores")); showView("viewResult");
+  }
+
+  $("btnStart").onclick = startGame;
+  $("btnPlayAgain").onclick = startGame;
+  function goHome() {
+    clearTimeout(revealTimer); state.dirty = false;
+    $("revealFlash").classList.remove("show");
+    ["quitModal", "bankerModal", "swapModal"].forEach((id) => modal(id, false));
+    showView("viewHome");
+  }
+  $("btnHome").onclick = () => {
+    if (!state.dirty) return goHome();
+    // Hold a pending case reveal while we ask
+    clearTimeout(revealTimer); modal("quitModal", true);
+  };
+  $("btnStay").onclick = () => { modal("quitModal", false); if (state.busy) endReveal(); };
+  $("btnQuit").onclick = goHome;
+  $("btnSound").onclick = () => { soundOn = !soundOn; $("btnSound").textContent = soundOn ? "Sound: On" : "Sound: Off"; };
+  $("btnDeal").onclick = () => answer(true);
+  $("btnNoDeal").onclick = () => answer(false);
+  $("btnKeep").onclick = () => finalChoice(false);
+  $("btnSwap").onclick = () => finalChoice(true);
+  window.addEventListener("beforeunload", (e) => {
+    if (state.dirty || totals.some((t) => t.won.length)) { e.preventDefault(); e.returnValue = ""; }
+  });
+})();
+</script>
+</body>
+</html>
