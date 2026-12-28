@@ -203,6 +203,31 @@
     </div>
   </section>
 
+  <!-- DRAW (Draw & Guess) -->
+  <section class="screen" id="scrDraw">
+    <div class="card gold">
+      <div class="timer-pill" id="dTimer" style="display:none;">60s</div>
+      <h2 id="drawPrompt">Draw this!</h2>
+      <div id="drawCanvasWrap" style="display:flex;flex-direction:column;gap:10px;align-items:center;">
+        <canvas id="drawCanvas" width="320" height="320" style="width:100%;max-width:320px;aspect-ratio:1/1;background:#ffffff;border-radius:14px;border:3px solid var(--gold);touch-action:none;"></canvas>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <button class="btn-ghost" data-col="#111827" type="button" style="width:36px;height:36px;border-radius:999px;background:#111827;border:2px solid #fff;cursor:pointer;"></button>
+          <button class="btn-ghost" data-col="#ef4444" type="button" style="width:36px;height:36px;border-radius:999px;background:#ef4444;border:2px solid #fff;cursor:pointer;"></button>
+          <button class="btn-ghost" data-col="#2563eb" type="button" style="width:36px;height:36px;border-radius:999px;background:#2563eb;border:2px solid #fff;cursor:pointer;"></button>
+          <button class="btn-ghost" data-col="#10b981" type="button" style="width:36px;height:36px;border-radius:999px;background:#10b981;border:2px solid #fff;cursor:pointer;"></button>
+          <button class="btn-ghost" id="btnDrawClear" type="button" style="padding:6px 12px;border-radius:999px;font-size:0.82rem;font-weight:800;cursor:pointer;">Clear</button>
+        </div>
+        <button class="btn btn-gold" id="btnSubmitDraw" type="button">Send Drawing →</button>
+      </div>
+      <div id="drawSentBox" style="display:none;text-align:center;">
+        <div class="big-icon">🎨</div>
+        <h2>Drawing sent!</h2>
+        <p class="sub">Look at the TV—waiting for everyone else.</p>
+      </div>
+      <div class="err" id="drawErr"></div>
+    </div>
+  </section>
+
   <!-- RESULTS / FINAL -->
   <section class="screen" id="scrWait">
     <div class="card gold" style="text-align:center;">
@@ -220,8 +245,10 @@
   let my = { roomCode: "", playerId: "", name: "", kidAssist: false };
   let curRoom = null;
   let timerInt = null;
+  let autoSend = null, hasInk = false, drawSession = "";
   let kidRenderKey = "";
   let voteRenderKey = "";
+  let buzzRenderKey = "";
 
   function show(id) {
     document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
@@ -256,6 +283,8 @@
         Room.clearSession();
         kidRenderKey = "";
         voteRenderKey = "";
+        buzzRenderKey = "";
+        drawSession = "";
         showErr("joinErr", "The host closed this room.");
         show("scrJoin");
         return;
@@ -281,6 +310,14 @@
 
     if (room.phase === "LOBBY") {
       show("scrLobby");
+      return;
+    }
+
+    if (room.artistId === my.playerId && (room.phase === "PROMPT" || room.phase === "VOTE")) {
+      $("waitIcon").textContent = "🎨";
+      $("waitTitle").textContent = "This one’s yours!";
+      $("waitSub").textContent = "Sit tight while the others guess.";
+      show("scrWait");
       return;
     }
 
@@ -328,7 +365,7 @@
       } else {
         $("voteSentBox").style.display = "none";
         $("voteList").style.display = "flex";
-        const opts = (room.voteOptions || []).filter((o) => o.playerId !== my.playerId);
+        const opts = (room.voteOptions || []).filter((o) => !(o.authors || [o.playerId]).includes(my.playerId));
         const voteKey = rKey + "|" + opts.map((o) => o.playerId + ":" + o.text).join("\n");
         if (voteKey !== voteRenderKey) {
           voteRenderKey = voteKey;
@@ -354,7 +391,41 @@
       return;
     }
 
+    if (room.phase === "DRAW") {
+      const session = `${room.round || 1}|${room.timerEndsAt || 0}`;
+      if (drawSession !== session) {
+        drawSession = session;
+        wipeCanvas();
+        clearTimeout(autoSend);
+        autoSend = setTimeout(() => {
+          const sent = curRoom && curRoom.drawings && curRoom.drawings[rKey] && curRoom.drawings[rKey][my.playerId];
+          if (curRoom && curRoom.phase === "DRAW" && hasInk && !sent && my.playerId) $("btnSubmitDraw").click();
+        }, Math.max(0, (room.timerEndsAt || 0) - Date.now() - 1500));
+      }
+      const myDraw = room.drawings && room.drawings[rKey] && room.drawings[rKey][my.playerId];
+      const secret = (room.secretPrompts && room.secretPrompts[my.playerId]) || "Something silly!";
+      $("drawPrompt").textContent = secret;
+      startLocalTimer(room.timerEndsAt, "dTimer");
+      showErr("drawErr", "");
+      $("drawCanvasWrap").style.display = myDraw ? "none" : "flex";
+      $("drawSentBox").style.display = myDraw ? "block" : "none";
+      show("scrDraw");
+      return;
+    }
+
     if (room.phase === "BUZZER") {
+      const opts = (room.prompt && Array.isArray(room.prompt.options)) ? room.prompt.options : [];
+      const letters = ["A", "B", "C", "D"];
+      const buzzKey = rKey + "|" + ((room.prompt && room.prompt.text) || "") + "|" + opts.join("\n");
+      if (buzzKey !== buzzRenderKey) {
+        buzzRenderKey = buzzKey;
+        document.querySelectorAll(".buzz-btn").forEach((b, i) => {
+          b.textContent = opts[i] ? `${letters[i]}: ${opts[i]}` : letters[i];
+          b.style.fontSize = opts[i] ? "0.95rem" : "1.5rem";
+          b.style.padding = opts[i] ? "18px 8px" : "26px 10px";
+          b.disabled = false;
+        });
+      }
       $("buzzPrompt").textContent = (room.prompt && room.prompt.text) || "Tap A, B, C, or D!";
       $("buzzStatus").textContent = myAns ? `You picked ${myAns.text}` : "";
       show("scrBuzzer");
@@ -416,6 +487,9 @@
     Room.clearSession();
     kidRenderKey = "";
     voteRenderKey = "";
+    buzzRenderKey = "";
+    drawSession = "";
+    clearTimeout(autoSend);
     my = { roomCode: "", playerId: "", name: "", kidAssist: false };
     show("scrJoin");
   }
@@ -436,6 +510,61 @@
   if (urlCode) $("codeInput").value = urlCode;
   else if (sess && sess.roomCode) $("codeInput").value = sess.roomCode;
   if (sess && sess.name) $("nameInput").value = sess.name;
+  // Drawing canvas setup
+  const dCanvas = $("drawCanvas");
+  const dCtx = dCanvas.getContext("2d");
+  dCtx.fillStyle = "#ffffff";
+  dCtx.fillRect(0, 0, dCanvas.width, dCanvas.height);
+  let drawing = false, drawColor = "#111827";
+  function dPos(e) {
+    const r = dCanvas.getBoundingClientRect();
+    const p = e.touches ? e.touches[0] : e;
+    return { x: (p.clientX - r.left) * (dCanvas.width / r.width), y: (p.clientY - r.top) * (dCanvas.height / r.height) };
+  }
+  function dStart(e) {
+    e.preventDefault();
+    drawing = true;
+    if (dCanvas.setPointerCapture && e.pointerId != null) {
+      try { dCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    const p = dPos(e);
+    dCtx.beginPath();
+    dCtx.moveTo(p.x, p.y);
+  }
+  function dMove(e) {
+    if (!drawing) return;
+    e.preventDefault();
+    const p = dPos(e);
+    dCtx.strokeStyle = drawColor; dCtx.lineWidth = 6; dCtx.lineCap = "round"; dCtx.lineJoin = "round";
+    dCtx.lineTo(p.x, p.y); dCtx.stroke(); hasInk = true;
+  }
+  function wipeCanvas() { dCtx.fillStyle = "#ffffff"; dCtx.fillRect(0, 0, dCanvas.width, dCanvas.height); hasInk = false; }
+  function dEnd() { drawing = false; }
+  dCanvas.addEventListener("pointerdown", dStart);
+  dCanvas.addEventListener("pointermove", dMove);
+  dCanvas.addEventListener("pointerup", dEnd);
+  dCanvas.addEventListener("pointercancel", dEnd);
+  document.querySelectorAll("[data-col]").forEach((btn) => {
+    btn.addEventListener("click", () => { drawColor = btn.getAttribute("data-col"); });
+  });
+  $("btnDrawClear").addEventListener("click", () => {
+    wipeCanvas();
+  });
+  $("btnSubmitDraw").addEventListener("click", () => {
+    if (!curRoom) return;
+    showErr("drawErr", "");
+    if (!hasInk) {
+      showErr("drawErr", "Draw something first.");
+      return;
+    }
+    $("btnSubmitDraw").disabled = true;
+    const url = dCanvas.toDataURL("image/jpeg", 0.55);
+    Room.submitDrawing(my.roomCode, `r${curRoom.round || 1}`, my.playerId, url)
+      .then(() => { wipeCanvas(); })
+      .catch((err) => showErr("drawErr", err.message))
+      .finally(() => { $("btnSubmitDraw").disabled = false; });
+  });
+
   if (sess && sess.kidAssist) $("kidToggle").checked = true;
 
   const targetCode = urlCode || (sess && sess.roomCode) || "";

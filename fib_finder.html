@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fib Finder — Live Bluff Trivia</title>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="judge-qr.js"></script>
+<script src="room.js"></script>
+<style>
+  :root {
+    --panel: rgba(7, 30, 54, 0.92);
+    --border: rgba(255, 255, 255, 0.16);
+    --gold: #ffc20e;
+    --green: #10b981;
+    --red: #ef4444;
+    --cyan: #38bdf8;
+    --muted: #b5d1de;
+    --white: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 50% 6%, #0d697f 0%, #063547 46%, #02121d 100%); color: var(--white);
+  }
+  .app { max-width: 1120px; margin: 0 auto; padding: 16px 20px 36px; min-height: 100vh; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .brand { font-weight: 900; font-size: 1.05rem; color: var(--gold); letter-spacing: 0.05em; text-transform: uppercase; }
+  .top-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .room-chip { background: rgba(255,194,14,0.16); border: 1px solid var(--gold); color: var(--gold); font-weight: 900; letter-spacing: 0.14em; padding: 6px 14px; border-radius: 999px; font-size: 0.88rem; }
+  .pill-btn { background: rgba(7,30,54,0.85); border: 1px solid rgba(255,255,255,0.22); color: var(--white); font-size: 0.82rem; font-weight: 700; padding: 7px 13px; border-radius: 999px; cursor: pointer; text-decoration: none; }
+  .view { display: none; flex: 1; flex-direction: column; }
+  .view.active { display: flex; }
+  .hero { text-align: center; padding: 14px 10px 20px; }
+  .hero-badge { display: inline-block; background: rgba(56,189,248,0.18); border: 1px solid rgba(56,189,248,0.55); color: #bae6fd; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; padding: 5px 14px; border-radius: 999px; margin-bottom: 10px; }
+  .hero h1 { font-size: clamp(2.3rem, 5.8vw, 4.1rem); font-weight: 900; margin-bottom: 8px; }
+  .hero h1 span { color: var(--gold); }
+  .hero p { color: var(--muted); max-width: 620px; margin: 0 auto; line-height: 1.45; }
+  .card { background: var(--panel); border: 2px solid var(--border); border-radius: 22px; padding: 24px; max-width: 680px; width: 100%; margin: 0 auto; box-shadow: 0 18px 42px rgba(0,0,0,0.4); }
+  .setup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .field label { display: block; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .field select { width: 100%; background: rgba(4,20,36,0.9); border: 1px solid rgba(255,255,255,0.22); border-radius: 12px; padding: 12px; color: var(--white); font-size: 0.96rem; font-weight: 700; }
+  .btn { border: none; border-radius: 14px; padding: 14px 26px; font-size: 1.04rem; font-weight: 900; cursor: pointer; }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn-gold { background: linear-gradient(180deg, #ffd447, #f5a600); color: #141414; }
+  .btn-ghost { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.24); color: var(--white); }
+  .lobby-grid { display: grid; grid-template-columns: 320px 1fr; gap: 18px; flex: 1; }
+  .qr-panel { background: var(--panel); border: 2px solid var(--gold); border-radius: 22px; padding: 20px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  .big-code { font-size: 3.4rem; font-weight: 900; letter-spacing: 0.16em; color: var(--gold); }
+  .players-panel { background: var(--panel); border: 2px solid var(--border); border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+  .player-chips { display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start; flex: 1; }
+  .pchip { background: rgba(14,165,233,0.22); border: 2px solid rgba(255,255,255,0.22); border-radius: 999px; padding: 10px 18px; font-weight: 900; }
+  .pchip.kid { border-color: var(--gold); color: #ffe8a3; }
+  .stage-banner { background: var(--panel); border: 3px solid var(--gold); border-radius: 24px; padding: 24px; text-align: center; margin-bottom: 18px; }
+  .timer-big { font-size: clamp(2.8rem, 7vw, 4.4rem); font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .prompt-big { font-size: clamp(1.45rem, 3.6vw, 2.3rem); font-weight: 900; line-height: 1.22; margin-top: 6px; }
+  .status-line { color: var(--cyan); font-weight: 800; margin-top: 8px; }
+  .ans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .ans-card { background: linear-gradient(160deg, rgba(12,48,84,0.96), rgba(5,22,42,0.98)); border: 2px solid rgba(255,255,255,0.22); border-radius: 20px; padding: 20px; text-align: center; display: flex; flex-direction: column; gap: 6px; }
+  .ans-card.truth { border-color: var(--green); background: linear-gradient(160deg, rgba(6,95,70,0.95), rgba(4,48,36,0.98)); }
+  .ans-text { font-size: clamp(1.2rem, 2.4vw, 1.65rem); font-weight: 900; }
+  .ans-tag { font-size: 0.85rem; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: 0.06em; }
+  .ans-votes { color: #bae6fd; font-size: 0.88rem; font-weight: 700; }
+  .scoreboard { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 10px; }
+  .sc-pill { background: rgba(7,30,54,0.9); border: 1px solid rgba(255,255,255,0.2); border-radius: 999px; padding: 8px 16px; font-weight: 800; }
+  .sc-pill b { color: var(--gold); }
+  @media (max-width: 780px) { .lobby-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">🕵️ Fib Finder</div>
+    <div class="top-actions">
+      <span class="room-chip" id="topRoom" style="display:none;">ROOM ----</span>
+      <button class="pill-btn" id="btnSound" type="button">Sound: On</button>
+      <a class="pill-btn" href="index.html">← Dashboard</a>
+    </div>
+  </header>
+
+  <main class="view active" id="viewHome">
+    <div class="hero">
+      <div class="hero-badge">Live Phone Bluffing Game • Firebase</div>
+      <h1>Fib <span>Finder</span></h1>
+      <p>Write a believable fake answer to fool your family (or tap one with Kids Assist!), then vote on your phones to find the <strong>REAL</strong> truth hidden in the mix!</p>
+    </div>
+    <div class="card">
+      <div class="setup-grid">
+        <div class="field">
+          <label for="packSelect">Trivia Pack</label>
+          <select id="packSelect">
+            <option value="family" selected>Family / All Ages</option>
+            <option value="kids">Kids (5–12) Fun Facts</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="roundsSelect">Rounds</label>
+          <select id="roundsSelect">
+            <option value="3">3 Rounds (Quick)</option>
+            <option value="5" selected>5 Rounds (Classic)</option>
+          </select>
+        </div>
+      </div>
+      <div style="text-align:center;">
+        <button class="btn btn-gold" id="btnCreate" type="button">Open Room &amp; Get QR Code →</button>
+      </div>
+    </div>
+  </main>
+
+  <section class="view" id="viewLobby">
+    <div class="lobby-grid">
+      <div class="qr-panel">
+        <div style="font-size:0.78rem; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:0.1em;">Scan to Join</div>
+        <div id="qrBox"></div>
+        <div class="big-code" id="lobbyCode">----</div>
+        <div style="font-size:0.84rem; color:var(--muted);">or open <strong>play.html</strong></div>
+      </div>
+      <div class="players-panel">
+        <h2 style="font-size:1.5rem; font-weight:900;">Players Joined (<span id="playerCount">0</span>)</h2>
+        <div class="player-chips" id="playerChips"></div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <button class="btn btn-gold" id="btnStart" type="button" disabled>Start Game (Need 3+ Players) →</button>
+          <button class="btn btn-ghost" id="btnClose" type="button">Close Room</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="viewPlay">
+    <div class="stage-banner">
+      <div style="font-size:0.8rem; font-weight:800; color:var(--muted); text-transform:uppercase;" id="roundLabel">Round 1</div>
+      <div class="timer-big" id="timerNum">60</div>
+      <div class="prompt-big" id="promptText">Question</div>
+      <div class="status-line" id="statusLine">Waiting for lies…</div>
+    </div>
+    <div class="ans-grid" id="ansGrid" style="display:none;"></div>
+    <div style="text-align:center; margin-bottom:12px;">
+      <button class="btn btn-gold" id="btnNext" type="button">Mix in Truth &amp; Vote →</button>
+    </div>
+    <div class="scoreboard" id="scoreStrip"></div>
+  </section>
+
+  <section class="view" id="viewFinal">
+    <div class="card" style="text-align:center; border-color:var(--gold);">
+      <div class="hero-badge">Final Podium</div>
+      <h2 id="finalWinner" style="font-size:clamp(2rem,5vw,3rem); color:var(--gold); margin-bottom:14px;">Winner!</h2>
+      <div class="ans-grid" id="finalBoard"></div>
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:12px;">
+        <button class="btn btn-gold" id="btnAgain" type="button">Play Again</button>
+        <button class="btn btn-ghost" id="btnEnd" type="button">End Party &amp; Delete Room</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const TRUTH_ID = "__TRUTH__";
+  const QUESTIONS = {
+    family: [
+      { q: "What weird thing is illegal to carry in your back pocket in Georgia? An ice cream ____.", a: "Cone", k: ["Squirrel", "Sandwich", "Balloon", "Pancake"] },
+      { q: "A group of flamingos is officially called a ____.", a: "Flamboyance", k: ["Splash", "Pink Party", "Feather Bunch", "Waddle"] },
+      { q: "The very first alarm clock invented could only ring at ____.", a: "4 AM", k: ["Noon", "Midnight", "Bedtime", "6:30 AM"] },
+      { q: "Sea otters hold ____ while sleeping so they don't float apart.", a: "Hands", k: ["Seaweed", "Rocks", "Tails", "Shells"] },
+      { q: "The average cloud weighs about as much as 100 ____.", a: "Elephants", k: ["Feathers", "Marshmallows", "Bicycles", "Cats"] },
+      { q: "The dot over the lowercase letters 'i' and 'j' is called a ____.", a: "Tittle", k: ["Bloop", "Speckle", "Pip", "Button"] },
+      { q: "Honey is the only food that basically never ____.", a: "Spoils", k: ["Melts", "Freezes", "Bends", "Spills"] },
+      { q: "In Japan, there is a popular pizza topping that is ____.", a: "Corn and mayo", k: ["Marshmallows", "Gummy bears", "Pickles", "Oatmeal"] }
+    ],
+    kids: [
+      { q: "How many hearts does an octopus have?", a: "3", k: ["1", "2", "8", "10"] },
+      { q: "A baby puffin is called a ____.", a: "Puffling", k: ["Beaklet", "Chubby", "Squawk", "Fluffball"] },
+      { q: "What color is a polar bear's skin underneath all its white fur?", a: "Black", k: ["Pink", "Blue", "Yellow", "Striped"] },
+      { q: "Which planet spins sideways like a rolling ball?", a: "Uranus", k: ["Mars", "Saturn", "Venus", "Earth"] },
+      { q: "Butterflies taste their food using their ____.", a: "Feet", k: ["Ears", "Wings", "Tail", "Nose"] },
+      { q: "A group of frogs is called an ____.", a: "Army", k: ["Hopper Club", "Pond Squad", "Ribbit Team", "Splash"] }
+    ]
+  };
+
+  const $ = (id) => document.getElementById(id);
+  let audioCtx = null, soundOn = true;
+  function ensureAudio() {
+    if (!soundOn) return null;
+    if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  function tone(f, d, t="triangle", v=0.16, delay=0) {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const now = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = t; o.frequency.setValueAtTime(f, now);
+    g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(v, now + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+    o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + d + 0.02);
+  }
+  const sfxDing = () => { tone(660,0.12,"triangle",0.18,0); tone(880,0.2,"triangle",0.2,0.08); };
+  const shuffle = (a) => { const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
+  const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+
+  let roomCode = null, unsub = null, latestRoom = null, timerInt = null;
+  let deck = [], totalRounds = 5, curRound = 0, curQ = null, phaseBusy = false, dirty = false;
+
+  const showView = (id) => document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === id));
+
+  function startTimer(endsAt, onDone) {
+    if (timerInt) clearInterval(timerInt);
+    function tick() {
+      const s = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      $("timerNum").textContent = s;
+      if (s <= 0) { clearInterval(timerInt); timerInt = null; if (onDone) onDone(); }
+    }
+    tick(); timerInt = setInterval(tick, 400);
+  }
+
+  function renderScores(room) {
+    const ps = Object.values((room && room.players) || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
+    $("scoreStrip").innerHTML = ps.map((p) => `<div class="sc-pill">${esc(p.name)}: <b>${(p.score || 0).toLocaleString()}</b></div>`).join("");
+  }
+
+  function startRound() {
+    curRound += 1;
+    if (!deck.length) deck = shuffle(QUESTIONS[$("packSelect").value]);
+    curQ = deck.pop();
+    const rKey = `r${curRound}`;
+    const endsAt = Date.now() + 60000;
+    $("roundLabel").textContent = `Round ${curRound} of ${totalRounds}`;
+    $("promptText").textContent = curQ.q;
+    $("ansGrid").style.display = "none";
+    $("btnNext").textContent = "Mix in Truth & Vote →";
+    $("btnNext").disabled = true;
+    phaseBusy = true;
+    if (latestRoom) latestRoom.phase = "PROMPT";
+    Room.clearRoundInputs(roomCode, rKey)
+      .then(() => Room.setPhase(roomCode, "PROMPT", { round: curRound, prompt: { text: curQ.q }, kidChoices: curQ.k, voteOptions: [], timerEndsAt: endsAt }))
+      .finally(() => { phaseBusy = false; $("btnNext").disabled = false; });
+    startTimer(endsAt, () => { if (latestRoom && latestRoom.phase === "PROMPT") moveToVoting(); });
+    showView("viewPlay");
+  }
+
+  function moveToVoting() {
+    if (!latestRoom || latestRoom.phase !== "PROMPT") return;
+    phaseBusy = true; $("btnNext").disabled = true;
+    if (timerInt) { clearInterval(timerInt); timerInt = null; }
+    const rKey = `r${curRound}`;
+    const ansObj = (latestRoom.answers && latestRoom.answers[rKey]) || {};
+    const truthLower = curQ.a.trim().toLowerCase();
+    const opts = [{ playerId: TRUTH_ID, text: curQ.a }];
+    Object.keys(ansObj).forEach((pid) => {
+      const txt = String(ansObj[pid].text || "").trim();
+      if (txt && txt.toLowerCase() !== truthLower) opts.push({ playerId: pid, text: txt });
+    });
+    const merged = [];
+    opts.forEach((o) => {
+      const same = merged.find((m) => m.text.toLowerCase() === o.text.toLowerCase());
+      if (same) same.authors.push(o.playerId); else merged.push({ playerId: o.playerId, text: o.text, authors: [o.playerId] });
+    });
+    const shuffled = shuffle(merged);
+    const endsAt = Date.now() + 30000;
+    latestRoom.phase = "VOTE";
+    Room.setPhase(roomCode, "VOTE", { voteOptions: shuffled, timerEndsAt: endsAt })
+      .then(() => { $("btnNext").textContent = "Reveal the Truth →"; })
+      .finally(() => { phaseBusy = false; $("btnNext").disabled = false; });
+    $("ansGrid").style.display = "grid";
+    $("ansGrid").innerHTML = shuffled.map((o) => `<div class="ans-card"><div class="ans-text">${esc(o.text)}</div></div>`).join("");
+    startTimer(endsAt, () => { if (latestRoom && latestRoom.phase === "VOTE") revealTruth(); });
+  }
+
+  function revealTruth() {
+    if (!latestRoom || latestRoom.phase !== "VOTE") { phaseBusy = false; $("btnNext").disabled = false; return; }
+    phaseBusy = true; $("btnNext").disabled = true;
+    latestRoom.phase = "RESULTS";
+    if (timerInt) { clearInterval(timerInt); timerInt = null; }
+    const rKey = `r${curRound}`;
+    const opts = latestRoom.voteOptions || [];
+    const votes = (latestRoom.votes && latestRoom.votes[rKey]) || {};
+    const players = latestRoom.players || {};
+    const scores = {};
+    Object.keys(players).forEach((pid) => { scores[pid] = players[pid].score || 0; });
+    const fooledBy = {};
+    opts.forEach((o) => { fooledBy[o.playerId] = []; });
+
+    Object.keys(votes).forEach((voterId) => {
+      const cid = votes[voterId] && votes[voterId].choiceId;
+      if (!cid || !fooledBy[cid]) return;
+      fooledBy[cid].push((players[voterId] && players[voterId].name) || "Someone");
+      if (cid === TRUTH_ID) scores[voterId] = (scores[voterId] || 0) + 1000;
+      else (opts.find((o) => o.playerId === cid).authors || [cid]).forEach((a) => { if (scores[a] !== undefined) scores[a] += 500; });
+    });
+
+    Room.updateScores(roomCode, scores)
+      .then(() => Room.setPhase(roomCode, "RESULTS", { timerEndsAt: 0 }))
+      .then(() => { $("btnNext").textContent = curRound < totalRounds ? "Next Round →" : "Show Final Podium →"; })
+      .finally(() => { phaseBusy = false; $("btnNext").disabled = false; });
+
+    sfxDing();
+    $("ansGrid").style.display = "grid";
+    $("ansGrid").innerHTML = opts.map((o) => {
+      const isTruth = o.playerId === TRUTH_ID;
+      const author = isTruth ? "✓ THE TRUTH!" : `Lie by ${(o.authors || [o.playerId]).map((a) => (players[a] && players[a].name) || "Player").join(" & ")}`;
+      const picked = fooledBy[o.playerId] || [];
+      return `<div class="ans-card${isTruth ? " truth" : ""}">
+        <div class="ans-tag">${esc(author)}</div>
+        <div class="ans-text">${esc(o.text)}</div>
+        <div class="ans-votes">${picked.length ? (isTruth ? "Found by: " : "Fooled: ") + esc(picked.join(", ")) : "No votes"}</div>
+      </div>`;
+    }).join("");
+    $("statusLine").textContent = curRound < totalRounds ? "+1,000 for finding the truth • +500 per player fooled!" : "Final round complete!";
+  }
+
+  function showFinal() {
+    dirty = false;
+    const ps = Object.values((latestRoom && latestRoom.players) || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
+    $("finalWinner").textContent = ps.length ? `🏆 ${ps[0].name} Wins!` : "Game Over!";
+    $("finalBoard").innerHTML = ps.map((p, i) => `<div class="ans-card${i===0?" truth":""}"><div class="ans-tag">#${i+1}</div><div class="ans-text">${esc(p.name)}</div><div class="ans-votes">${(p.score||0).toLocaleString()} pts</div></div>`).join("");
+    Room.setPhase(roomCode, "FINAL", { timerEndsAt: 0 });
+    showView("viewFinal");
+  }
+
+  $("btnCreate").addEventListener("click", () => {
+    ensureAudio(); $("btnCreate").disabled = true;
+    totalRounds = parseInt($("roundsSelect").value, 10) || 5;
+    deck = shuffle(QUESTIONS[$("packSelect").value]);
+    Room.createRoom("fib_finder").then((res) => {
+      roomCode = res.code;
+      $("lobbyCode").textContent = roomCode;
+      $("topRoom").textContent = `ROOM ${roomCode}`;
+      $("topRoom").style.display = "inline-block";
+      $("qrBox").innerHTML = Room.qrSvg(res.url, 220);
+      unsub = Room.onRoomChange(roomCode, (room) => {
+        if (!room) return;
+        latestRoom = room;
+        const ps = Object.values(room.players || {});
+        $("playerCount").textContent = ps.length;
+        $("playerChips").innerHTML = ps.map((p) => `<div class="pchip${p.kidAssist?" kid":""}">${esc(p.name)}${p.kidAssist?" ★":""}</div>`).join("");
+        $("btnStart").disabled = ps.length < 3;
+        $("btnStart").textContent = ps.length < 3 ? "Start Game (Need 3+ Players) →" : `Start Game (${ps.length} Players) →`;
+        renderScores(room);
+        const rKey = `r${room.round || 1}`;
+        if (room.phase === "PROMPT") $("statusLine").textContent = `${Object.keys((room.answers && room.answers[rKey]) || {}).length} / ${ps.length} lies submitted…`;
+        else if (room.phase === "VOTE") $("statusLine").textContent = `${Object.keys((room.votes && room.votes[rKey]) || {}).length} / ${ps.length} votes in…`;
+      });
+      showView("viewLobby");
+    }).catch((err) => {
+      $("btnCreate").disabled = false;
+      $("btnCreate").textContent = (err && err.message) || "Could not open room. Try again.";
+    });
+  });
+
+  $("btnStart").addEventListener("click", () => { ensureAudio(); dirty = true; curRound = 0; startRound(); });
+  $("btnNext").addEventListener("click", () => {
+    ensureAudio(); if (!latestRoom || phaseBusy) return;
+    phaseBusy = true; $("btnNext").disabled = true;
+    if (latestRoom.phase === "PROMPT") moveToVoting();
+    else if (latestRoom.phase === "VOTE") revealTruth();
+    else if (latestRoom.phase === "RESULTS") {
+      if (curRound < totalRounds) startRound();
+      else { phaseBusy = false; $("btnNext").disabled = false; showFinal(); }
+    } else { phaseBusy = false; $("btnNext").disabled = false; }
+  });
+  $("btnAgain").addEventListener("click", () => {
+    ensureAudio();
+    if (phaseBusy) return; phaseBusy = true; $("btnAgain").disabled = true;
+    curRound = 0; deck = shuffle(QUESTIONS[$("packSelect").value]);
+    const reset = {}; Object.keys((latestRoom && latestRoom.players) || {}).forEach((pid) => { reset[pid] = 0; });
+    Room.updateScores(roomCode, reset).then(startRound).finally(() => { $("btnAgain").disabled = false; });
+  });
+  function cleanup() {
+    if (timerInt) clearInterval(timerInt);
+    if (unsub) { unsub(); unsub = null; }
+    if (roomCode) Room.closeRoom(roomCode).catch(() => {});
+    roomCode = null; dirty = false; $("topRoom").style.display = "none"; $("btnCreate").disabled = false; showView("viewHome");
+  }
+  $("btnClose").addEventListener("click", cleanup);
+  $("btnEnd").addEventListener("click", cleanup);
+  $("btnSound").addEventListener("click", () => { soundOn = !soundOn; $("btnSound").textContent = soundOn ? "Sound: On" : "Sound: Off"; });
+  window.addEventListener("beforeunload", (e) => { if (dirty && roomCode) { e.preventDefault(); e.returnValue = ""; } });
+})();
+</script>
+</body>
+</html>

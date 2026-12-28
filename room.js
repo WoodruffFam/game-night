@@ -200,6 +200,20 @@
       });
     },
 
+    submitDrawing: function (code, roundKey, playerId, dataUrl) {
+      var img = String(dataUrl || "");
+      if (!/^data:image\/(jpeg|png|webp);base64,/.test(img)) {
+        return Promise.reject(new Error("Drawing is empty or too large."));
+      }
+      if (img.length > 90000) {
+        return Promise.reject(new Error("Drawing is empty or too large."));
+      }
+      return roomRef(code).child("drawings/" + roundKey + "/" + playerId).set({
+        img: img,
+        ts: Date.now()
+      });
+    },
+
     submitVote: function (code, roundKey, playerId, choiceId) {
       return roomRef(code).child("votes/" + roundKey + "/" + playerId).set({
         choiceId: choiceId,

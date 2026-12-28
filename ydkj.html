@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>You Don't Know Jack — Family Edition</title>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="judge-qr.js"></script>
+<script src="room.js"></script>
+<style>
+  :root {
+    --panel: rgba(7, 30, 54, 0.94);
+    --border: rgba(255, 255, 255, 0.16);
+    --gold: #ffc20e;
+    --green: #10b981;
+    --red: #ef4444;
+    --blue: #2563eb;
+    --amber: #d97706;
+    --muted: #b5d1de;
+    --white: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 50% 6%, #1e1b4b 0%, #0f172a 55%, #020617 100%); color: var(--white);
+  }
+  .app { max-width: 1120px; margin: 0 auto; padding: 16px 20px 36px; min-height: 100vh; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .brand { font-weight: 900; font-size: 1.05rem; color: var(--gold); letter-spacing: 0.05em; text-transform: uppercase; }
+  .top-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .room-chip { background: rgba(255,194,14,0.16); border: 1px solid var(--gold); color: var(--gold); font-weight: 900; letter-spacing: 0.14em; padding: 6px 14px; border-radius: 999px; font-size: 0.88rem; }
+  .pill-btn { background: rgba(15,23,42,0.85); border: 1px solid rgba(255,255,255,0.22); color: var(--white); font-size: 0.82rem; font-weight: 700; padding: 7px 13px; border-radius: 999px; cursor: pointer; text-decoration: none; }
+  .view { display: none; flex: 1; flex-direction: column; }
+  .view.active { display: flex; }
+  .hero { text-align: center; padding: 14px 10px 20px; }
+  .hero-badge { display: inline-block; background: rgba(255,194,14,0.18); border: 1px solid rgba(255,194,14,0.55); color: var(--gold); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; padding: 5px 14px; border-radius: 999px; margin-bottom: 10px; }
+  .hero h1 { font-size: clamp(2.2rem, 5.5vw, 3.8rem); font-weight: 900; margin-bottom: 8px; }
+  .hero h1 span { color: var(--gold); }
+  .hero p { color: var(--muted); max-width: 620px; margin: 0 auto; line-height: 1.45; }
+  .card { background: var(--panel); border: 2px solid var(--border); border-radius: 22px; padding: 24px; max-width: 680px; width: 100%; margin: 0 auto; }
+  .btn { border: none; border-radius: 14px; padding: 14px 24px; font-size: 1rem; font-weight: 900; cursor: pointer; }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn-gold { background: linear-gradient(180deg, #ffd447, #f5a600); color: #141414; }
+  .btn-ghost { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.24); color: var(--white); }
+  .q-stage { background: var(--panel); border: 3px solid var(--gold); border-radius: 24px; padding: 24px; text-align: center; margin-bottom: 16px; }
+  .cat-twist { color: #f472b6; font-weight: 900; font-size: 0.96rem; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
+  .q-text { font-size: clamp(1.4rem, 3.4vw, 2.2rem); font-weight: 900; line-height: 1.24; }
+  .opts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .opt-card { border-radius: 18px; padding: 18px 14px; font-size: 1.12rem; font-weight: 900; color: #fff; text-align: left; display: flex; gap: 10px; align-items: center; border: 3px solid rgba(255,255,255,0.2); cursor: pointer; }
+  .opt-0 { background: #dc2626; } .opt-1 { background: #2563eb; } .opt-2 { background: #d97706; } .opt-3 { background: #059669; }
+  .opt-card.correct { border-color: #ffe169; box-shadow: 0 0 28px rgba(255,194,14,0.6); }
+  .opt-card.dim { opacity: 0.35; }
+  .scoreboard { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 10px; }
+  .sc-pill { background: rgba(15,23,42,0.9); border: 1px solid rgba(255,255,255,0.2); border-radius: 999px; padding: 8px 16px; font-weight: 800; }
+  .sc-pill b { color: var(--gold); }
+  .lobby-grid { display: grid; grid-template-columns: 300px 1fr; gap: 18px; }
+  @media (max-width: 720px) { .opts-grid, .lobby-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">⚡ YDKJ: Family Edition</div>
+    <div class="top-actions">
+      <span class="room-chip" id="topRoom" style="display:none;">ROOM ----</span>
+      <a class="pill-btn" href="index.html">← Dashboard</a>
+    </div>
+  </header>
+
+  <main class="view active" id="viewHome">
+    <div class="hero">
+      <div class="hero-badge">Twisted Trivia • Phone or Single-Screen</div>
+      <h1>You Don't Know <span>Jack</span></h1>
+      <p>Silly fake-out categories and snappy multiple-choice trivia! Play right on the TV together, or open a live phone room so everyone taps A/B/C/D at once.</p>
+    </div>
+    <div class="card" style="text-align:center; display:flex; flex-direction:column; gap:14px;">
+      <button class="btn btn-gold" id="btnStartPhones" type="button">Host Live Phone Room (A/B/C/D on Phones) →</button>
+      <button class="btn btn-ghost" id="btnStartTV" type="button">Play Single-Screen Only (No Phones)</button>
+    </div>
+  </main>
+
+  <section class="view" id="viewLobby">
+    <div class="lobby-grid">
+      <div class="card" style="text-align:center; border-color:var(--gold);">
+        <div id="qrBox" style="margin-bottom:10px;"></div>
+        <div id="lobbyCode" style="font-size:3rem; font-weight:900; color:var(--gold); letter-spacing:0.15em;">----</div>
+      </div>
+      <div class="card" style="display:flex; flex-direction:column; gap:14px;">
+        <h2>Players Joined (<span id="pCount">0</span>)</h2>
+        <div id="pChips" style="display:flex; flex-wrap:wrap; gap:8px; flex:1;"></div>
+        <button class="btn btn-gold" id="btnGo" type="button">Start Trivia →</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="viewPlay">
+    <div class="q-stage">
+      <div class="cat-twist" id="catTwist">Category</div>
+      <div class="q-text" id="qText">Question</div>
+    </div>
+    <div class="opts-grid" id="optsGrid"></div>
+    <div style="text-align:center; margin-bottom:12px;">
+      <button class="btn btn-gold" id="btnReveal" type="button">Reveal Answer →</button>
+    </div>
+    <div class="scoreboard" id="scoreStrip"></div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const QS = [
+    { cat: "Fruits That Think They're Veggies", q: "Which of these is botanically a berry even though nobody puts it in a fruit salad?", o: ["Strawberry", "Banana", "Raspberry", "Blackberry"], ans: 1 },
+    { cat: "Penguins Can't Do Math", q: "Which U.S. state is actually closest to Africa?", o: ["Florida", "Maine", "Texas", "North Carolina"], ans: 1 },
+    { cat: "Animals With Bad Hair Days", q: "Which animal’s fingerprints look remarkably like human ones?", o: ["Koala", "Horse", "Goldfish", "Cat"], ans: 0 },
+    { cat: "Space Isn't That Quiet", q: "On which planet is a single day longer than its entire year?", o: ["Mars", "Venus", "Jupiter", "Neptune"], ans: 1 },
+    { cat: "Grandma Was Right", q: "How many bones are you born with (before some fuse together)?", o: ["100", "206", "300", "500"], ans: 2 },
+    { cat: "Weird History", q: "What food did people in the 1830s once sell as medicine?", o: ["Ketchup", "Pizza", "Ice cream", "Popcorn"], ans: 0 },
+    { cat: "Three Times the Love", q: "Which of these animals has three hearts?", o: ["Octopus", "Elephant", "Owl", "Turtle"], ans: 0 },
+    { cat: "Night Shift", q: "Which is the only mammal that can truly fly?", o: ["Bat", "Flying squirrel", "Penguin", "Ostrich"], ans: 0 },
+    { cat: "Big Splash", q: "Which is the largest ocean on Earth?", o: ["Pacific", "Atlantic", "Indian", "Arctic"], ans: 0 },
+    { cat: "Sweet Deal", q: "What do bees collect to make honey?", o: ["Nectar", "Sap", "Dew", "Syrup"], ans: 0 },
+    { cat: "Shape Up", q: "How many sides does a hexagon have?", o: ["6", "5", "7", "8"], ans: 0 },
+    { cat: "Tall Order", q: "What is the tallest animal on land?", o: ["Giraffe", "Elephant", "Camel", "Moose"], ans: 0 }
+  ];
+  const LETTERS = ["A", "B", "C", "D"];
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+
+  let liveMode = false, roomCode = null, unsub = null, latestRoom = null;
+  let idx = 0, revealed = false, cur = null, lastTap = 0, phaseBusy = false;
+  const endBtn = document.createElement("button");
+  endBtn.id = "btnEndRoom"; endBtn.type = "button"; endBtn.className = $("btnReveal").className; endBtn.textContent = "End Game"; endBtn.style.display = "none";
+  $("btnReveal").after(endBtn);
+  endBtn.addEventListener("click", () => {
+    if (unsub) { unsub(); unsub = null; }
+    if (roomCode) Room.closeRoom(roomCode).catch(() => {});
+    location.reload();
+  });
+  function showEnd() {
+    const ps = Object.values((latestRoom && latestRoom.players) || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
+    $("catTwist").textContent = "Final Scores";
+    $("qText").textContent = liveMode && ps.length ? `🏆 ${ps[0].name} Wins!` : "That’s the game!";
+    $("optsGrid").innerHTML = liveMode ? ps.map((p) => `<div class="opt-card">${esc(p.name)}: ${(p.score || 0).toLocaleString()}</div>`).join("") : "";
+    $("btnReveal").textContent = "Play Again";
+    endBtn.style.display = "";
+    if (liveMode && roomCode) Room.setPhase(roomCode, "FINAL", { timerEndsAt: 0 });
+  }
+  const showView = (id) => document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === id));
+
+  function showQ() {
+    if (idx >= QS.length) { showEnd(); return; }
+    const src = QS[idx];
+    const order = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+    cur = { cat: src.cat, q: src.q, o: order.map((i) => src.o[i]), ans: order.indexOf(src.ans) };
+    const item = cur;
+    $("btnEndRoom").style.display = "none";
+    revealed = false;
+    $("catTwist").textContent = item.cat;
+    $("qText").textContent = item.q;
+    $("optsGrid").innerHTML = item.o.map((t, i) => `<button class="opt-card opt-${i}" data-i="${i}" type="button"><span>${LETTERS[i]}.</span> <span>${esc(t)}</span></button>`).join("");
+    $("btnReveal").textContent = "Reveal Answer →";
+    if (liveMode && roomCode) {
+      const rKey = `r${idx + 1}`;
+      phaseBusy = true;
+      $("btnReveal").disabled = true;
+      Room.clearRoundInputs(roomCode, rKey).then(() => {
+        return Room.setPhase(roomCode, "BUZZER", { round: idx + 1, prompt: { text: item.q, options: item.o } });
+      }).finally(() => {
+        phaseBusy = false;
+        $("btnReveal").disabled = false;
+      });
+    }
+    showView("viewPlay");
+  }
+
+  function reveal() {
+    const item = cur;
+    revealed = true;
+    document.querySelectorAll(".opt-card").forEach((el, i) => {
+      el.classList.toggle("correct", i === item.ans);
+      el.classList.toggle("dim", i !== item.ans);
+    });
+    if (liveMode && latestRoom) {
+      const rKey = `r${idx + 1}`;
+      const ans = (latestRoom.answers && latestRoom.answers[rKey]) || {};
+      const ps = latestRoom.players || {};
+      const scores = {};
+      Object.keys(ps).forEach((pid) => { scores[pid] = ps[pid].score || 0; });
+      const right = LETTERS[item.ans];
+      Object.keys(ans).forEach((pid) => {
+        if (ans[pid] && ans[pid].text === right && scores[pid] !== undefined) scores[pid] += 1000;
+      });
+      phaseBusy = true;
+      $("btnReveal").disabled = true;
+      Room.updateScores(roomCode, scores).then(() => {
+        return Room.setPhase(roomCode, "RESULTS", { timerEndsAt: 0 });
+      }).finally(() => {
+        phaseBusy = false;
+        $("btnReveal").disabled = false;
+        $("btnReveal").textContent = "Next Question →";
+      });
+      return;
+    }
+    $("btnReveal").textContent = "Next Question →";
+  }
+
+  $("btnStartTV").addEventListener("click", () => { liveMode = false; idx = 0; showQ(); });
+  $("btnStartPhones").addEventListener("click", () => {
+    if ($("btnStartPhones").disabled) return;
+    $("btnStartPhones").disabled = true;
+    liveMode = true; idx = 0;
+    Room.createRoom("ydkj_tv").then((res) => {
+      roomCode = res.code;
+      $("lobbyCode").textContent = roomCode;
+      $("topRoom").textContent = `ROOM ${roomCode}`;
+      $("topRoom").style.display = "inline-block";
+      $("qrBox").innerHTML = Room.qrSvg(res.url, 200);
+      unsub = Room.onRoomChange(roomCode, (room) => {
+        if (!room) return;
+        latestRoom = room;
+        const ps = Object.values(room.players || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
+        $("pCount").textContent = ps.length;
+        $("pChips").innerHTML = ps.map((p) => `<span class="sc-pill">${esc(p.name)}</span>`).join("");
+        $("scoreStrip").innerHTML = ps.map((p) => `<span class="sc-pill">${esc(p.name)}: <b>${(p.score || 0).toLocaleString()}</b></span>`).join("");
+      });
+      showView("viewLobby");
+    }).catch(() => { $("btnStartPhones").disabled = false; });
+  });
+  $("btnGo").addEventListener("click", showQ);
+  $("btnReveal").addEventListener("click", () => {
+    if (phaseBusy) return;
+    if (idx >= QS.length) {
+      idx = 0;
+      const zero = {};
+      Object.keys((latestRoom && latestRoom.players) || {}).forEach((p) => { zero[p] = 0; });
+      if (liveMode && roomCode) {
+        phaseBusy = true;
+        $("btnReveal").disabled = true;
+        Room.updateScores(roomCode, zero).then(showQ).finally(() => { phaseBusy = false; $("btnReveal").disabled = false; });
+      } else showQ();
+    }
+    else if (!revealed) reveal();
+    else { idx += 1; showQ(); }
+  });
+})();
+</script>
+</body>
+</html>

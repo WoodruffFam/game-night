@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Draw &amp; Guess — Live Drawing Game</title>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="judge-qr.js"></script>
+<script src="room.js"></script>
+<style>
+  :root {
+    --panel: rgba(7, 30, 54, 0.92);
+    --border: rgba(255, 255, 255, 0.16);
+    --gold: #ffc20e;
+    --green: #10b981;
+    --cyan: #38bdf8;
+    --muted: #b5d1de;
+    --white: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 50% 6%, #0d697f 0%, #063547 46%, #02121d 100%); color: var(--white);
+  }
+  .app { max-width: 1120px; margin: 0 auto; padding: 16px 20px 36px; min-height: 100vh; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .brand { font-weight: 900; font-size: 1.05rem; color: var(--gold); letter-spacing: 0.05em; text-transform: uppercase; }
+  .top-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .room-chip { background: rgba(255,194,14,0.16); border: 1px solid var(--gold); color: var(--gold); font-weight: 900; letter-spacing: 0.14em; padding: 6px 14px; border-radius: 999px; font-size: 0.88rem; }
+  .pill-btn { background: rgba(7,30,54,0.85); border: 1px solid rgba(255,255,255,0.22); color: var(--white); font-size: 0.82rem; font-weight: 700; padding: 7px 13px; border-radius: 999px; cursor: pointer; text-decoration: none; }
+  .view { display: none; flex: 1; flex-direction: column; }
+  .view.active { display: flex; }
+  .hero { text-align: center; padding: 14px 10px 20px; }
+  .hero-badge { display: inline-block; background: rgba(16,185,129,0.18); border: 1px solid rgba(52,211,153,0.55); color: #a7f3d0; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; padding: 5px 14px; border-radius: 999px; margin-bottom: 10px; }
+  .hero h1 { font-size: clamp(2.3rem, 5.8vw, 4.1rem); font-weight: 900; margin-bottom: 8px; }
+  .hero h1 span { color: var(--gold); }
+  .hero p { color: var(--muted); max-width: 620px; margin: 0 auto; line-height: 1.45; }
+  .card { background: var(--panel); border: 2px solid var(--border); border-radius: 22px; padding: 24px; max-width: 640px; width: 100%; margin: 0 auto; text-align: center; }
+  .btn { border: none; border-radius: 14px; padding: 14px 26px; font-size: 1.04rem; font-weight: 900; cursor: pointer; }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn-gold { background: linear-gradient(180deg, #ffd447, #f5a600); color: #141414; }
+  .btn-ghost { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.24); color: var(--white); }
+  .lobby-grid { display: grid; grid-template-columns: 320px 1fr; gap: 18px; flex: 1; }
+  .qr-panel { background: var(--panel); border: 2px solid var(--gold); border-radius: 22px; padding: 20px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  .big-code { font-size: 3.4rem; font-weight: 900; letter-spacing: 0.16em; color: var(--gold); }
+  .players-panel { background: var(--panel); border: 2px solid var(--border); border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+  .player-chips { display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start; flex: 1; }
+  .pchip { background: rgba(16,185,129,0.22); border: 2px solid rgba(52,211,153,0.45); border-radius: 999px; padding: 10px 18px; font-weight: 900; }
+  .draw-stage { display: flex; flex-direction: column; align-items: center; gap: 12px; background: var(--panel); border: 3px solid var(--gold); border-radius: 24px; padding: 20px; margin-bottom: 16px; text-align: center; }
+  .draw-img { width: min(360px, 85vw); aspect-ratio: 1/1; background: #fff; border-radius: 16px; border: 4px solid #fff; object-fit: contain; }
+  .timer-big { font-size: clamp(2.6rem, 6vw, 4rem); font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .ans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .ans-card { background: rgba(12,48,84,0.95); border: 2px solid rgba(255,255,255,0.22); border-radius: 16px; padding: 16px; text-align: center; }
+  .ans-card.truth { border-color: var(--green); background: rgba(6,95,70,0.95); }
+  .scoreboard { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 10px; }
+  .sc-pill { background: rgba(7,30,54,0.9); border: 1px solid rgba(255,255,255,0.2); border-radius: 999px; padding: 8px 16px; font-weight: 800; }
+  .sc-pill b { color: var(--gold); }
+  @media (max-width: 780px) { .lobby-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">🎨 Draw &amp; Guess</div>
+    <div class="top-actions">
+      <span class="room-chip" id="topRoom" style="display:none;">ROOM ----</span>
+      <a class="pill-btn" href="index.html">← Dashboard</a>
+    </div>
+  </header>
+
+  <main class="view active" id="viewHome">
+    <div class="hero">
+      <div class="hero-badge">Live Drawing Game • Drawful-Style</div>
+      <h1>Draw &amp; <span>Guess</span></h1>
+      <p>Everyone draws a secret silly prompt on their phone, then the TV shows each masterpiece one by one while players write fake titles and vote for the real one!</p>
+    </div>
+    <div class="card">
+      <button class="btn btn-gold" id="btnCreate" type="button">Open Drawing Room &amp; Get QR →</button>
+    </div>
+  </main>
+
+  <section class="view" id="viewLobby">
+    <div class="lobby-grid">
+      <div class="qr-panel">
+        <div style="font-size:0.78rem; font-weight:800; color:var(--muted); text-transform:uppercase;">Scan to Join</div>
+        <div id="qrBox"></div>
+        <div class="big-code" id="lobbyCode">----</div>
+        <div style="font-size:0.84rem; color:var(--muted);">or open <strong>play.html</strong></div>
+      </div>
+      <div class="players-panel">
+        <h2 style="font-size:1.5rem; font-weight:900;">Artists Joined (<span id="playerCount">0</span>)</h2>
+        <div class="player-chips" id="playerChips"></div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <button class="btn btn-gold" id="btnStart" type="button" disabled>Start Drawing (Need 3+ Players) →</button>
+          <button class="btn btn-ghost" id="btnClose" type="button">Close Room</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="viewPlay">
+    <div class="draw-stage">
+      <div style="font-size:0.82rem; font-weight:800; color:var(--cyan); text-transform:uppercase;" id="stageLabel">Draw on your phones!</div>
+      <div class="timer-big" id="timerNum">60</div>
+      <img id="drawingImg" class="draw-img" alt="Player drawing" style="display:none;">
+      <div style="font-size:1.3rem; font-weight:900;" id="stageTitle">Check your phone for your secret prompt!</div>
+    </div>
+    <div class="ans-grid" id="ansGrid" style="display:none;"></div>
+    <div style="text-align:center; margin-bottom:12px;">
+      <button class="btn btn-gold" id="btnNext" type="button">Show Drawings →</button>
+    </div>
+    <div class="scoreboard" id="scoreStrip"></div>
+  </section>
+
+  <section class="view" id="viewFinal">
+    <div class="card" style="border-color:var(--gold);">
+      <div class="hero-badge">Art Show Complete</div>
+      <h2 id="finalWinner" style="font-size:2.4rem; color:var(--gold); margin-bottom:14px;">Winner!</h2>
+      <div class="ans-grid" id="finalBoard"></div>
+      <button class="btn btn-ghost" id="btnEnd" type="button" style="margin-top:12px;">End Party &amp; Delete Room</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const TRUTH_ID = "__TRUTH__";
+  const PROMPTS = [
+    "Sleepy dinosaur", "Pizza spaceship", "Cat wearing sunglasses", "Dancing broccoli",
+    "Pirate duck", "Happy volcano", "Skateboarding frog", "Snowman on a beach",
+    "Superhero turtle", "Octopus playing drums", "Tiny dragon sneezing", "Banana ninja"
+  ];
+  const $ = (id) => document.getElementById(id);
+  const shuffle = (a) => { const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
+  const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+
+  let roomCode = null, unsub = null, latestRoom = null, timerInt = null;
+  let secretByPlayer = {}, drawOrder = [], drawIdx = 0, phaseBusy = false, dirty = false, galleryStarted = false;
+
+  const showView = (id) => document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === id));
+
+  function startTimer(endsAt, onDone) {
+    if (timerInt) clearInterval(timerInt);
+    function tick() {
+      const s = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      $("timerNum").textContent = s;
+      if (s <= 0) { clearInterval(timerInt); timerInt = null; if (onDone) onDone(); }
+    }
+    tick(); timerInt = setInterval(tick, 400);
+  }
+
+  function renderScores(room) {
+    const ps = Object.values((room && room.players) || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
+    $("scoreStrip").innerHTML = ps.map((p) => `<div class="sc-pill">${esc(p.name)}: <b>${(p.score || 0).toLocaleString()}</b></div>`).join("");
+  }
+
+  function startDrawingPhase() {
+    const players = Object.keys((latestRoom && latestRoom.players) || {});
+    const pool = shuffle(PROMPTS);
+    secretByPlayer = {};
+    galleryStarted = false;
+    players.forEach((pid, i) => { secretByPlayer[pid] = pool[i % pool.length]; });
+    const endsAt = Date.now() + 60000;
+    $("drawingImg").style.display = "none";
+    $("ansGrid").style.display = "none";
+    $("stageLabel").textContent = "Drawing Phase";
+    $("stageTitle").textContent = "Draw your secret prompt on your phone!";
+    $("btnNext").textContent = "Show Drawings →";
+    $("btnNext").disabled = true;
+    phaseBusy = true;
+    if (latestRoom) latestRoom.phase = "DRAW";
+    Room.setPhase(roomCode, "DRAW", { round: 1, secretPrompts: secretByPlayer, timerEndsAt: endsAt, artistId: null })
+      .finally(() => { phaseBusy = false; $("btnNext").disabled = false; });
+    startTimer(endsAt, () => { if (latestRoom && !galleryStarted) setTimeout(() => { if (roomCode) beginGallery(); }, 3000); });
+    showView("viewPlay");
+  }
+
+  function beginGallery() {
+    if (galleryStarted) return;
+    galleryStarted = true;
+    const drawings = (latestRoom && latestRoom.drawings && latestRoom.drawings.r1) || {};
+    drawOrder = Object.keys(drawings);
+    drawIdx = 0;
+    if (!drawOrder.length) { phaseBusy = false; $("btnNext").disabled = false; showFinal(); return; }
+    startGuessingCurrent();
+  }
+
+  function startGuessingCurrent() {
+    phaseBusy = true; $("btnNext").disabled = true;
+    const artistId = drawOrder[drawIdx];
+    const rKey = `r${drawIdx + 2}`;
+    const drawing = latestRoom.drawings && latestRoom.drawings.r1 && latestRoom.drawings.r1[artistId];
+    const imgData = drawing && drawing.img;
+    if (!imgData) {
+      phaseBusy = false;
+      $("btnNext").disabled = false;
+      drawIdx += 1;
+      if (drawIdx < drawOrder.length) startGuessingCurrent();
+      else showFinal();
+      return;
+    }
+    const endsAt = Date.now() + 45000;
+    $("drawingImg").src = imgData;
+    $("drawingImg").style.display = "block";
+    $("ansGrid").style.display = "none";
+    $("stageLabel").textContent = `Drawing ${drawIdx + 1} of ${drawOrder.length}`;
+    $("stageTitle").textContent = "Write a fake title for this drawing on your phone!";
+    latestRoom.phase = "PROMPT";
+    Room.clearRoundInputs(roomCode, rKey)
+      .then(() => Room.setPhase(roomCode, "PROMPT", {
+        round: drawIdx + 2,
+        artistId: artistId,
+        prompt: { text: "What is this drawing?" },
+        kidChoices: shuffle(PROMPTS.filter((p) => p !== secretByPlayer[artistId])).slice(0, 4),
+        voteOptions: [],
+        timerEndsAt: endsAt
+      }))
+      .then(() => { $("btnNext").textContent = "Move to Voting →"; })
+      .finally(() => { phaseBusy = false; $("btnNext").disabled = false; });
+    startTimer(endsAt, () => { if (latestRoom && latestRoom.phase === "PROMPT") moveToVoting(); });
+  }
+
+  function moveToVoting() {
+    if (!latestRoom || latestRoom.phase !== "PROMPT") return;
+    phaseBusy = true; $("btnNext").disabled = true;
+    if (timerInt) { clearInterval(timerInt); timerInt = null; }
+    const artistId = drawOrder[drawIdx];
+    const truth = secretByPlayer[artistId] || "Mystery Art";
+    const rKey = `r${drawIdx + 2}`;
+    const ansObj = (latestRoom.answers && latestRoom.answers[rKey]) || {};
+    const opts = [{ playerId: TRUTH_ID, text: truth }];
+    Object.keys(ansObj).forEach((pid) => {
+      const t = String(ansObj[pid].text || "").trim();
+      if (pid !== artistId && t && t.toLowerCase() !== truth.toLowerCase()) opts.push({ playerId: pid, text: t });
+    });
+    const merged = [];
+    opts.forEach((o) => {
+      const same = merged.find((m) => m.text.toLowerCase() === o.text.toLowerCase());
+      if (same) same.authors.push(o.playerId); else merged.push({ playerId: o.playerId, text: o.text, authors: [o.playerId] });
+    });
+    const shuffled = shuffle(merged);
+    const endsAt = Date.now() + 30000;
+    latestRoom.phase = "VOTE";
+    Room.setPhase(roomCode, "VOTE", { voteOptions: shuffled, timerEndsAt: endsAt })
+      .then(() => { $("btnNext").textContent = "Reveal Title & Artist →"; })
+      .finally(() => { phaseBusy = false; $("btnNext").disabled = false; });
+    $("ansGrid").style.display = "grid";
+    $("ansGrid").innerHTML = shuffled.map((o) => `<div class="ans-card"><strong>${esc(o.text)}</strong></div>`).join("");
+    $("stageTitle").textContent = "Vote on your phone for the REAL title!";
+    startTimer(endsAt, () => { if (latestRoom && latestRoom.phase === "VOTE") revealDrawing(); });
+  }
+
+  function revealDrawing() {
+    if (!latestRoom || latestRoom.phase !== "VOTE") { phaseBusy = false; $("btnNext").disabled = false; return; }
+    phaseBusy = true; $("btnNext").disabled = true;
+    latestRoom.phase = "RESULTS";
+    if (timerInt) { clearInterval(timerInt); timerInt = null; }
+    const artistId = drawOrder[drawIdx];
+    const rKey = `r${drawIdx + 2}`;
+    const opts = latestRoom.voteOptions || [];
+    const votes = (latestRoom.votes && latestRoom.votes[rKey]) || {};
+    const players = latestRoom.players || {};
+    const scores = {};
+    Object.keys(players).forEach((pid) => { scores[pid] = players[pid].score || 0; });
+    Object.keys(votes).forEach((vid) => {
+      const cid = votes[vid] && votes[vid].choiceId;
+      if (vid === artistId) return;
+      if (cid === TRUTH_ID) {
+        scores[vid] = (scores[vid] || 0) + 1000;
+        if (scores[artistId] !== undefined) scores[artistId] += 500;
+      } else if (cid) {
+        const pick = opts.find((o) => o.playerId === cid);
+        ((pick && pick.authors) || []).forEach((a) => { if (scores[a] !== undefined) scores[a] += 500; });
+      }
+    });
+    Room.updateScores(roomCode, scores)
+      .then(() => Room.setPhase(roomCode, "RESULTS", { timerEndsAt: 0 }))
+      .then(() => { $("btnNext").textContent = drawIdx + 1 < drawOrder.length ? "Next Drawing →" : "Show Final Podium →"; })
+      .finally(() => { phaseBusy = false; $("btnNext").disabled = false; });
+    const artistName = (players[artistId] && players[artistId].name) || "Artist";
+    $("stageTitle").textContent = `Drawn by ${artistName}: "${secretByPlayer[artistId]}"`;
+    $("ansGrid").innerHTML = opts.map((o) => `<div class="ans-card${o.playerId===TRUTH_ID?" truth":""}"><div>${o.playerId===TRUTH_ID?"✓ REAL TITLE":"Fake Title"}</div><strong>${esc(o.text)}</strong></div>`).join("");
+  }
+
+  function showFinal() {
+    dirty = false;
+    const ps = Object.values((latestRoom && latestRoom.players) || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
+    $("finalWinner").textContent = ps.length ? `🏆 ${ps[0].name} Wins!` : "Game Over!";
+    $("finalBoard").innerHTML = ps.map((p, i) => `<div class="ans-card${i===0?" truth":""}"><div>#${i+1}</div><strong>${esc(p.name)}</strong><div>${(p.score||0).toLocaleString()} pts</div></div>`).join("");
+    Room.setPhase(roomCode, "FINAL", { timerEndsAt: 0 });
+    showView("viewFinal");
+  }
+
+  $("btnCreate").addEventListener("click", () => {
+    $("btnCreate").disabled = true;
+    Room.createRoom("draw_guess").then((res) => {
+      roomCode = res.code;
+      $("lobbyCode").textContent = roomCode;
+      $("topRoom").textContent = `ROOM ${roomCode}`;
+      $("topRoom").style.display = "inline-block";
+      $("qrBox").innerHTML = Room.qrSvg(res.url, 220);
+      unsub = Room.onRoomChange(roomCode, (room) => {
+        if (!room) return;
+        latestRoom = room;
+        const ps = Object.values(room.players || {});
+        $("playerCount").textContent = ps.length;
+        $("playerChips").innerHTML = ps.map((p) => `<div class="pchip">${esc(p.name)}</div>`).join("");
+        $("btnStart").disabled = ps.length < 3;
+        $("btnStart").textContent = ps.length < 3 ? "Start Drawing (Need 3+ Players) →" : `Start Drawing (${ps.length} Artists) →`;
+        renderScores(room);
+        if (room.phase === "DRAW") {
+          const dCount = Object.keys((room.drawings && room.drawings.r1) || {}).length;
+          $("stageLabel").textContent = `Drawings In: ${dCount} / ${ps.length}`;
+        }
+      });
+      showView("viewLobby");
+    }).catch((err) => {
+      $("btnCreate").disabled = false;
+      $("btnCreate").textContent = (err && err.message) || "Could not open room. Try again.";
+    });
+  });
+
+  $("btnStart").addEventListener("click", () => {
+    if (phaseBusy) return;
+    dirty = true;
+    $("btnStart").disabled = true;
+    startDrawingPhase();
+  });
+  $("btnNext").addEventListener("click", () => {
+    if (!latestRoom || phaseBusy) return;
+    if (latestRoom.phase === "DRAW") beginGallery();
+    else if (latestRoom.phase === "PROMPT") { phaseBusy = true; $("btnNext").disabled = true; moveToVoting(); }
+    else if (latestRoom.phase === "VOTE") { phaseBusy = true; $("btnNext").disabled = true; revealDrawing(); }
+    else if (latestRoom.phase === "RESULTS") {
+      drawIdx += 1;
+      if (drawIdx < drawOrder.length) { phaseBusy = true; $("btnNext").disabled = true; startGuessingCurrent(); }
+      else showFinal();
+    }
+  });
+  function cleanup() {
+    if (timerInt) clearInterval(timerInt);
+    if (unsub) { unsub(); unsub = null; }
+    if (roomCode) Room.closeRoom(roomCode).catch(() => {});
+    roomCode = null; dirty = false; $("topRoom").style.display = "none"; $("btnCreate").disabled = false; showView("viewHome");
+  }
+  $("btnClose").addEventListener("click", cleanup);
+  $("btnEnd").addEventListener("click", cleanup);
+  window.addEventListener("beforeunload", (e) => { if (dirty && roomCode) { e.preventDefault(); e.returnValue = ""; } });
+})();
+</script>
+</body>
+</html>

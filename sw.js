@@ -1,6 +1,6 @@
 // Keeps judge.html working with no signal after the first visit.
-const CACHE = 'judge-v2';
-const PRECACHE = ['judge.html', 'room.js', 'play.html', 'quip_clash.html'];
+const CACHE = 'judge-v3';
+const PRECACHE = ['judge.html', 'room.js', 'play.html', 'quip_clash.html', 'draw_and_guess.html', 'ydkj.html', 'fib_finder.html'];
 
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting())
