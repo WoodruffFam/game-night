@@ -210,7 +210,22 @@
     { e:"🧦", t:"Sock Toss", d:"Toss rolled-up socks into a laundry basket from 6 feet away. Most baskets in 60s wins!", p:"5 sock pairs, basket", noProps:false },
     { e:"📖", t:"Head Book Walk", d:"Balance a soft book on your head and walk to the kitchen and back without dropping it.", p:"1 paperback book", noProps:false },
     { e:"🎈", t:"Keepy Uppy", d:"Keep a balloon in the air using ONLY your elbows, knees, or head—no hands!", p:"1 balloon", noProps:false },
-    { e:"🪙", t:"Penny Tower", d:"Build the tallest single tower of coins using only ONE hand.", p:"15–20 coins", noProps:false }
+    { e:"🪙", t:"Penny Tower", d:"Build the tallest single tower of coins using only ONE hand.", p:"15–20 coins", noProps:false },
+      { e: "🦩", t: "Invisible Jump Rope", d: "Do as many pretend jump-rope hops as you can. Most in 60 seconds wins!", p: "None", noProps: true },
+      { e: "🤐", t: "Tongue Twister Trial", d: "Say 'toy boat' five times fast without a slip.", p: "None", noProps: true },
+      { e: "🪞", t: "Mirror Me", d: "Copy your partner's moves exactly for 60 seconds.", p: "None", noProps: true },
+      { e: "🧠", t: "Category Blitz", d: "Name as many fruits as you can before time runs out.", p: "None", noProps: true },
+      { e: "✋", t: "Pat and Rub", d: "Pat your head and rub your tummy, then switch on command.", p: "None", noProps: true },
+      { e: "🦶", t: "Heel-to-Toe Walk", d: "Walk a straight line heel to toe, there and back.", p: "None", noProps: true },
+      { e: "🎵", t: "Hum That Tune", d: "Hum songs for your team to guess. Most guessed wins.", p: "None", noProps: true },
+      { e: "🥢", t: "Pasta Pickup", d: "Move dry pasta between bowls using two spoons as tongs.", p: "2 spoons, 2 bowls, dry pasta", noProps: false },
+      { e: "🧦", t: "Sock Sort", d: "Match a pile of mixed socks into pairs.", p: "10 pairs of socks", noProps: false },
+      { e: "📄", t: "Paper Plane Target", d: "Fly paper planes into a laundry basket.", p: "Paper, basket", noProps: false },
+      { e: "🥤", t: "Cup Flip", d: "Flip a plastic cup from the table edge to land upside down.", p: "Plastic cups", noProps: false },
+      { e: "🎈", t: "Balloon Waddle", d: "Waddle across the room with a balloon between your knees.", p: "Balloons", noProps: false },
+      { e: "🧱", t: "Block Tower", d: "Stack the tallest block tower using one hand.", p: "Building blocks", noProps: false },
+      { e: "🥄", t: "Spoon Relay", d: "Carry a cotton ball on a spoon across the room and back.", p: "Spoon, cotton ball", noProps: false }
+    
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -234,6 +249,17 @@
     for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; }
     return x;
   }
+  function normItem(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
+  function takeUnused(game, pack, items, keyFn, count) {
+    let used = [];
+    try { const v = JSON.parse(localStorage.getItem("wgn_used_" + game + "_" + pack) || "[]"); if (Array.isArray(v)) used = v; } catch (e) {}
+    let unused = items.filter((it) => used.indexOf(keyFn(it)) < 0);
+    if (unused.length < count) { used = []; unused = items.slice(); }
+    const picked = shuffle(unused).slice(0, Math.min(count, unused.length));
+    picked.forEach((it) => used.push(keyFn(it)));
+    try { localStorage.setItem("wgn_used_" + game + "_" + pack, JSON.stringify(used)); } catch (e) {}
+    return picked;
+  }
 
   const state = {
     teams: ["Team 1", "Team 2"],
@@ -247,13 +273,10 @@
     dirty: false
   };
 
-  function refillPool() {
-    const base = state.noPropsOnly ? CHALLENGES.filter((c) => c.noProps) : CHALLENGES;
-    state.pool = shuffle(base);
-  }
   function draw() {
-    if (!state.pool.length) refillPool();
-    state.cur = state.pool.pop();
+    const pack = state.noPropsOnly ? "noprops" : "all";
+    const base = state.noPropsOnly ? CHALLENGES.filter((c) => c.noProps) : CHALLENGES;
+    state.cur = takeUnused("minute_to_win_it", pack, base, (it) => normItem(it.t), 1)[0];
     resetTimer();
     render();
   }
@@ -310,11 +333,11 @@
     state.teams = [($("t0Name").value || "Team 1").trim(), ($("t1Name").value || "Team 2").trim()];
     state.noPropsOnly = $("propMode").value === "none";
     state.scores = [0, 0]; state.dirty = false;
-    refillPool(); draw(); showView("viewPlay");
+    draw(); showView("viewPlay");
   });
   $("btnHome").addEventListener("click", () => { resetTimer(); showView("viewHome"); });
   $("btnSound").addEventListener("click", () => { soundOn = !soundOn; $("btnSound").textContent = soundOn ? "Sound: On" : "Sound: Off"; });
-  $("btnNoProps").addEventListener("click", () => { state.noPropsOnly = !state.noPropsOnly; $("propMode").value = state.noPropsOnly ? "none" : "all"; refillPool(); if ($("viewPlay").classList.contains("active")) draw(); else render(); });
+  $("btnNoProps").addEventListener("click", () => { state.noPropsOnly = !state.noPropsOnly; $("propMode").value = state.noPropsOnly ? "none" : "all"; if ($("viewPlay").classList.contains("active")) draw(); else render(); });
   $("btnTimer").addEventListener("click", toggleTimer);
   $("btnResetTimer").addEventListener("click", resetTimer);
   $("btnSkip").addEventListener("click", draw);

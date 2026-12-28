@@ -75,6 +75,23 @@
       <p>Silly fake-out categories and snappy multiple-choice trivia! Play right on the TV together, or open a live phone room so everyone taps A/B/C/D at once.</p>
     </div>
     <div class="card" style="text-align:center; display:flex; flex-direction:column; gap:14px;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; text-align:left;">
+        <div>
+          <label for="packSelect" style="display:block; font-size:0.74rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); margin-bottom:6px;">Trivia Pack</label>
+          <select id="packSelect" style="width:100%; background:rgba(4,20,36,0.9); border:1px solid rgba(255,255,255,0.22); border-radius:12px; padding:12px; color:var(--white); font-size:0.96rem; font-weight:700;">
+            <option value="family" selected>Family / All Ages</option>
+            <option value="kids">Kids (5–12)</option>
+          </select>
+        </div>
+        <div>
+          <label for="lenSelect" style="display:block; font-size:0.74rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); margin-bottom:6px;">Questions</label>
+          <select id="lenSelect" style="width:100%; background:rgba(4,20,36,0.9); border:1px solid rgba(255,255,255,0.22); border-radius:12px; padding:12px; color:var(--white); font-size:0.96rem; font-weight:700;">
+            <option value="10" selected>10 Questions</option>
+            <option value="15">15 Questions</option>
+            <option value="20">20 Questions</option>
+          </select>
+        </div>
+      </div>
       <button class="btn btn-gold" id="btnStartPhones" type="button">Host Live Phone Room (A/B/C/D on Phones) →</button>
       <button class="btn btn-ghost" id="btnStartTV" type="button">Play Single-Screen Only (No Phones)</button>
     </div>
@@ -109,7 +126,8 @@
 
 <script>
 (() => {
-  const QS = [
+  const PACKS = {
+    family: [
     { cat: "Fruits That Think They're Veggies", q: "Which of these is botanically a berry even though nobody puts it in a fruit salad?", o: ["Strawberry", "Banana", "Raspberry", "Blackberry"], ans: 1 },
     { cat: "Penguins Can't Do Math", q: "Which U.S. state is actually closest to Africa?", o: ["Florida", "Maine", "Texas", "North Carolina"], ans: 1 },
     { cat: "Animals With Bad Hair Days", q: "Which animal’s fingerprints look remarkably like human ones?", o: ["Koala", "Horse", "Goldfish", "Cat"], ans: 0 },
@@ -121,14 +139,141 @@
     { cat: "Big Splash", q: "Which is the largest ocean on Earth?", o: ["Pacific", "Atlantic", "Indian", "Arctic"], ans: 0 },
     { cat: "Sweet Deal", q: "What do bees collect to make honey?", o: ["Nectar", "Sap", "Dew", "Syrup"], ans: 0 },
     { cat: "Shape Up", q: "How many sides does a hexagon have?", o: ["6", "5", "7", "8"], ans: 0 },
-    { cat: "Tall Order", q: "What is the tallest animal on land?", o: ["Giraffe", "Elephant", "Camel", "Moose"], ans: 0 }
-  ];
+    { cat: "Tall Order", q: "What is the tallest animal on land?", o: ["Giraffe", "Elephant", "Camel", "Moose"], ans: 0 },
+    { cat: "Geography Gone Sideways", q: "Which city sits on two continents at the same time?", o: ["Cairo", "Istanbul", "Rome", "Paris"], ans: 1 },
+    { cat: "Snack Attack History", q: "Which breakfast food did the Kellogg brothers discover after leaving boiled wheat out too long?", o: ["Flaked cereal", "Waffles", "Bagels", "Oatmeal"], ans: 0 },
+    { cat: "Not Actually a Nut", q: "Which of these popular 'nuts' is actually a legume that grows underground?", o: ["Walnut", "Almond", "Peanut", "Cashew"], ans: 2 },
+    { cat: "Bird Brain Trivia", q: "Which bird lays the largest egg of any living creature?", o: ["Eagle", "Penguin", "Ostrich", "Pelican"], ans: 2 },
+    { cat: "Calendar Shenanigans", q: "Which month is named after the Roman god of doorways and new beginnings?", o: ["January", "March", "May", "August"], ans: 0 },
+    { cat: "Sky High Science", q: "What gas makes up about 78% of the air we breathe on Earth?", o: ["Oxygen", "Nitrogen", "Carbon dioxide", "Helium"], ans: 1 },
+    { cat: "Heavy Metal Kitchen", q: "Which element is liquid at normal room temperature?", o: ["Iron", "Gold", "Mercury", "Copper"], ans: 2 },
+    { cat: "Tiny World", q: "What is the smallest country in the world by land area?", o: ["Monaco", "Vatican City", "Malta", "Luxembourg"], ans: 1 },
+    { cat: "Musical Chairs", q: "How many keys are on a standard full-size acoustic piano?", o: ["66", "76", "88", "96"], ans: 2 },
+    { cat: "Time Flies", q: "How many time zones does the country of France span across its mainland and territories?", o: ["1", "3", "6", "12"], ans: 3 },
+    { cat: "Ocean Floor", q: "What is the deepest known point in Earth's oceans?", o: ["Mariana Trench", "Grand Canyon", "Dead Sea", "Bay of Bengal"], ans: 0 },
+    { cat: "Library Late Fees", q: "Who wrote the classic novel 'Pride and Prejudice'?", o: ["Charlotte Brontë", "Jane Austen", "Louisa May Alcott", "Mary Shelley"], ans: 1 },
+    { cat: "Planet Party", q: "Which planet in our solar system has the most moons?", o: ["Mars", "Saturn", "Venus", "Mercury"], ans: 1 },
+    { cat: "Word Nerd Alert", q: "What do you call a word that reads the same forward and backward?", o: ["Palindrome", "Synonym", "Acronym", "Metaphor"], ans: 0 },
+    { cat: "Cool as Ice", q: "Which continent has the fewest permanent human residents?", o: ["Australia", "Antarctica", "South America", "Europe"], ans: 1 },
+    { cat: "Sportsball Math", q: "In bowling, what is it called when you roll three strikes in a row?", o: ["Eagle", "Turkey", "Hat trick", "Home run"], ans: 1 },
+    { cat: "Art Class Drama", q: "Who painted the famous ceiling of the Sistine Chapel in Vatican City?", o: ["Leonardo da Vinci", "Raphael", "Michelangelo", "Donatello"], ans: 2 },
+    { cat: "Dessert First", q: "What spice gives traditional pumpkin pie its warm orange-brown kick and comes from tree bark?", o: ["Vanilla", "Cinnamon", "Mint", "Saffron"], ans: 1 },
+    { cat: "Cold Hard Facts", q: "At what temperature are Celsius and Fahrenheit exactly equal?", o: ["0 degrees", "-32 degrees", "-40 degrees", "100 degrees"], ans: 2 },
+    { cat: "Animal Olympic Trials", q: "Which mammal sleeps the most hours per day—up to 20 hours?", o: ["Koala", "Cheetah", "Dolphin", "Horse"], ans: 0 },
+    { cat: "Bridge Over Troubled Trivia", q: "The Golden Gate Bridge connects San Francisco to which county?", o: ["Orange County", "Marin County", "Cook County", "King County"], ans: 1 },
+    { cat: "Color Me Surprised", q: "A lobster's nearly clear blood turns what color when it meets air?", o: ["Red", "Blue", "Green", "Purple"], ans: 1 },
+    { cat: "Board Game Night", q: "How many small black and white squares make up a chessboard?", o: ["48", "56", "64", "72"], ans: 2 },
+    { cat: "Mountain High", q: "Which mountain range separates Europe from Asia in Russia?", o: ["Alps", "Andes", "Ural Mountains", "Rockies"], ans: 2 },
+    { cat: "Bug Off", q: "How many legs does a true insect always have?", o: ["4", "6", "8", "10"], ans: 1 },
+    { cat: "Compass Confusion", q: "Which U.S. state has the longest overall coastline?", o: ["Florida", "California", "Alaska", "Hawaii"], ans: 2 },
+    { cat: "Classic Cartoons", q: "What kind of animal is Scooby-Doo?", o: ["Golden Retriever", "Great Dane", "Beagle", "Boxer"], ans: 1 },
+    { cat: "Weather Report", q: "What instrument is used to measure atmospheric air pressure?", o: ["Barometer", "Thermometer", "Anemometer", "Compass"], ans: 0 },
+    { cat: "Roman Numerals", q: "What number does the Roman numeral 'L' represent?", o: ["25", "50", "100", "500"], ans: 1 },
+    { cat: "Tree Hugger", q: "What is the study of trees and plants called?", o: ["Geology", "Botany", "Zoology", "Astronomy"], ans: 1 },
+    { cat: "Movie Magic", q: "In what year was the very first full-length Pixar film, 'Toy Story', released?", o: ["1991", "1995", "1999", "2001"], ans: 1 },
+    { cat: "Money Matters", q: "Whose portrait appears on the U.S. $5 bill?", o: ["George Washington", "Thomas Jefferson", "Abraham Lincoln", "Andrew Jackson"], ans: 2 },
+    { cat: "River Deep", q: "Which river flows directly through the city of London?", o: ["Seine", "Danube", "Thames", "Nile"], ans: 2 },
+    { cat: "Kitchen Physics", q: "Which metal is the best conductor of electricity?", o: ["Silver", "Iron", "Lead", "Tin"], ans: 0 },
+    { cat: "Flag Waving", q: "Which country's flag is uniquely shaped like two stacked triangles instead of a rectangle?", o: ["Japan", "Nepal", "Switzerland", "Norway"], ans: 1 },
+    { cat: "Human Body Oddities", q: "Which organ in the human body uses about 20% of all your energy?", o: ["Heart", "Brain", "Lungs", "Liver"], ans: 1 },
+    { cat: "Solar System Speed", q: "Which planet is known as the 'Morning Star' and 'Evening Star' because it shines so brightly?", o: ["Mars", "Mercury", "Venus", "Jupiter"], ans: 2 },
+    { cat: "Bookworm Bonus", q: "Who is the author of 'The Lion, the Witch and the Wardrobe'?", o: ["J.R.R. Tolkien", "C.S. Lewis", "Roald Dahl", "E.B. White"], ans: 1 },
+    { cat: "Speed Demons", q: "Which bird is the fastest when diving?", o: ["Peregrine falcon", "Ostrich", "Swan", "Parrot"], ans: 0 },
+    { cat: "Old Timers", q: "Which of these was invented first?", o: ["Bicycle", "Airplane", "Television", "Microwave"], ans: 0 },
+    { cat: "Sand Trap", q: "Which is the largest hot desert on Earth?", o: ["Sahara", "Gobi", "Mojave", "Kalahari"], ans: 0 },
+    { cat: "Bone Zone", q: "Where is the smallest bone in your body?", o: ["Ear", "Toe", "Nose", "Finger"], ans: 0 },
+    { cat: "Capital Idea", q: "What is the capital of Australia?", o: ["Canberra", "Sydney", "Melbourne", "Perth"], ans: 0 },
+    { cat: "Metal Mouth", q: "What is the chemical symbol for gold?", o: ["Au", "Ag", "Go", "Gd"], ans: 0 },
+    { cat: "Rainbow Order", q: "Which color is on the outside edge of a rainbow?", o: ["Red", "Violet", "Green", "Blue"], ans: 0 },
+    { cat: "Kitchen Math", q: "How many teaspoons are in one tablespoon?", o: ["3", "2", "4", "5"], ans: 0 },
+    { cat: "Peak Performance", q: "What is the tallest mountain above sea level?", o: ["Everest", "K2", "Denali", "Kilimanjaro"], ans: 0 },
+    { cat: "Founding Fridays", q: "Who was the first U.S. president?", o: ["George Washington", "John Adams", "Thomas Jefferson", "Benjamin Franklin"], ans: 0 }
+    ],
+    kids: [
+    { cat: "Dino Dinner", q: "Which famous dinosaur had three horns on its face?", o: ["T-Rex", "Triceratops", "Stegosaurus", "Velociraptor"], ans: 1 },
+    { cat: "Rainbow Rules", q: "What color do you get when you mix blue and yellow paint?", o: ["Purple", "Orange", "Green", "Brown"], ans: 2 },
+    { cat: "Barn Yard Beat", q: "What do you call a baby horse?", o: ["Foal", "Calf", "Kitten", "Chick"], ans: 0 },
+    { cat: "Space Zoom", q: "Which planet is called the 'Red Planet'?", o: ["Jupiter", "Mars", "Saturn", "Neptune"], ans: 1 },
+    { cat: "Story Time", q: "In 'Cinderella', what does her carriage turn back into at midnight?", o: ["Watermelon", "Pumpkin", "Apple", "Potato"], ans: 1 },
+    { cat: "Freeze Frame", q: "What does water turn into when it gets super cold?", o: ["Steam", "Ice", "Clouds", "Juice"], ans: 1 },
+    { cat: "Shape Shifter", q: "How many sides does a triangle have?", o: ["2", "3", "4", "5"], ans: 1 },
+    { cat: "Bug Parade", q: "How many wings does a butterfly have?", o: ["2", "4", "6", "8"], ans: 1 },
+    { cat: "Ocean Friends", q: "Which huge sea creature has a blowhole on top of its head?", o: ["Shark", "Whale", "Crab", "Lobster"], ans: 1 },
+    { cat: "Time Check", q: "How many days are in one full week?", o: ["5", "6", "7", "8"], ans: 2 },
+    { cat: "Fruit Bowl", q: "What color is the inside of a ripe kiwi?", o: ["Blue", "Green", "Purple", "Red"], ans: 1 },
+    { cat: "Sleepy Time", q: "Which bird stays awake at night and says 'hoot'?", o: ["Robin", "Owl", "Duck", "Goose"], ans: 1 },
+    { cat: "Alphabet Soup", q: "Which letter comes right after 'M' in the alphabet?", o: ["L", "N", "O", "P"], ans: 1 },
+    { cat: "Weather Watch", q: "What falls from clouds when it is below freezing outside?", o: ["Snow", "Leaves", "Sand", "Bubbles"], ans: 0 },
+    { cat: "Farm Fresh", q: "Which animal gives us milk that we use to make cheese and butter?", o: ["Pig", "Cow", "Chicken", "Duck"], ans: 1 },
+    { cat: "Jump Around", q: "Which Australian animal carries its baby in a pouch?", o: ["Kangaroo", "Lion", "Bear", "Panda"], ans: 0 },
+    { cat: "Tool Time", q: "Which tool is best for pounding a nail into wood?", o: ["Spoon", "Hammer", "Brush", "Ruler"], ans: 1 },
+    { cat: "Year Round", q: "How many months are in a year?", o: ["10", "11", "12", "14"], ans: 2 },
+    { cat: "Snack Break", q: "Which fruit is dried in the sun to make raisins?", o: ["Grapes", "Apples", "Oranges", "Bananas"], ans: 0 },
+    { cat: "Jungle Jive", q: "Which big cat is known as the 'King of the Jungle'?", o: ["Tiger", "Lion", "Cheetah", "Leopard"], ans: 1 },
+    { cat: "Music Maker", q: "Which instrument do you play by blowing air into holes along a wooden or silver tube?", o: ["Drum", "Flute", "Violin", "Harp"], ans: 1 },
+    { cat: "Garden Giggles", q: "What do plants need from the sky to help them grow?", o: ["Sunlight and rain", "Snow and wind", "Cookies and milk", "Paint and glue"], ans: 0 },
+    { cat: "Opposite Day", q: "What is the opposite of 'fast'?", o: ["Loud", "Slow", "Tall", "Warm"], ans: 1 },
+    { cat: "Pet Patrol", q: "Which popular pet loves to chase mice and purrs when happy?", o: ["Cat", "Fish", "Turtle", "Hamster"], ans: 0 },
+    { cat: "Color Splash", q: "What color is a ripe lemon?", o: ["Blue", "Yellow", "Purple", "Black"], ans: 1 },
+    { cat: "Good Morning", q: "Which direction does the sun rise in the morning?", o: ["East", "West", "North", "South"], ans: 0 },
+    { cat: "Stripe Hype", q: "Which animal has black and white stripes?", o: ["Zebra", "Giraffe", "Elephant", "Hippo"], ans: 0 },
+    { cat: "Pond Life", q: "What does a tadpole grow up to become?", o: ["Fish", "Frog", "Bird", "Turtle"], ans: 1 },
+    { cat: "Wheels on the Bus", q: "How many wheels does a regular bicycle have?", o: ["1", "2", "3", "4"], ans: 1 },
+    { cat: "Nutty Business", q: "Which nut do squirrels love to hide for winter?", o: ["Acorn", "Pickle", "Carrot", "Bean"], ans: 0 },
+    { cat: "Moo Crew", q: "What sound does a cow make?", o: ["Moo", "Quack", "Oink", "Baa"], ans: 0 },
+    { cat: "Brr", q: "Which animal lives in the icy Antarctic?", o: ["Penguin", "Camel", "Monkey", "Zebra"], ans: 0 },
+    { cat: "Counting Class", q: "What is 5 plus 5?", o: ["10", "8", "11", "55"], ans: 0 },
+    { cat: "Buzz Buzz", q: "Which insect makes honey?", o: ["Bee", "Ant", "Fly", "Moth"], ans: 0 },
+    { cat: "Hoppy Days", q: "Which animal hops and has long ears?", o: ["Rabbit", "Snail", "Turtle", "Snake"], ans: 0 },
+    { cat: "Night Light", q: "What shines in the sky at night?", o: ["Moon", "Lamp", "Rainbow", "Cloud"], ans: 0 },
+    { cat: "Toothy Grin", q: "What do you use to clean your teeth?", o: ["Toothbrush", "Hairbrush", "Broom", "Fork"], ans: 0 },
+    { cat: "Long Neck", q: "Which animal has a very long neck?", o: ["Giraffe", "Pig", "Frog", "Mouse"], ans: 0 },
+    { cat: "Slow Poke", q: "Which animal carries its house on its back?", o: ["Snail", "Puppy", "Horse", "Parrot"], ans: 0 },
+    { cat: "Splash", q: "Where does a fish live?", o: ["Water", "A nest", "A barn", "A cave"], ans: 0 },
+    { cat: "Red Means", q: "What does a red traffic light mean?", o: ["Stop", "Go", "Dance", "Honk"], ans: 0 },
+    { cat: "Season Sense", q: "In which season do many leaves fall?", o: ["Fall", "Spring", "Summer", "Lunch"], ans: 0 },
+    { cat: "Big Ears", q: "Which animal has a trunk?", o: ["Elephant", "Tiger", "Rabbit", "Cow"], ans: 0 },
+    { cat: "Breakfast Club", q: "Which food comes from a chicken?", o: ["Egg", "Cheese", "Bread", "Apple"], ans: 0 },
+    { cat: "Ark Builders", q: "Who built the ark in the Bible?", o: ["Noah", "Moses", "David", "Jonah"], ans: 0 },
+    { cat: "Big Fish Story", q: "Who was swallowed by a great fish?", o: ["Jonah", "Noah", "Peter", "Joseph"], ans: 0 },
+    { cat: "Silent Night", q: "In which town was Jesus born?", o: ["Bethlehem", "Nazareth", "Jerusalem", "Rome"], ans: 0 },
+    { cat: "Giant Problem", q: "Who defeated the giant Goliath?", o: ["David", "Samson", "Daniel", "Adam"], ans: 0 },
+    { cat: "Eight Arms", q: "How many arms does an octopus have?", o: ["8", "6", "10", "4"], ans: 0 },
+    { cat: "Peel Out", q: "Which fruit do you peel before eating?", o: ["Banana", "Strawberry", "Grape", "Blueberry"], ans: 0 }
+    ]
+  };
   const LETTERS = ["A", "B", "C", "D"];
+  function shuffle(a) {
+    const x = a.slice();
+    for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; }
+    return x;
+  }
+  function normItem(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
+  function takeUnused(game, pack, items, keyFn, count) {
+    let used = [];
+    try { const v = JSON.parse(localStorage.getItem("wgn_used_" + game + "_" + pack) || "[]"); if (Array.isArray(v)) used = v; } catch (e) {}
+    let unused = items.filter((it) => used.indexOf(keyFn(it)) < 0);
+    if (unused.length < count) { used = []; unused = items.slice(); }
+    const picked = shuffle(unused).slice(0, Math.min(count, unused.length));
+    picked.forEach((it) => used.push(keyFn(it)));
+    try { localStorage.setItem("wgn_used_" + game + "_" + pack, JSON.stringify(used)); } catch (e) {}
+    return picked;
+  }
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
 
   let liveMode = false, roomCode = null, unsub = null, latestRoom = null;
   let idx = 0, revealed = false, cur = null, lastTap = 0, phaseBusy = false;
+  let gameQs = [], chosenPack = "family", chosenLen = 10;
+  function beginGame() {
+    chosenPack = $("packSelect").value === "kids" ? "kids" : "family";
+    chosenLen = parseInt($("lenSelect").value, 10) || 10;
+    $("packSelect").value = chosenPack;
+    $("lenSelect").value = String(chosenLen);
+    gameQs = takeUnused("ydkj", chosenPack, PACKS[chosenPack], (it) => normItem(it.q), chosenLen);
+    idx = 0;
+    showQ();
+  }
   const endBtn = document.createElement("button");
   endBtn.id = "btnEndRoom"; endBtn.type = "button"; endBtn.className = $("btnReveal").className; endBtn.textContent = "End Game"; endBtn.style.display = "none";
   $("btnReveal").after(endBtn);
@@ -149,8 +294,8 @@
   const showView = (id) => document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === id));
 
   function showQ() {
-    if (idx >= QS.length) { showEnd(); return; }
-    const src = QS[idx];
+    if (idx >= gameQs.length) { showEnd(); return; }
+    const src = gameQs[idx];
     const order = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
     cur = { cat: src.cat, q: src.q, o: order.map((i) => src.o[i]), ans: order.indexOf(src.ans) };
     const item = cur;
@@ -205,7 +350,7 @@
     $("btnReveal").textContent = "Next Question →";
   }
 
-  $("btnStartTV").addEventListener("click", () => { liveMode = false; idx = 0; showQ(); });
+  $("btnStartTV").addEventListener("click", () => { liveMode = false; beginGame(); });
   $("btnStartPhones").addEventListener("click", () => {
     if ($("btnStartPhones").disabled) return;
     $("btnStartPhones").disabled = true;
@@ -227,18 +372,18 @@
       showView("viewLobby");
     }).catch(() => { $("btnStartPhones").disabled = false; });
   });
-  $("btnGo").addEventListener("click", showQ);
+  $("btnGo").addEventListener("click", beginGame);
   $("btnReveal").addEventListener("click", () => {
     if (phaseBusy) return;
-    if (idx >= QS.length) {
+    if (idx >= gameQs.length) {
       idx = 0;
       const zero = {};
       Object.keys((latestRoom && latestRoom.players) || {}).forEach((p) => { zero[p] = 0; });
       if (liveMode && roomCode) {
         phaseBusy = true;
         $("btnReveal").disabled = true;
-        Room.updateScores(roomCode, zero).then(showQ).finally(() => { phaseBusy = false; $("btnReveal").disabled = false; });
-      } else showQ();
+        Room.updateScores(roomCode, zero).then(beginGame).finally(() => { phaseBusy = false; $("btnReveal").disabled = false; });
+      } else beginGame();
     }
     else if (!revealed) reveal();
     else { idx += 1; showQ(); }

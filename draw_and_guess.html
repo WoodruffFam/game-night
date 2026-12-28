@@ -76,6 +76,13 @@
       <p>Everyone draws a secret silly prompt on their phone, then the TV shows each masterpiece one by one while players write fake titles and vote for the real one!</p>
     </div>
     <div class="card">
+      <div style="text-align:left; margin-bottom:14px;">
+        <label for="packSelect" style="display:block; font-size:0.74rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); margin-bottom:6px;">Prompt Pack</label>
+        <select id="packSelect" style="width:100%; background:rgba(4,20,36,0.9); border:1px solid rgba(255,255,255,0.22); border-radius:12px; padding:12px; color:var(--white); font-size:0.96rem; font-weight:700;">
+          <option value="family" selected>Family / All Ages</option>
+          <option value="kids">Kids (5–12)</option>
+        </select>
+      </div>
       <button class="btn btn-gold" id="btnCreate" type="button">Open Drawing Room &amp; Get QR →</button>
     </div>
   </main>
@@ -118,7 +125,10 @@
       <div class="hero-badge">Art Show Complete</div>
       <h2 id="finalWinner" style="font-size:2.4rem; color:var(--gold); margin-bottom:14px;">Winner!</h2>
       <div class="ans-grid" id="finalBoard"></div>
-      <button class="btn btn-ghost" id="btnEnd" type="button" style="margin-top:12px;">End Party &amp; Delete Room</button>
+      <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin-top:12px;">
+        <button class="btn btn-gold" id="btnAgain" type="button">Play Again</button>
+        <button class="btn btn-ghost" id="btnEnd" type="button">End Party &amp; Delete Room</button>
+      </div>
     </div>
   </section>
 </div>
@@ -126,13 +136,127 @@
 <script>
 (() => {
   const TRUTH_ID = "__TRUTH__";
-  const PROMPTS = [
-    "Sleepy dinosaur", "Pizza spaceship", "Cat wearing sunglasses", "Dancing broccoli",
-    "Pirate duck", "Happy volcano", "Skateboarding frog", "Snowman on a beach",
-    "Superhero turtle", "Octopus playing drums", "Tiny dragon sneezing", "Banana ninja"
-  ];
+  const PROMPTS = {
+    kids: [
+      "Sleepy dinosaur",
+      "Pizza spaceship",
+      "Cat wearing sunglasses",
+      "Dancing broccoli",
+      "Pirate duck",
+      "Happy volcano",
+      "Skateboarding frog",
+      "Snowman on a beach",
+      "Superhero turtle",
+      "Octopus playing drums",
+      "Tiny dragon sneezing",
+      "Banana ninja",
+      "Smiling taco",
+      "Rocket dog",
+      "Ice cream castle",
+      "Penguin on skis",
+      "Flying cupcake",
+      "Wizard frog",
+      "Rainbow snail",
+      "Cowboy cactus",
+      "Sleepy cloud",
+      "Bouncy castle",
+      "Giant ladybug",
+      "Panda eating noodles",
+      "Robot watering flowers",
+      "Cat in a box",
+      "Fish with a hat",
+      "Happy sun",
+      "Ice cream cone",
+      "Robot dog",
+      "Monster truck",
+      "Princess castle",
+      "Banana car",
+      "Frog on a lily pad",
+      "Snail race",
+      "Birthday elephant",
+      "Jumping kangaroo",
+      "Pig in mud",
+      "Flying carpet",
+      "Shark with braces",
+      "Bunny gardener",
+      "Pirate ship",
+      "Dinosaur egg",
+      "Lion getting a haircut",
+      "Spaceman waving",
+      "Worm in an apple",
+      "Bee with a balloon",
+      "Crab wearing mittens",
+      "Owl reading",
+      "Giant sandwich"
+    ],
+    family: [
+      "Dad burning toast",
+      "Grandma knitting a sweater",
+      "Squirrel stealing a donut",
+      "Traffic jam of ducks",
+      "T-Rex trying to clap",
+      "Tent blowing away in wind",
+      "Cat stuck in a tree",
+      "Dog chasing a mailman",
+      "Alien eating spaghetti",
+      "Chef flipping a pancake",
+      "Camping under the stars",
+      "Lawnmower racing a snail",
+      "Ghost doing laundry",
+      "Moose wearing a scarf",
+      "Shark reading a book",
+      "Ninja making popcorn",
+      "Mermaid riding a bike",
+      "Giraffe on a trampoline",
+      "Bear playing basketball",
+      "Parrot riding a skateboard",
+      "Knight afraid of a mouse",
+      "Farmer riding a tractor",
+      "Clown juggling pineapples",
+      "Yeti drinking hot cocoa",
+      "Hamster lifting weights",
+      "Sock monster",
+      "Snowball fight",
+      "Family road trip",
+      "Opening a huge present",
+      "Burnt birthday cake",
+      "Fishing and catching a boot",
+      "Raccoon in the trash",
+      "Flat tire",
+      "Sleepwalking cow",
+      "Octopus cooking dinner",
+      "Kite stuck on a roof",
+      "Baby driving a tractor",
+      "Penguin mail carrier",
+      "Haunted toaster",
+      "Goat eating homework",
+      "Duck with an umbrella",
+      "Sandcastle disaster",
+      "Astronaut walking a dog",
+      "Hiccuping whale",
+      "Grandpa on roller skates",
+      "Turkey in disguise",
+      "Christmas tree falling over",
+      "Marshmallow on fire",
+      "Mouse lifting cheese",
+      "Chicken crossing the road"
+    ]
+  };
   const $ = (id) => document.getElementById(id);
   const shuffle = (a) => { const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
+  function normItem(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
+  function takeUnused(game, pack, items, keyFn, count) {
+    let used = [];
+    try { const v = JSON.parse(localStorage.getItem("wgn_used_" + game + "_" + pack) || "[]"); if (Array.isArray(v)) used = v; } catch (e) {}
+    let unused = items.filter((it) => used.indexOf(keyFn(it)) < 0);
+    if (unused.length < count) { used = []; unused = items.slice(); }
+    const picked = shuffle(unused).slice(0, Math.min(count, unused.length));
+    picked.forEach((it) => used.push(keyFn(it)));
+    try { localStorage.setItem("wgn_used_" + game + "_" + pack, JSON.stringify(used)); } catch (e) {}
+    return picked;
+  }
+  let chosenPack = "family";
+  function packPrompts() { return PROMPTS[chosenPack] || PROMPTS.family; }
   const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
 
   let roomCode = null, unsub = null, latestRoom = null, timerInt = null;
@@ -157,7 +281,7 @@
 
   function startDrawingPhase() {
     const players = Object.keys((latestRoom && latestRoom.players) || {});
-    const pool = shuffle(PROMPTS);
+    const pool = takeUnused("draw_and_guess", chosenPack, packPrompts(), (p) => normItem(p), players.length);
     secretByPlayer = {};
     galleryStarted = false;
     players.forEach((pid, i) => { secretByPlayer[pid] = pool[i % pool.length]; });
@@ -212,7 +336,7 @@
         round: drawIdx + 2,
         artistId: artistId,
         prompt: { text: "What is this drawing?" },
-        kidChoices: shuffle(PROMPTS.filter((p) => p !== secretByPlayer[artistId])).slice(0, 4),
+        kidChoices: shuffle(packPrompts().filter((p) => p !== secretByPlayer[artistId])).slice(0, 4),
         voteOptions: [],
         timerEndsAt: endsAt
       }))
@@ -293,6 +417,8 @@
   }
 
   $("btnCreate").addEventListener("click", () => {
+    chosenPack = $("packSelect").value === "kids" ? "kids" : "family";
+    $("packSelect").value = chosenPack;
     $("btnCreate").disabled = true;
     Room.createRoom("draw_guess").then((res) => {
       roomCode = res.code;
@@ -344,6 +470,13 @@
     if (roomCode) Room.closeRoom(roomCode).catch(() => {});
     roomCode = null; dirty = false; $("topRoom").style.display = "none"; $("btnCreate").disabled = false; showView("viewHome");
   }
+  $("btnAgain").addEventListener("click", () => {
+    if (phaseBusy || !roomCode) return;
+    dirty = true;
+    const reset = {};
+    Object.keys((latestRoom && latestRoom.players) || {}).forEach((pid) => { reset[pid] = 0; });
+    Room.updateScores(roomCode, reset).then(() => startDrawingPhase());
+  });
   $("btnClose").addEventListener("click", cleanup);
   $("btnEnd").addEventListener("click", cleanup);
   window.addEventListener("beforeunload", (e) => { if (dirty && roomCode) { e.preventDefault(); e.returnValue = ""; } });
