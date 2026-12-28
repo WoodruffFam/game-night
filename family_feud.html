@@ -1,0 +1,4740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Family Feud</title>
+<script src="judge-qr.js"></script>
+<style>
+  :root {
+    --bg-deep: #005b73;
+    --bg-teal: #00829d;
+    --bg-dark: #06182c;
+    --royal-blue: #0058c4;
+    --panel-navy: #071b34;
+    --tile-navy-top: #082040;
+    --tile-navy-bot: #020c1a;
+    --gold: #ffc20e;
+    --gold-dark: #d99b00;
+    --gold-border: #8c2d00;
+    --white: #ffffff;
+    --red-x: #b80000;
+    --red-btn: #ff0d0d;
+    --accent-green: #149e52;
+    --muted: #b7d3df;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 78% 18%, #008aa5 0%, #005d75 38%, #021424 100%);
+    color: var(--white);
+    overflow-x: hidden;
+    user-select: none;
+  }
+
+  .app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* Subtle festive bokeh dots */
+  .app::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 12% 20%, rgba(255, 194, 14, 0.10) 0%, transparent 18%),
+      radial-gradient(circle at 88% 75%, rgba(0, 148, 198, 0.18) 0%, transparent 28%),
+      radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.08) 0%, transparent 35%);
+    z-index: 0;
+  }
+
+  .screen {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    display: none;
+    flex-direction: column;
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+  .screen.active { display: flex; }
+
+  /* Buttons */
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    transition: transform 0.12s ease, filter 0.12s ease, background 0.15s ease;
+  }
+  button:active { transform: scale(0.96); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+  /* TITLE SCREEN */
+  #screen-title {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 24px;
+    padding: 28px 16px;
+  }
+
+  .feud-oval {
+    width: min(760px, 94vw);
+    height: clamp(210px, 38vw, 350px);
+    padding: 0;
+    background: radial-gradient(ellipse at center, #0d72e8 0%, #0055bd 62%, #003880 100%);
+    border: 9px solid #a03200;
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 5px var(--gold),
+      0 20px 50px rgba(0, 0, 0, 0.55),
+      inset 0 10px 32px rgba(255, 255, 255, 0.22);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .feud-title-display {
+    color: var(--gold);
+    font-weight: 900;
+    font-size: 96px;
+    line-height: 0.94;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    max-width: 78%;
+    max-height: 78%;
+    text-shadow: 0 4px 0 #703900, 0 10px 22px rgba(0, 0, 0, 0.48);
+    white-space: pre-wrap;
+    word-break: break-word;
+    outline: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .feud-title-sub {
+    color: #fff6cf;
+    font-size: clamp(0.75rem, 2.2vw, 0.98rem);
+    font-weight: 600;
+    opacity: 0.92;
+    max-width: 88%;
+    line-height: 1.25;
+  }
+
+  .title-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+    width: 100%;
+    max-width: 680px;
+  }
+
+  .btn-start {
+    background: linear-gradient(180deg, #ffd13b 0%, #f5a600 100%);
+    color: #fff;
+    text-shadow: 0 2px 3px rgba(0,0,0,0.35);
+    font-size: clamp(1.2rem, 2.5vw, 1.65rem);
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    padding: 16px 52px;
+    border-radius: 999px;
+    box-shadow: 0 6px 0 #a86b00, 0 12px 24px rgba(0,0,0,0.35);
+  }
+  .btn-start:hover { filter: brightness(1.06); }
+
+  .btn-secondary {
+    background: rgba(7, 27, 52, 0.85);
+    color: #fff;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    font-size: 0.98rem;
+    font-weight: 700;
+    padding: 12px 22px;
+    border-radius: 999px;
+  }
+  .btn-secondary:hover { background: rgba(14, 48, 92, 0.95); border-color: var(--gold); }
+
+  .title-setup {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    background: rgba(6, 24, 44, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    padding: 12px 18px;
+    border-radius: 16px;
+    max-width: 640px;
+    width: 100%;
+  }
+  .team-input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: left;
+    flex: 1 1 180px;
+  }
+  .team-input-group label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .team-input-group input {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #fff;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    outline: none;
+    user-select: text;
+  }
+  .team-input-group input:focus { border-color: var(--gold); }
+
+  /* TOP BAR (GAME SCREEN) */
+  .top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .score-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel-navy);
+    border: 3px solid #6b91b8;
+    border-radius: 14px;
+    padding: 6px 14px;
+    min-width: 170px;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+  }
+  .score-box.pot {
+    background: linear-gradient(180deg, #003e94 0%, #002358 100%);
+    border-color: var(--gold);
+    min-width: 140px;
+    justify-content: center;
+    flex-direction: column;
+    gap: 1px;
+    padding: 6px 18px;
+  }
+  .score-meta {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  .score-name {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    background: transparent;
+    border: none;
+    width: 100px;
+    outline: none;
+    user-select: text;
+  }
+  .score-val {
+    font-size: clamp(1.5rem, 3vw, 2.1rem);
+    font-weight: 900;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.05;
+  }
+  .score-box.pot .score-val { color: var(--gold); }
+  .pot-label {
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #ffe28a;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .mult-badge {
+    background: var(--gold);
+    color: #06182c;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-weight: 900;
+    font-size: 0.68rem;
+  }
+
+  .top-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    margin-bottom: 10px;
+  }
+  .chip-btn {
+    background: rgba(7, 27, 52, 0.85);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .chip-btn:hover { border-color: var(--gold); background: rgba(14, 48, 92, 0.95); }
+  .chip-btn.active { background: var(--gold); color: #06182c; border-color: var(--gold); }
+
+  /* QUESTION BOX */
+  .question-card {
+    background: var(--panel-navy);
+    border: 4px solid #6b91b8;
+    border-radius: 20px;
+    padding: clamp(14px, 2.5vw, 22px) clamp(16px, 3vw, 28px);
+    text-align: center;
+    margin: 0 auto 14px;
+    width: 100%;
+    max-width: 960px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+  }
+  .question-meta {
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--gold);
+    margin-bottom: 4px;
+  }
+  .question-text {
+    font-size: clamp(1.2rem, 2.8vw, 2rem);
+    font-weight: 800;
+    line-height: 1.25;
+  }
+
+  /* FACE-OFF PREP & GIANT BUZZER ARENA */
+  #screen-faceoff {
+    max-width: 1200px;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 14px;
+    min-height: 100vh;
+  }
+  .fo-top-card {
+    background: var(--panel-navy);
+    border: 4px solid var(--gold);
+    border-radius: 20px;
+    padding: clamp(16px, 3vw, 28px) clamp(16px, 3.5vw, 32px);
+    text-align: center;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  }
+  .fo-badge {
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+  .fo-headline {
+    font-size: clamp(1.3rem, 3.2vw, 2.3rem);
+    font-weight: 900;
+    line-height: 1.2;
+    color: #fff;
+  }
+  .fo-sub {
+    margin-top: 6px;
+    font-size: clamp(0.88rem, 2vw, 1.05rem);
+    color: #d6e9f5;
+    font-weight: 600;
+  }
+  .fo-pads {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    min-height: clamp(250px, 52vh, 520px);
+  }
+  .fo-pad {
+    border-radius: 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 20px;
+    text-align: center;
+    color: #fff;
+    transition: transform 0.1s ease, filter 0.15s ease, opacity 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    position: relative;
+    touch-action: manipulation;
+  }
+  .fo-pad.team1 {
+    background: linear-gradient(180deg, #0e6be0 0%, #003e94 100%);
+    border: 6px solid #93c5fd;
+    box-shadow: 0 10px 0 #002358, 0 18px 32px rgba(0, 0, 0, 0.45);
+  }
+  .fo-pad.team2 {
+    background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+    border: 6px solid #fde68a;
+    box-shadow: 0 10px 0 #662d04, 0 18px 32px rgba(0, 0, 0, 0.45);
+  }
+  /* Ghost pad styling during Prep phase before Spacebar / Reveal */
+  #screen-faceoff.prep .fo-pad.team1 {
+    background: rgba(14, 107, 224, 0.18);
+    border: 6px dashed rgba(147, 197, 253, 0.72);
+    box-shadow: none;
+    cursor: default;
+  }
+  #screen-faceoff.prep .fo-pad.team2 {
+    background: rgba(245, 158, 11, 0.18);
+    border: 6px dashed rgba(253, 230, 138, 0.72);
+    box-shadow: none;
+    cursor: default;
+  }
+  #screen-faceoff.live .fo-pad:active {
+    transform: scale(0.97) translateY(4px);
+  }
+  .fo-pad.winner {
+    filter: brightness(1.18);
+    transform: scale(1.02);
+    border-color: #ffffff !important;
+    box-shadow: 0 0 0 6px var(--gold), 0 0 40px rgba(255, 194, 14, 0.85) !important;
+  }
+  .fo-pad.locked-out {
+    opacity: 0.35;
+    filter: grayscale(0.6);
+  }
+  .fo-keycap {
+    width: clamp(68px, 12vw, 112px);
+    height: clamp(68px, 12vw, 112px);
+    border-radius: 20px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 4px solid rgba(255, 255, 255, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 900;
+    box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.35);
+  }
+  .fo-pad-team {
+    font-size: clamp(1.3rem, 3.4vw, 2.4rem);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    text-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+  }
+  .fo-pad-hint {
+    font-size: clamp(0.85rem, 2vw, 1.05rem);
+    font-weight: 700;
+    opacity: 0.92;
+  }
+  .fo-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+  }
+  .fo-reveal-btn {
+    background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+    color: #fff;
+    font-weight: 900;
+    font-size: clamp(1.05rem, 2.5vw, 1.35rem);
+    padding: 14px 36px;
+    border-radius: 999px;
+    box-shadow: 0 6px 0 #14532d, 0 12px 24px rgba(0, 0, 0, 0.38);
+    letter-spacing: 0.5px;
+  }
+  .fo-reveal-btn:hover { filter: brightness(1.08); }
+  @media (max-width: 600px) {
+    .fo-pads {
+      grid-template-columns: 1fr;
+      gap: 12px;
+      min-height: 58vh;
+    }
+    .fo-pad { padding: 16px; }
+  }
+
+  /* TV-SHOW PHASE & BUZZER BAR */
+  .phase-banner {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto 10px;
+    background: linear-gradient(90deg, rgba(0, 62, 148, 0.92), rgba(7, 27, 52, 0.96), rgba(0, 62, 148, 0.92));
+    border: 2px solid var(--gold);
+    border-radius: 14px;
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-align: center;
+    font-weight: 800;
+    font-size: 0.98rem;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  }
+  .phase-banner.steal {
+    border-color: #ff4d4d;
+    background: linear-gradient(90deg, rgba(130, 0, 0, 0.9), rgba(45, 0, 0, 0.95), rgba(130, 0, 0, 0.9));
+  }
+  .phase-banner.round-over {
+    border-color: #34d399;
+    background: linear-gradient(90deg, rgba(6, 95, 70, 0.92), rgba(4, 47, 46, 0.96), rgba(6, 95, 70, 0.92));
+  }
+  .buzz-btn {
+    background: linear-gradient(180deg, #0d72e8 0%, #0047ab 100%);
+    color: #fff;
+    border: 2px solid #93c5fd;
+    border-radius: 10px;
+    padding: 7px 14px;
+    font-weight: 900;
+    font-size: 0.88rem;
+    box-shadow: 0 3px 0 #002868;
+  }
+  .buzz-btn.key-l {
+    background: linear-gradient(180deg, #d97706 0%, #92400e 100%);
+    border-color: #fde68a;
+    box-shadow: 0 3px 0 #572508;
+  }
+  .play-pass-btn {
+    padding: 8px 22px;
+    border-radius: 999px;
+    font-weight: 900;
+    font-size: 0.95rem;
+    letter-spacing: 0.5px;
+    color: #fff;
+  }
+  .play-pass-btn.play { background: linear-gradient(180deg, #22c55e, #15803d); box-shadow: 0 3px 0 #14532d; }
+  .play-pass-btn.pass { background: linear-gradient(180deg, #f59e0b, #b45309); box-shadow: 0 3px 0 #78350f; }
+  .score-box.active-turn {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(255, 194, 14, 0.45), 0 8px 20px rgba(0, 0, 0, 0.45);
+  }
+  .turn-pill {
+    font-size: 0.62rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    background: var(--gold);
+    color: #06182c;
+    padding: 1px 6px;
+    border-radius: 999px;
+    display: inline-block;
+    margin-top: 2px;
+  }
+
+  /* GUESS BAR */
+  .guess-bar {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto 14px;
+    align-items: center;
+  }
+  .guess-input {
+    flex: 1;
+    min-width: 0;
+    background: rgba(7, 27, 52, 0.92);
+    border: 3px solid var(--gold);
+    color: #fff;
+    border-radius: 12px;
+    padding: 11px 16px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    outline: none;
+    user-select: text;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+  }
+  .guess-input::placeholder { color: rgba(255, 255, 255, 0.52); font-weight: 600; }
+  .guess-input:focus { border-color: #fff; background: #0a2547; }
+  .guess-submit {
+    background: linear-gradient(180deg, #ffd13b 0%, #f5a600 100%);
+    color: #06182c;
+    font-weight: 900;
+    font-size: 0.98rem;
+    padding: 12px 22px;
+    border-radius: 12px;
+    box-shadow: 0 4px 0 #a86b00;
+    white-space: nowrap;
+  }
+  .guess-submit:hover { filter: brightness(1.06); }
+
+  /* BOARD + SIDE CONTROLS */
+  .board-layout {
+    display: grid;
+    grid-template-columns: 1fr 148px;
+    gap: 16px;
+    align-items: start;
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    flex: 1;
+  }
+
+  .board-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    background: rgba(2, 14, 29, 0.65);
+    border: 5px solid #ffd24d;
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(0, 118, 255, 0.25);
+  }
+
+  .answer-slot {
+    position: relative;
+    height: clamp(58px, 8.2vw, 76px);
+    perspective: 900px;
+    cursor: pointer;
+  }
+  .answer-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.45s cubic-bezier(.22,.85,.35,1.02);
+    transform-style: preserve-3d;
+  }
+  .answer-slot.revealed .answer-inner {
+    transform: rotateX(180deg);
+  }
+  .answer-front, .answer-back {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    border: 4px solid #ffffff;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    box-shadow: inset 0 2px 8px rgba(255,255,255,0.22), 0 4px 10px rgba(0,0,0,0.4);
+  }
+  .answer-front {
+    justify-content: center;
+    background: linear-gradient(180deg, #0c62cf 0%, #063d8d 52%, #04255c 100%);
+  }
+  .answer-num-oval {
+    width: 54px;
+    height: 40px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #003e9c 0%, #011f4f 100%);
+    border: 3px solid #7fb7ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.55rem;
+    font-weight: 900;
+    color: #fff;
+  }
+  .answer-back {
+    transform: rotateX(180deg);
+    background: linear-gradient(180deg, var(--tile-navy-top) 0%, var(--tile-navy-bot) 100%);
+    justify-content: space-between;
+  }
+  .answer-label {
+    flex: 1;
+    padding: 4px 10px;
+    font-size: clamp(0.88rem, 1.75vw, 1.25rem);
+    font-weight: 800;
+    color: #fff;
+    text-align: center;
+    line-height: 1.12;
+    word-break: break-word;
+  }
+  .answer-pts {
+    width: 58px;
+    height: 100%;
+    background: linear-gradient(180deg, #1b59ff 0%, #0029d4 100%);
+    border-left: 3px solid #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(1.2rem, 2.2vw, 1.7rem);
+    font-weight: 900;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* SIDE CONTROLS (like the PPTX) */
+  .side-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .strike-btn {
+    background: var(--red-btn);
+    color: #000;
+    font-weight: 900;
+    font-size: 1.15rem;
+    letter-spacing: 2px;
+    padding: 12px 10px;
+    border-radius: 10px;
+    box-shadow: 0 4px 0 #8a0000;
+  }
+  .strike-btn:hover { filter: brightness(1.08); }
+
+  .next-arrow-btn {
+    background: linear-gradient(180deg, #ffd54a 0%, #f2a900 100%);
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+    font-weight: 900;
+    font-size: 0.95rem;
+    padding: 14px 10px;
+    border-radius: 10px;
+    clip-path: polygon(0 18%, 74% 18%, 74% 0, 100% 50%, 74% 100%, 74% 82%, 0 82%);
+    text-align: left;
+    padding-left: 12px;
+    padding-right: 28px;
+    line-height: 1.1;
+    box-shadow: 0 0 18px rgba(255, 194, 14, 0.55);
+  }
+  .next-arrow-btn:hover { filter: brightness(1.08); }
+
+  .game-over-btn {
+    background: #5b9bd5;
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.9rem;
+    padding: 10px;
+    border-radius: 10px;
+    box-shadow: 0 4px 0 #376d9e;
+  }
+
+  /* AWARD BAR */
+  .award-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin: 14px auto 6px;
+    width: 100%;
+    max-width: 1120px;
+  }
+  .award-btn {
+    background: linear-gradient(180deg, #1db45f 0%, #107c3f 100%);
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.92rem;
+    padding: 10px 18px;
+    border-radius: 10px;
+    box-shadow: 0 4px 0 #094d26;
+  }
+  .award-btn:hover { filter: brightness(1.08); }
+
+  .strike-dots {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .strike-dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 2px solid rgba(255,255,255,0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 0.95rem;
+    color: rgba(255,255,255,0.25);
+    background: rgba(0,0,0,0.28);
+  }
+  .strike-dot.on {
+    background: var(--red-btn);
+    border-color: #ff9a9a;
+    color: #fff;
+  }
+
+  /* RED X OVERLAY */
+  #x-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.38);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(12px, 3vw, 32px);
+    z-index: 100;
+    cursor: pointer;
+  }
+  #x-overlay.show { display: flex; }
+  .big-x {
+    width: clamp(110px, 24vw, 240px);
+    height: clamp(110px, 24vw, 240px);
+    border: clamp(10px, 2vw, 18px) solid #7a0000;
+    border-radius: 28px;
+    background: rgba(20, 0, 0, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #cc0000;
+    font-weight: 900;
+    font-size: clamp(5rem, 16vw, 13rem);
+    line-height: 1;
+    box-shadow: 0 12px 35px rgba(0,0,0,0.65);
+    animation: popX 0.22s cubic-bezier(.18,1.3,.4,1);
+    text-shadow: 0 6px 0 #4d0000;
+  }
+  @keyframes popX {
+    from { transform: scale(0.45); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  /* FAST MONEY */
+  #screen-fast {
+    gap: 14px;
+    max-width: 1120px;
+  }
+  .fm-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    background: var(--panel-navy);
+    border: 3px solid var(--gold);
+    border-radius: 16px;
+    padding: 12px 18px;
+  }
+  .fm-title {
+    font-size: clamp(1.3rem, 3vw, 1.8rem);
+    font-weight: 900;
+    color: var(--gold);
+  }
+  .fm-timer-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .fm-clock {
+    font-size: 2rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    background: #020b17;
+    border: 2px solid #fff;
+    border-radius: 10px;
+    padding: 4px 16px;
+    min-width: 82px;
+    text-align: center;
+    color: #fff;
+  }
+  .fm-clock.low { color: #ff5555; border-color: #ff5555; }
+
+  .fm-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .fm-row {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 10px;
+    background: var(--panel-navy);
+    border: 2px solid rgba(255,255,255,0.22);
+    border-radius: 12px;
+    padding: 10px 12px;
+    align-items: center;
+  }
+  .fm-q {
+    font-weight: 700;
+    font-size: 0.95rem;
+    line-height: 1.25;
+  }
+  .fm-player-cell {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .fm-player-cell input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #fff;
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 0.88rem;
+    user-select: text;
+  }
+  .fm-player-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .fm-score-pill {
+    min-width: 48px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0029d4;
+    border: 2px solid rgba(255,255,255,0.85);
+    color: #fff;
+    border-radius: 6px;
+    font-size: 0.98rem;
+    font-weight: 900;
+    padding: 0 6px;
+  }
+  .fm-score-pill.hit {
+    background: linear-gradient(180deg, #1ea356, #11753c);
+    border-color: #9effc4;
+    color: #fff;
+  }
+  .fm-score-pill.miss, .fm-score-pill.dup {
+    background: linear-gradient(180deg, #c92a2a, #8a1616);
+    border-color: #ff9c9c;
+  }
+  .fm-match-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    min-height: 15px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fm-match-badge.hit { color: #7dffb3; }
+  .fm-match-badge.miss, .fm-match-badge.dup { color: #ff9c9c; }
+  .next-arrow-btn.fast-ready {
+    background: linear-gradient(180deg, #ffd13b, #f5a600) !important;
+    color: #06182c !important;
+    border-color: #fff !important;
+    box-shadow: 0 0 18px rgba(255, 209, 59, 0.55);
+  }
+  .next-arrow-btn.sudden-ready {
+    background: linear-gradient(180deg, #ff6b4a, #d62828) !important;
+    color: #fff !important;
+    border-color: #ffd6cc !important;
+    box-shadow: 0 0 18px rgba(255, 80, 50, 0.6);
+  }
+  .fm-player-cell input[type="number"] {
+    width: 58px;
+    background: #0029d4;
+    border: 2px solid #fff;
+    color: #fff;
+    border-radius: 6px;
+    padding: 6px 4px;
+    font-size: 0.95rem;
+    font-weight: 900;
+    text-align: center;
+    user-select: text;
+  }
+  .fm-hidden-ans {
+    background: rgba(255,255,255,0.08);
+    border: 1px dashed rgba(255,255,255,0.35);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 0.82rem;
+    color: var(--muted);
+    width: 100%;
+    text-align: center;
+  }
+  .fm-total-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    background: linear-gradient(180deg, #003e94 0%, #002358 100%);
+    border: 3px solid var(--gold);
+    border-radius: 14px;
+    padding: 12px 18px;
+    font-weight: 900;
+    font-size: 1.2rem;
+  }
+  .fm-ref-list {
+    margin-top: 6px;
+    font-size: 0.78rem;
+    color: #ffe28a;
+    background: rgba(0,0,0,0.35);
+    padding: 6px 8px;
+    border-radius: 6px;
+    display: none;
+  }
+  .fm-ref-list.show { display: block; }
+
+  /* GAME OVER */
+  #screen-over {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 20px;
+  }
+  .over-card {
+    background: var(--panel-navy);
+    border: 5px solid var(--gold);
+    border-radius: 26px;
+    padding: 36px 44px;
+    max-width: 600px;
+    width: 100%;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+  }
+  .winner-name {
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 900;
+    color: var(--gold);
+    margin: 8px 0 18px;
+  }
+  .final-scores {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .final-score-pill {
+    background: rgba(255,255,255,0.08);
+    border: 2px solid rgba(255,255,255,0.28);
+    border-radius: 14px;
+    padding: 14px 26px;
+    min-width: 160px;
+  }
+
+  /* MODAL (Question Picker / Host Sheet) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 90;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--panel-navy);
+    border: 3px solid var(--gold);
+    border-radius: 18px;
+    max-width: 780px;
+    width: 100%;
+    max-height: 84vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    border-bottom: 1px solid rgba(255,255,255,0.16);
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .modal-body {
+    overflow-y: auto;
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .picker-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 10px;
+    padding: 10px 12px;
+    text-align: left;
+    color: #fff;
+    width: 100%;
+  }
+  .picker-item:hover { background: rgba(12, 98, 207, 0.45); border-color: var(--gold); }
+  .picker-item.current { border-color: var(--gold); background: rgba(255, 194, 14, 0.16); }
+  .star-tag {
+    background: var(--accent-green);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .played-tag {
+    background: rgba(255,255,255,0.18);
+    color: #e2e8f0;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  /* ADMIN PANEL */
+  .admin-tabs {
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.16);
+    padding: 0 18px 10px;
+    flex-wrap: wrap;
+  }
+  .admin-section {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .admin-section.active { display: flex; }
+  .admin-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .admin-field label {
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .admin-field input[type="text"] {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #fff;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 0.98rem;
+    font-weight: 700;
+    outline: none;
+    user-select: text;
+  }
+  .admin-field input[type="text"]:focus { border-color: var(--gold); }
+  .admin-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 560px) {
+    .admin-row-2 { grid-template-columns: 1fr; }
+  }
+  .admin-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    background: rgba(0,0,0,0.28);
+    border-radius: 10px;
+  }
+  .admin-check-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.14);
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease;
+  }
+  .admin-check-row:hover {
+    background: rgba(12, 98, 207, 0.3);
+    border-color: rgba(255, 194, 14, 0.6);
+  }
+  .admin-check-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: var(--gold);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .admin-check-text {
+    flex: 1;
+    font-size: 0.9rem;
+    line-height: 1.3;
+  }
+  .admin-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 18px;
+    border-top: 1px solid rgba(255,255,255,0.16);
+    background: rgba(0,0,0,0.25);
+  }
+  .admin-search {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: #fff;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.85rem;
+    width: 190px;
+    outline: none;
+    user-select: text;
+  }
+
+  .set-tag {
+    background: #1d4ed8;
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .custom-ans-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .custom-ans-row input[type="text"] {
+    flex: 1;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.28);
+    color: #fff;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 0.88rem;
+    outline: none;
+    user-select: text;
+  }
+  .custom-ans-row input[type="number"] {
+    width: 70px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.28);
+    color: #fff;
+    border-radius: 8px;
+    padding: 7px 6px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    text-align: center;
+    outline: none;
+    user-select: text;
+  }
+  .custom-card {
+    background: rgba(0,0,0,0.24);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .admin-select {
+    background: rgba(7,27,52,0.95);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #fff;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    outline: none;
+  }
+
+  .csv-drop-zone {
+    border: 2px dashed rgba(255, 194, 14, 0.55);
+    background: rgba(12, 98, 207, 0.14);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .csv-drop-zone.dragover {
+    background: rgba(255, 194, 14, 0.2);
+    border-color: var(--gold);
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(7, 27, 52, 0.96);
+    border: 2px solid var(--gold);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.92rem;
+    z-index: 120;
+    display: none;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+  }
+  #toast.show { display: block; }
+
+  #confetti-canvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 85;
+  }
+
+  /* Responsive */
+  @media (max-width: 780px) {
+    .board-layout { grid-template-columns: 1fr; }
+    .side-controls {
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .side-controls button { flex: 1 1 90px; }
+    .next-arrow-btn {
+      clip-path: none;
+      text-align: center;
+      padding: 12px 10px;
+    }
+    .fm-row { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .board-grid { grid-template-columns: 1fr; }
+    .score-box { min-width: 140px; flex: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- TITLE SCREEN -->
+  <section id="screen-title" class="screen active">
+    <div class="feud-oval">
+      <h1 id="game-title-display" class="feud-title-display" title="Click to edit in Admin Panel">Family
+Feud</h1>
+    </div>
+
+    <div class="title-setup">
+      <div class="team-input-group">
+        <label for="setup-t1">Team 1 Name</label>
+        <input id="setup-t1" type="text" value="Team 1">
+      </div>
+      <div class="team-input-group">
+        <label for="setup-t2">Team 2 Name</label>
+        <input id="setup-t2" type="text" value="Team 2">
+      </div>
+      <div class="team-input-group" style="flex:1 1 48%;">
+        <label for="title-category-select">Category / Question Set</label>
+        <select id="title-category-select" class="admin-select" style="width:100%;padding:9px 10px;font-size:0.95rem;"></select>
+      </div>
+      <div class="team-input-group" style="flex:1 1 48%;">
+        <label for="title-mode-select">Game Mode / Length</label>
+        <select id="title-mode-select" class="admin-select" style="width:100%;padding:9px 10px;font-size:0.95rem;">
+          <option value="tv" selected>TV Show (4 Rounds + Fast Money)</option>
+          <option value="party8">Party Mode (8 Qs &middot; 1x, All Answers)</option>
+          <option value="party12">Party Mode (12 Qs &middot; 1x, All Answers)</option>
+          <option value="partyAll">Party Mode (All Qs &middot; 1x, All Answers)</option>
+          <option value="manual">Manual Admin Deck (1x, All Answers)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="title-actions">
+      <button id="btn-start-game" class="btn-start">START TV SHOW (4 Qs)</button>
+      <button id="btn-open-fast-title" class="btn-secondary">Fast Money Round</button>
+      <button id="btn-open-admin-title" class="btn-secondary">Admin Panel</button>
+      <button id="btn-open-rules" class="btn-secondary">Rules</button>
+    </div>
+  </section>
+
+  <!-- FACE-OFF PREP & GIANT BUZZER SCREEN -->
+  <section id="screen-faceoff" class="screen prep">
+    <div class="fo-top-card">
+      <div id="fo-badge" class="fo-badge">Face-Off Ready</div>
+      <div id="fo-headline" class="fo-headline">Get Your Hands Ready!</div>
+      <div id="fo-sub" class="fo-sub">Place fingers on <strong>A</strong> or <strong>L</strong> (or rest thumbs inside your ghost buzzer pad below). Press <strong>SPACEBAR</strong> to reveal the question!</div>
+    </div>
+
+    <div class="fo-pads">
+      <button type="button" id="fo-pad-1" class="fo-pad team1">
+        <div class="fo-keycap">A</div>
+        <div id="fo-t1-name" class="fo-pad-team">Team 1</div>
+        <div id="fo-t1-hint" class="fo-pad-hint">Ghost pad &mdash; position ready</div>
+      </button>
+      <button type="button" id="fo-pad-2" class="fo-pad team2">
+        <div class="fo-keycap">L</div>
+        <div id="fo-t2-name" class="fo-pad-team">Team 2</div>
+        <div id="fo-t2-hint" class="fo-pad-hint">Ghost pad &mdash; position ready</div>
+      </button>
+    </div>
+
+    <div class="fo-footer">
+      <button type="button" id="btn-fo-reveal" class="fo-reveal-btn">Reveal Question (SPACEBAR)</button>
+      <button type="button" id="btn-fo-skip" class="chip-btn">Skip to Board</button>
+      <button type="button" id="btn-fo-home" class="chip-btn">Home</button>
+    </div>
+  </section>
+
+  <!-- GAME SCREEN -->
+  <section id="screen-game" class="screen">
+    <div class="top-bar">
+      <div id="score-box-1" class="score-box">
+        <div class="score-meta">
+          <input id="t1-name" class="score-name" type="text" value="Team 1" aria-label="Team 1 name">
+          <div id="t1-score" class="score-val">0</div>
+        </div>
+      </div>
+
+      <div class="score-box pot">
+        <div class="pot-label">Round Pot <span id="mult-badge" class="mult-badge">1×</span></div>
+        <div id="pot-score" class="score-val">0</div>
+      </div>
+
+      <div id="score-box-2" class="score-box" style="text-align:right;">
+        <div class="score-meta">
+          <input id="t2-name" class="score-name" type="text" value="Team 2" aria-label="Team 2 name" style="text-align:right;margin-left:auto;">
+          <div id="t2-score" class="score-val">0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="top-tools">
+      <button id="btn-home" class="chip-btn">Home</button>
+      <button id="btn-picker" class="chip-btn">Questions (47)</button>
+      <button id="btn-open-admin-game" class="chip-btn">Admin</button>
+      <button id="btn-mult-1" class="chip-btn active">1×</button>
+      <button id="btn-mult-2" class="chip-btn">2×</button>
+      <button id="btn-mult-3" class="chip-btn">3×</button>
+      <button id="btn-tv-caps" class="chip-btn active" title="Rounds 1–2: top 6, Round 3: top 5 (2×), Round 4: top 4 (3×)">TV Rules: On</button>
+      <button id="btn-undo" class="chip-btn" disabled title="Undo last action (Ctrl+Z)" style="opacity:0.45;">&#8630; Undo</button>
+      <button id="btn-swap-q" class="chip-btn" title="Skip this question and pull a replacement">↻ Replace Q</button>
+      <button id="btn-judge-view" class="chip-btn" style="border-color:rgba(255,209,59,0.7);color:var(--gold);">Judge Key / QR</button>
+      <button id="btn-reveal-all" class="chip-btn">Reveal All</button>
+      <button id="btn-fast-money" class="chip-btn">Fast Money</button>
+      <button id="btn-sound" class="chip-btn">Sound: On</button>
+    </div>
+
+    <div class="question-card">
+      <div id="question-meta" class="question-meta">Question 1 of 47</div>
+      <div id="question-text" class="question-text">Loading...</div>
+    </div>
+
+    <div id="phase-banner" class="phase-banner"></div>
+
+    <form id="guess-form" class="guess-bar" autocomplete="off">
+      <input id="guess-input" class="guess-input" type="text" placeholder="Type a player's answer and press Enter..." aria-label="Enter answer guess">
+      <button type="submit" class="guess-submit">Check Answer</button>
+    </form>
+
+    <div class="board-layout">
+      <div id="board-grid" class="board-grid"></div>
+
+      <div class="side-controls">
+        <button id="btn-x1" class="strike-btn">X</button>
+        <button id="btn-x2" class="strike-btn">XX</button>
+        <button id="btn-x3" class="strike-btn">XXX</button>
+        <button id="btn-prev-q" class="chip-btn" style="padding:9px;">Prev Question</button>
+        <button id="btn-next-q" class="next-arrow-btn">Next<br>Question</button>
+        <button id="btn-game-over" class="game-over-btn">Game Over</button>
+      </div>
+    </div>
+
+    <div class="award-bar">
+      <div class="strike-dots" title="Current strikes">
+        <div id="dot-1" class="strike-dot">X</div>
+        <div id="dot-2" class="strike-dot">X</div>
+        <div id="dot-3" class="strike-dot">X</div>
+        <button id="btn-clear-strikes" class="chip-btn" style="padding:4px 9px;font-size:0.72rem;">Clear Strikes</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAST MONEY SCREEN -->
+  <section id="screen-fast" class="screen">
+    <div class="fm-header">
+      <div>
+        <div class="fm-title">Fast Money Round</div>
+        <div style="font-size:0.84rem;color:var(--muted);">Goal: 200 combined points (Player 1: 20s &bull; Player 2: 30s)</div>
+      </div>
+      <div class="fm-timer-box">
+        <div id="fm-clock" class="fm-clock">20</div>
+        <button id="btn-fm-t20" class="chip-btn">20s</button>
+        <button id="btn-fm-t30" class="chip-btn">30s</button>
+        <button id="btn-fm-toggle" class="btn-start" style="font-size:0.9rem;padding:8px 18px;box-shadow:none;">Start Timer</button>
+      </div>
+    </div>
+
+    <div class="top-tools" style="margin-bottom:0;">
+      <button id="btn-fm-back" class="chip-btn">← Back to Board</button>
+      <button id="btn-fm-shuffle" class="chip-btn">Pick 5 New Questions</button>
+      <button id="btn-fm-hide-p1" class="chip-btn">Hide P1 Answers</button>
+      <button id="btn-fm-show-key" class="chip-btn">Show Host Answer Key</button>
+      <button id="btn-fm-undo" class="chip-btn" disabled title="Undo last action (Ctrl+Z)" style="opacity:0.45;">&#8630; Undo</button>
+      <button id="btn-fm-judge-view" class="chip-btn" style="border-color:rgba(255,209,59,0.7);color:var(--gold);">Judge Key / QR</button>
+      <button id="btn-fm-sound" class="chip-btn">Sound: On</button>
+    </div>
+
+    <div id="fm-grid" class="fm-grid"></div>
+
+    <div class="fm-total-bar">
+      <div>Player 1: <span id="fm-p1-total" style="color:var(--gold);">0</span></div>
+      <div>Player 2: <span id="fm-p2-total" style="color:var(--gold);">0</span></div>
+      <div>Combined: <span id="fm-combined" style="color:#fff;">0</span> / 200 <span id="fm-win-badge"></span></div>
+    </div>
+  </section>
+
+  <!-- GAME OVER SCREEN -->
+  <section id="screen-over" class="screen">
+    <div class="over-card">
+      <div style="text-transform:uppercase;letter-spacing:0.12em;color:var(--muted);font-weight:800;font-size:0.85rem;">Final Results</div>
+      <div id="winner-name" class="winner-name">Winner!</div>
+      <div class="final-scores">
+        <div class="final-score-pill">
+          <div id="over-t1-name" style="color:var(--muted);font-weight:700;font-size:0.9rem;">Team 1</div>
+          <div id="over-t1-score" style="font-size:2.4rem;font-weight:900;">0</div>
+        </div>
+        <div class="final-score-pill">
+          <div id="over-t2-name" style="color:var(--muted);font-weight:700;font-size:0.9rem;">Team 2</div>
+          <div id="over-t2-score" style="font-size:2.4rem;font-weight:900;">0</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        <button id="btn-over-fast" class="btn-start" style="font-size:1.05rem;padding:12px 28px;">Play Fast Money</button>
+        <button id="btn-over-resume" class="btn-secondary">Back to Board</button>
+        <button id="btn-over-new" class="btn-secondary">New Game</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- RED X OVERLAY -->
+<div id="x-overlay" aria-label="Strike overlay"></div>
+
+<!-- QUESTION PICKER MODAL -->
+<div id="modal-picker" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 style="font-size:1.15rem;color:var(--gold);">Question Picker & Host Guide</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="btn-filter-all" class="chip-btn active">All (47)</button>
+        <button id="btn-filter-checked" class="chip-btn">Checked (12)</button>
+        <button id="btn-close-picker" class="chip-btn">Close</button>
+      </div>
+    </div>
+    <div id="picker-list" class="modal-body"></div>
+  </div>
+</div>
+
+<!-- JUDGE COMPANION / QR MODAL -->
+<div id="modal-judge" class="modal-backdrop">
+  <div class="modal" style="max-width:620px;">
+    <div class="modal-head">
+      <h2 style="font-size:1.15rem;color:var(--gold);">Judge Answer Key &amp; QR</h2>
+      <button id="btn-close-judge" class="chip-btn">Close</button>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-top:8px;">
+      <div style="flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:8px;background:#fff;padding:14px;border-radius:12px;color:#06182c;margin:0 auto;">
+        <div id="judge-qr-box" style="width:240px;height:240px;display:flex;align-items:center;justify-content:center;"></div>
+        <div id="judge-qr-caption" style="font-size:0.76rem;font-weight:700;text-align:center;max-width:240px;line-height:1.25;">Scan, then tap the link.</div>
+      </div>
+      <div style="flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:10px;">
+        <button id="btn-popout-judge" class="btn-start" style="font-size:0.88rem;padding:10px 16px;box-shadow:none;">Pop Out Live Judge Window</button>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button id="btn-copy-judge-key" class="chip-btn">Copy Text Key</button>
+          <button id="btn-toggle-inline-key" class="chip-btn">Show Key on This Screen</button>
+        </div>
+        <div style="font-size:0.8rem;color:var(--muted);line-height:1.4;">
+          <strong>Phone/tablet (iPhone &amp; Android):</strong> No need to go offline. Scan the QR code and tap the link that appears—it opens the question &amp; answers full screen on your phone.<br>
+          <strong>Dual screen:</strong> Use <strong>Pop Out Live Judge Window</strong> for a second monitor that stays synced live.
+        </div>
+        <div id="judge-inline-key" style="display:none;background:rgba(0,0,0,0.32);border:1px solid rgba(255,255,255,0.2);border-radius:10px;padding:10px 12px;max-height:220px;overflow-y:auto;font-size:0.86rem;line-height:1.45;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RULES MODAL -->
+<div id="modal-rules" class="modal-backdrop">
+  <div class="modal" style="max-width:600px;">
+    <div class="modal-head">
+      <h2 style="font-size:1.15rem;color:var(--gold);">How to Play</h2>
+      <button id="btn-close-rules" class="chip-btn">Close</button>
+    </div>
+    <div class="modal-body" style="line-height:1.5;font-size:0.95rem;gap:10px;">
+      <p><strong>TV-Show 4-Round Format (TV Rules: On):</strong> Rounds 1 &amp; 2 show the top <strong>6 answers</strong> (1× points), Round 3 shows the top <strong>5 answers</strong> (2× double), and Round 4 shows the top <strong>4 answers</strong> (3× triple). Toggle <strong>TV Rules</strong> off on the board anytime if you want to show every answer from the sheet (up to 10).</p>
+      <p><strong>Face-Off Prep &amp; Buzz-In:</strong> Each round opens on a prep screen so players can place their fingers on <strong>A</strong> or <strong>L</strong> (or rest thumbs inside the giant ghost buzzer pads on mobile). Press <strong>SPACEBAR</strong> (or tap Reveal) to show the question. First buzzer answers; the <strong>#1 answer</strong> wins control immediately—otherwise the other team gets one shot to answer higher.</p>
+      <p><strong>Play or Pass, Strikes &amp; Steal:</strong> The face-off winner chooses <strong>PLAY</strong> or <strong>PASS</strong>. Type answers and press <strong>Enter</strong> to check. Clearing the board automatically awards the pot. On 3 strikes, the opposing team gets one guess to <strong>STEAL</strong> the revealed pot automatically; if they miss, the original team keeps it.</p>
+      <p><strong>Fast Money:</strong> Two players from the winning team answer 5 rapid-fire questions—Player 1 gets <strong>20 seconds</strong> and Player 2 gets <strong>30 seconds</strong> (no duplicate answers). Combined score of <strong>200+</strong> wins!</p>
+      <p style="color:var(--muted);font-size:0.85rem;"><strong>Shortcuts:</strong> SPACEBAR reveals face-off &bull; A / L buzz in &bull; Enter checks typed answer &bull; 1–9 / 0 flip tiles &bull; X strike &bull; N next question.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN PANEL MODAL -->
+<div id="modal-admin" class="modal-backdrop">
+  <div class="modal" style="max-width:860px;max-height:88vh;">
+    <div class="modal-head">
+      <div>
+        <h2 style="font-size:1.2rem;color:var(--gold);">Admin Panel &amp; Customization</h2>
+        <div style="font-size:0.78rem;color:var(--muted);">Customize the family name, team names, and pick any combination of questions.</div>
+      </div>
+      <button id="btn-close-admin" class="chip-btn">Close</button>
+    </div>
+
+    <div class="admin-tabs">
+      <button id="tab-admin-general" class="chip-btn active">Family &amp; Title</button>
+      <button id="tab-admin-main" class="chip-btn">Questions (<span id="admin-main-count">12</span>)</button>
+      <button id="tab-admin-fast" class="chip-btn">Fast Money (<span id="admin-fast-count">5</span>/20)</button>
+      <button id="tab-admin-sets" class="chip-btn">Add / Manage Sets</button>
+    </div>
+
+    <div class="modal-body" style="flex:1;">
+      <!-- General Tab -->
+      <div id="admin-sec-general" class="admin-section active">
+        <div class="admin-field">
+          <label for="admin-title-input">Game Title (e.g., Smith Family Feud)</label>
+          <input id="admin-title-input" type="text" value="Family Feud" placeholder="e.g., Smith Family Feud">
+        </div>
+        <div class="admin-row-2">
+          <div class="admin-field">
+            <label for="admin-t1-input">Team 1 Default Name</label>
+            <input id="admin-t1-input" type="text" value="Team 1">
+          </div>
+          <div class="admin-field">
+            <label for="admin-t2-input">Team 2 Default Name</label>
+            <input id="admin-t2-input" type="text" value="Team 2">
+          </div>
+        </div>
+        <div style="background:rgba(255,194,14,0.1);border:1px solid rgba(255,194,14,0.35);border-radius:12px;padding:12px 14px;font-size:0.86rem;line-height:1.45;color:#fff6cf;margin-top:4px;">
+          <strong>Sharing with other families:</strong> This game is a single self-contained HTML file. You can send it directly to anyone—they just open it in their browser, click <strong>Admin Panel</strong>, change the title and team names to their own, check whichever questions they want, and hit <strong>Save &amp; Apply</strong>. Changes save automatically in their browser!
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;">
+          <button id="btn-admin-export-json" class="chip-btn">Copy Settings Summary</button>
+          <button id="btn-admin-reset-defaults" class="chip-btn">Reset to Defaults</button>
+        </div>
+      </div>
+
+      <!-- Main Questions Checkbox Tab -->
+      <div id="admin-sec-main" class="admin-section">
+        <div class="admin-toolbar">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <button id="btn-admin-main-all" class="chip-btn">Select Category</button>
+            <button id="btn-admin-main-checked" class="chip-btn">Sheet Checkmarks (12)</button>
+            <button id="btn-admin-main-none" class="chip-btn">Clear Category</button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <select id="admin-main-set-filter" class="admin-select"><option value="all">All Sets</option></select>
+            <input id="admin-main-search" class="admin-search" type="text" placeholder="Search questions...">
+          </div>
+        </div>
+        <div id="admin-main-list" style="display:flex;flex-direction:column;gap:7px;"></div>
+      </div>
+
+      <!-- Fast Money Checkbox Tab -->
+      <div id="admin-sec-fast" class="admin-section">
+        <div class="admin-toolbar">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <select id="admin-fast-set-filter" class="admin-select">
+              <option value="Christmas">Christmas (20)</option>
+              <option value="Thanksgiving">Thanksgiving (12)</option>
+              <option value="Everyday Fun">Everyday Fun (10)</option>
+              <option value="all">All Categories (42)</option>
+            </select>
+            <button id="btn-admin-fast-all" class="chip-btn">Select Category</button>
+            <button id="btn-admin-fast-rand5" class="chip-btn">Pick 5 Random</button>
+            <button id="btn-admin-fast-none" class="chip-btn">Clear Category</button>
+          </div>
+        </div>
+        <div id="admin-fast-list" style="display:flex;flex-direction:column;gap:7px;"></div>
+      </div>
+
+      <!-- Custom Question Sets Tab -->
+      <div id="admin-sec-sets" class="admin-section">
+        <div class="custom-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="font-size:0.82rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--gold);">Bulk Import / Export CSV</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" id="btn-download-csv-tpl" class="chip-btn">Download CSV Template</button>
+              <button type="button" id="btn-copy-csv-tpl" class="chip-btn">Copy Template</button>
+            </div>
+          </div>
+          <div id="csv-drop-zone" class="csv-drop-zone">
+            <div style="font-weight:800;font-size:0.92rem;">Drop a .CSV file here to auto-create question sets</div>
+            <div style="font-size:0.78rem;color:var(--muted);">Columns: <strong>Set, Question, Answer, Count</strong> (enter how many people gave each answer—duplicate answers auto-sum!)</div>
+            <label style="display:flex;align-items:center;gap:6px;font-size:0.78rem;color:#ffe28a;cursor:pointer;">
+              <input id="csv-auto-pct" type="checkbox" checked style="accent-color:var(--gold);width:15px;height:15px;">
+              Auto-convert counts to % points (out of 100)
+            </label>
+            <label for="csv-file-input" class="chip-btn" style="cursor:pointer;background:rgba(255,194,14,0.2);border-color:var(--gold);color:#fff;">Choose CSV File</label>
+            <input id="csv-file-input" type="file" accept=".csv,text/csv" style="display:none;">
+          </div>
+        </div>
+
+        <div class="custom-card">
+          <div style="font-size:0.82rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--gold);">1. Create a Question Set</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="new-set-name" type="text" placeholder="e.g., Thanksgiving, Our Family..." style="flex:1;min-width:180px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.3);color:#fff;border-radius:8px;padding:8px 11px;font-size:0.9rem;outline:none;user-select:text;">
+            <button id="btn-create-set" class="btn-start" style="font-size:0.88rem;padding:8px 18px;box-shadow:none;">+ Create Set</button>
+          </div>
+          <div id="custom-sets-pills" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+        </div>
+
+        <div id="add-q-card" class="custom-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="font-size:0.82rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--gold);">2. Add Question to Set</div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <select id="active-custom-set-select" class="admin-select"></select>
+              <button id="btn-delete-active-set" class="chip-btn" style="background:rgba(180,0,0,0.45);border-color:rgba(255,100,100,0.45);">Delete Set</button>
+            </div>
+          </div>
+          <div class="admin-field">
+            <label for="new-q-text">Question</label>
+            <input id="new-q-text" type="text" placeholder="e.g., Name Grandma's signature dish.">
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);">Answers &amp; Points (auto-sorted highest to lowest)</div>
+            <div id="new-q-answers" style="display:flex;flex-direction:column;gap:6px;"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+              <button id="btn-add-ans-row" class="chip-btn">+ Add Answer Row</button>
+              <button id="btn-save-custom-q" class="btn-start" style="font-size:0.88rem;padding:8px 18px;box-shadow:none;">+ Add Question to Set</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="custom-card">
+          <div style="font-size:0.82rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--gold);">Questions in Selected Set</div>
+          <div id="custom-set-q-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-footer">
+      <div style="font-size:0.84rem;color:var(--muted);">
+        Selected: <strong id="admin-footer-main" style="color:var(--gold);">12</strong> main &bull; <strong id="admin-footer-fast" style="color:var(--gold);">5</strong> fast money
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button id="btn-admin-save" class="btn-secondary" style="padding:9px 18px;font-size:0.9rem;">Save &amp; Apply</button>
+        <button id="btn-admin-play-selected" class="btn-start" style="font-size:0.92rem;padding:10px 22px;box-shadow:none;">Play Selected Set</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// --- FULL VERBATIM QUESTION BANK (47 Main + 20 Fast Money) ---
+const MAIN_QUESTIONS = [
+  { id: 1, checked: true, q: "Name a popular Christmas song.", a: [["Jingle Bells",45],["White Christmas",16],["Rudolph the Red Nose Reindeer",8],["O Holy Night",7],["Silver Bells",6],["We Wish You a Merry Christmas",5],["Silent Night",4],["Jingle Bell Rock",3],["Joy to the World",2],["All I Want for Christmas",1]] },
+  { id: 2, checked: true, q: "Name the best Christmas movie.", a: [["Elf",16],["It's a Wonderful Life",15],["A Christmas Story",14],["Home Alone / Home Alone 2",11],["White Christmas",10],["National Lampoon's Christmas Vacation",10],["Miracle on 34th Street",7],["How the Grinch Stole Christmas",6],["A Christmas Carol",5],["Rudolph",4]] },
+  { id: 3, checked: true, q: "Name one thing you do on Christmas Eve.", a: [["Attend church/mass",26],["Open gifts",24],["Party/celebrate with family/friends",12],["Wrap gifts",9],["Eat/drink",8],["Play games/bingo",6],["Watch movies",5],["Read a book or the Nativity Story",4],["Sing Christmas Carols/Hymns",3],["Sleep",2]] },
+  { id: 4, checked: true, q: "Name something you put on a Christmas tree.", a: [["Ornaments",37],["Lights",20],["Star",18],["Angel",15],["Tinsel/garland",6],["Pickle",3],["Candy canes",2],["Ribbon",1]] },
+  { id: 5, checked: true, q: "If you met Santa, name one thing that would give it away that it was the REAL Santa.", a: [["Twinkle in his eye/his eyes",28],["His beard",27],["His laugh",18],["He'd know you or your Christmas wishes",10],["His red suit",9],["His belly",3],["His sleigh/reindeer",2],["His naughty/nice list",1]] },
+  { id: 6, checked: true, q: "Name a Popular Christmas Book.", a: [["The Night Before Christmas",60],["Polar Express",10],["How the Grinch Stole Christmas",9],["A Christmas Carol",7],["The Bible",5],["Rudolph",4],["Elf on the Shelf",2],["Frosty",1]] },
+  { id: 7, checked: true, q: "Name one piece of a traditional nativity set.", a: [["Baby Jesus",63],["The manger",25],["Animals",5],["Wise men",4],["Mary",3]] },
+  { id: 8, checked: true, q: "Name one thing you know about Frosty the Snowman.", a: [["Hat",24],["Jolly happy soul",21],["Magical/came to life",19],["Corn cob pipe",12],["Eyes of coal",10],["He melts",8],["Made of snow",6]] },
+  { id: 9, checked: true, q: "Name a Christmas song with the word Christmas in the title.", a: [["White Christmas",28],["O Christmas Tree",23],["We Wish You a Merry Christmas",13],["Have Yourself a Merry Little Christmas",10],["Have A Holly Jolly Christmas",8],["All I Want for Christmas",7],["I'll Be Home for Christmas",6],["Rockin' Around the Christmas Tree",5]] },
+  { id: 10, checked: true, q: "Name one thing you might do in the snow.", a: [["Make snow angels",37],["Build a snowman",31],["Go sledding",21],["Have a snowball fight",8],["Shovel it",3]] },
+  { id: 11, checked: true, q: "Name something you'd find on a Christmas treat plate.", a: [["Cookies",72],["Fudge",12],["Chocolates",7],["Candy",5],["Peppermints",4]] },
+  { id: 12, checked: false, q: "Name one of the main characters of A Christmas Carol.", a: [["Scrooge",70],["Tiny Tim",26],["Ghost of Christmas Past",3],["Marley",1]] },
+  { id: 13, checked: false, q: "Name something people do on Christmas morning before opening presents.", a: [["Eat breakfast",39],["Drink coffee/hot chocolate",29],["Read the Christmas story in the Bible",10],["Open stockings",9],["Pray/Go to Church",7],["Wake up",6]] },
+  { id: 14, checked: false, q: 'Name a holiday greeting other than "Merry Christmas."', a: [["Happy holidays",76],["Feliz Navidad",10],["Season's Greetings",9],["Joyeux Noel",3],["Happy Christmas",2]] },
+  { id: 15, checked: false, q: "Name something you'd find at the North Pole.", a: [["Santa",34],["Elves",31],["Snow/Ice",21],["Reindeer",7],["Santa's Workshop",4],["Polar Bears",4]] },
+  { id: 16, checked: false, q: "Name a Christmas song people get tired of hearing during the holidays.", a: [["All I Want for Christmas is You",34],["Jingle Bells",33],["Santa Baby",10],["Grandma Got Run Over by a Reindeer",9],["Last Christmas",8],["12 Days of Christmas",6]] },
+  { id: 17, checked: false, q: 'Name a Christmas word that starts with the letter "S".', a: [["Santa",50],["Sleigh",15],["Snow",12],["Stocking",11],["Star",8],["Savior",4]] },
+  { id: 18, checked: false, q: "Name a job an elf might have at the North Pole.", a: [["Toy maker",70],["Gift Wrapper",15],["Painter",5],["Reindeer care",4],["Toy Inspector/Quality Control",3],["Baker",2]] },
+  { id: 19, checked: false, q: "Name a type of Christmas cookie.", a: [["Sugar cookies/frosted cookies",53],["Gingerbread cookies",21],["Snickerdoodles",10],["Peanut butter blossoms",7],["Gingersnaps/molasses cookies",5],["Spritz cookies",4]] },
+  { id: 20, checked: false, q: 'Name a word that starts with the word "snow."', a: [["Snowman",42],["Snowball",26],["Snowflake",22],["Snowglobe",6],["Snowshoe",4]] },
+  { id: 21, checked: false, q: "Name something you wear when it's cold outside.", a: [["Coat/Jacket",34],["Gloves/Mittens",33],["Scarf",14],["Hat/Beanies",10],["Sweaters",4],["Ear muffs",3],["Boots",2]] },
+  { id: 22, checked: false, q: "Name a place you might see a Christmas tree other than your house.", a: [["Store",32],["Mall",27],["Downtown/Town Square",16],["Church",9],["Park",5],["City Building/Courthouse",4],["Neighbor's House",3],["Christmas Tree Lot",2]] },
+  { id: 23, checked: false, q: "Name something people often do on Christmas afternoon.", a: [["Take a nap",47],["Watch a movie",16],["Play games",12],["Watch sports",10],["Eat a meal",5],["Play with new gifts",4],["Visit Family/Friends",3],["Open gifts",2]] },
+  { id: 24, checked: false, q: "Name a Christmas song you've always thought was silly.", a: [["Grandma Got Run Over by a Reindeer",51],["I want a hippopotamus for Christmas",18],["I Saw Mommy Kissing Santa Claus",8],["All I want for Christmas Are My Two Front Teeth",6],["Dominick the Donkey",5],["12 Days of Christmas",4],["Rudolph the Red-Nosed Reindeer",3],["Santa Baby",2]] },
+  { id: 25, checked: false, q: "Name something Buddy the Elf eats in the movie Elf.", a: [["Spaghetti",42],["Maple Syrup",31],["Candy",12],["Candy canes",7],["Candy corn",4],["Cereal",3],["Cookies",2]] },
+];
+
+const FAST_MONEY_QUESTIONS = [
+  { id: 1, q: "Name something you eat for Christmas dinner.", a: [["Ham",59],["Turkey",10],["Prime rib",7],["Mashed potatoes",6],["Beef/roast",5],["Lasagna/Pasta",4]] },
+  { id: 2, q: "Name the worst gift from the 12 days of Christmas.", a: [["Maids a Milking",19],["Lords a Leaping",18],["Geese a Laying",14],["Drummers Drumming",11],["Partridge in a Pear Tree",11],["Calling Birds",7],["Pipers Piping",6],["Turtle Doves",6],["French Hens",5],["Swans a Swimming",3]] },
+  { id: 3, q: "Name the hardest person to shop for.", a: [["Spouse/significant other",34],["In-laws",19],["Dad",18],["Mom",17],["Siblings",5],["Children",4],["Myself",3],["Grandparents",2]] },
+  { id: 4, q: "Name something you drink during Christmas time.", a: [["Eggnog",52],["Wine",11],["Hot chocolate/cocoa",11],["Apple cider/wassail",10],["Other alcoholic drink",6],["Punch",4],["Tea",3],["Water",2]] },
+  { id: 5, q: "Name one of Santa's reindeer.", a: [["Rudolph",28],["Dasher",21],["Dancer",11],["Blitzen",11],["Prancer",8],["Vixen",6],["Comet",5],["Donner",4],["Cupid",3]] },
+  { id: 6, q: "When do you start listening to Christmas music?", a: [["Day after Thanksgiving",41],["In November, before Thanksgiving",19],["December 1st",15],["Thanksgiving Day",12],["All year long",8],["In October",5]] },
+  { id: 7, q: "Name a holiday (other than Christmas) in December.", a: [["Hanukkah",57],["Kwanzaa",19],["New Year's Eve",17],["Boxing Day",5],["St. Nicholas Day",2]] },
+  { id: 8, q: "Name something you'd often find in a stocking.", a: [["Candy/candy canes",60],["Orange",12],["Chocolate",9],["Gift card",7],["Toothbrush",5],["Chapstick/lip gloss",4],["Socks",3]] },
+  { id: 9, q: "Name one way people spread Christmas cheer during the holidays.", a: [["Singing carols",48],["Sending Christmas cards",19],["Making donations",11],["Giving gifts",10],["Baking for people",7],["Volunteering",5]] },
+  { id: 10, q: "Name a holiday spice often used in Christmas recipes.", a: [["Cinnamon",57],["Nutmeg",26],["Cloves",6],["Ginger",5],["Peppermint",4],["Pumpkin pie spice",2]] },
+  { id: 11, q: "Name a US state you'd travel to for a guaranteed white Christmas.", a: [["Montana",20],["Colorado",18],["Alaska",15],["Vermont",12],["New York",9],["Maine",8],["Minnesota",7],["Michigan",6],["Wisconsin",5]] },
+  { id: 12, q: "Name something you might use to wrap a Christmas present.", a: [["Wrapping paper",42],["Newspaper/comics",12],["Tape",11],["Gift bag",10],["Ribbon",9],["Tissue paper",6],["Dish towel",5],["Bow",3],["Fabric",2]] },
+  { id: 13, q: "Name a board game families might play during winter break.", a: [["Monopoly",58],["Scrabble",9],["Sorry",8],["Clue",7],["Life",6],["Uno",5],["Candyland",4],["Scattergories",3]] },
+  { id: 14, q: "Name something you might find on the front of a Christmas card.", a: [["Christmas Tree",34],["Nativity/Jesus",23],["Snow/Winter Scene",12],["Wreath",9],["Family Picture",8],["Santa",5],["Bells",4],["Glitter",3],["Angel",2]] },
+  { id: 15, q: "Name a Christmas movie people watch every year.", a: [["It's a Wonderful Life",23],["Elf",20],["Home Alone",12],["National Lampoon's Christmas Vacation",11],["A Christmas Story",9],["White Christmas",8],["Grinch",7],["Miracle on 34th Street",6],["Rudolph the Red-Nosed Reindeer",4]] },
+  { id: 16, q: 'Name a movie that people often associate with Christmas even though it\'s not a "Christmas movie."', a: [["Die Hard",59],["The Sound of Music",12],["The Holiday",9],["Love Actually",7],["Little Women",4],["Gremlins",3],["Harry Potter",2]] },
+  { id: 17, q: "Name a color associated with Christmas that's not red or green.", a: [["Gold",43],["Silver",27],["White",16],["Blue",8],["Yellow",2],["Pink",1]] },
+  { id: 18, q: "Name a reason someone might not like Christmas.", a: [["Death of a loved one",38],["No one to share it with",19],["Too expensive",15],["Too commercial",9],["Bad memories",8],["Don't celebrate Christmas",6],["Too stressful",5]] }
+];
+
+
+const THANKSGIVING_QUESTIONS = [
+  { id: 'tg_1', setName: 'Thanksgiving', checked: false, q: "Name One Thing You Eat on Thanksgiving", a: [["Turkey",42],["Stuffing/dressing",16],["Sweet potatoes/yams",11],["Mashed potatoes",10],["Pumpkin pie/pie",8],["Cranberries/cranberry sauce",5],["Green bean casserole",4],["Ham",3],["Brussels Sprouts",2],["Rolls",1]] },
+  { id: 'tg_2', setName: 'Thanksgiving', checked: false, q: "Name something you do other than eat on Thanksgiving.", a: [["Play games/cards",24],["Play/watch football",21],["Talk/visit with family",20],["Watch the parade",10],["Black Friday shopping or prep",7],["Cook",5],["Exercise/walk/run",4],["Take a nap",3],["See/watch a movie",3],["Drink",2]] },
+  { id: 'tg_3', setName: 'Thanksgiving', checked: false, q: 'Name A Thanksgiving Word that Begins with the Letter "P."', a: [["Pumpkin",32],["Pilgrim",27],["Pie",23],["Potatoes",8],["Prayer/Praise",5],["Pecan",3],["Parade",2]] },
+  { id: 'tg_4', setName: 'Thanksgiving', checked: false, q: "Name an NFL Team that Plays on Thanksgiving", a: [["Dallas Cowboys",38],["Detroit Lions",18],["I have no idea/don't know",14],["New England Patriots",10],["Green Bay Packers",8],["Pittsburg Steelers",5],["Chicago Bears",4],["New York Giants",3],["Washington Redskins",2],["Philadelphia Eagles",1]] },
+  { id: 'tg_5', setName: 'Thanksgiving', checked: false, q: "Name a Flavor of Pie", a: [["Pumpkin",32],["Apple",23],["Pecan",22],["Chocolate",7],["Cherry",5],["Lemon",4],["Berry",3],["Sweet Potato",2],["Cream Pie",1]] },
+  { id: 'tg_6', setName: 'Thanksgiving', checked: false, q: "Name one word associated with pilgrims.", a: [["Mayflower",30],["Indians",17],["Hats",15],["Thanksgiving/Gratitude",14],["Corn/cornucopia",9],["Feast/food",5],["Plymouth Rock",4],["Turkey",3],["Buckles",2]] },
+  { id: 'tg_7', setName: 'Thanksgiving', checked: false, q: "Name one traditional Thanksgiving food you hate.", a: [["Cranberry sauce",30],["Yams/sweet potatoes",22],["Stuffing",16],["Turkey",13],["Green bean casserole",10],["Pumpkin pie",9]] },
+  { id: 'tg_8', setName: 'Thanksgiving', checked: false, q: "Name a Thanksgiving word that starts with C.", a: [["Cranberry/cranberry sauce",48],["Cornucopia",30],["Corn",11],["Carve/Carving",6],["Cornbread",5]] },
+  { id: 'tg_9', setName: 'Thanksgiving', checked: false, q: "Name a vegetable often served at Thanksgiving.", a: [["Green beans",51],["Sweet potatoes/Yams",17],["Corn",12],["Potatoes",11],["Carrots",4],["Squash",3]] },
+  { id: 'tg_10', setName: 'Thanksgiving', checked: false, q: "Name one ingredient in stuffing.", a: [["Bread",63],["Celery",16],["Sage",10],["Sausage",6],["Onion",5]] },
+  { id: 'tg_11', setName: 'Thanksgiving', checked: false, q: "Name a Thanksgiving word that starts with D.", a: [["Dinner",43],["Dessert",20],["Dressing",14],["Drumstick",12],["Delicious",11]] },
+  { id: 'tg_12', setName: 'Thanksgiving', checked: false, q: "What's one thing you make with cranberries?", a: [["Sauce/Relish",59],["Salad",18],["Bread/Muffins",15],["Jello",5],["Drinks",3]] },
+  { id: 'tg_13', setName: 'Thanksgiving', checked: false, q: "Name one thing people buy on Black Friday.", a: [["Electronics",86],["Gifts",5],["Clothes",4],["Appliances/Kitchen items",3],["Toys",2]] },
+  { id: 'tg_15', setName: 'Thanksgiving', checked: false, q: "Name something you do on Thanksgiving weekend to prepare for Christmas.", a: [["Decorate for Christmas",38],["Shop",29],["Buy/put up your tree",27],["Work on gift list",6]] },
+  { id: 'tg_16', setName: 'Thanksgiving', checked: false, q: "Name a popular Thanksgiving dessert that's not pie.", a: [["Pumpkin roll",27],["Cheesecake",22],["Apple Crisp",19],["Cookies",17],["Pudding",15]] },
+  { id: 'tg_17', setName: 'Thanksgiving', checked: false, q: "Name the best way to cook a turkey.", a: [["Roast",39],["Bake",34],["Fry",15],["Smoke",12]] },
+  { id: 'tg_18', setName: 'Thanksgiving', checked: false, q: "What's the worst dish to burn on Thanksgiving?", a: [["Turkey",43],["Stuffing/Dressing",22],["Rolls",13],["Sweet Potato Casserole",12],["Mashed Potatoes",10]] },
+  { id: 'tg_19', setName: 'Thanksgiving', checked: false, q: "Name a TV show with a great Thanksgiving episode.", a: [["Friends",56],["Charlie Brown/Peanuts",26],["The Walton's",10],["Seinfeld",5],["Modern Family",3]] },
+  { id: 'tg_20', setName: 'Thanksgiving', checked: false, q: "Name a popular Thanksgiving decoration.", a: [["Turkeys",36],["Pumpkins",25],["Cornucopia",21],["Leaves",18]] },
+  { id: 'tg_21', setName: 'Thanksgiving', checked: false, q: "Name a traditional Thanksgiving side dish.", a: [["Mashed potatoes",31],["Stuffing/Dressing",27],["Green bean casserole",20],["Sweet potatoes",15],["Cranberry sauce",7]] },
+  { id: 'tg_22', setName: 'Thanksgiving', checked: false, q: "Name something you would make with leftover turkey.", a: [["Sandwich",47],["Soup/Chili",21],["Casserole/Tetrazzini",14],["Pot Pie",13],["Salad",4]] },
+  { id: 'tg_23', setName: 'Thanksgiving', checked: false, q: "Name something that might go wrong while cooking Thanksgiving dinner.", a: [["Burned something",31],["Oven breaks",16],["Power goes out",10],["Forgot to thaw the turkey",9],["Something is raw/undercooked",6],["Forgot a dish/ingredient",5]] },
+  { id: 'tg_24', setName: 'Thanksgiving', checked: false, q: "Name something people might argue about at Thanksgiving.", a: [["Politics",48],["Football/Sports",20],["The food",16],["Who made the best dish",6],["Wishbone",4],["Who cleans up",3],["Family issues",2],["What time to eat",1]] },
+  { id: 'tg_25', setName: 'Thanksgiving', checked: false, q: "Name something families might do outdoors on Thanksgiving.", a: [["Play football",51],["Go for a walk/hike",29],["Outdoor Games/Scavenger Hunt",11],["Turkey Trot/5K",6],["Family Pictures",3]] },
+  { id: 'tg_26', setName: 'Thanksgiving', checked: false, q: "Name something a host might do to make Thanksgiving feel more special.", a: [["Personalized Place Cards",36],["Beautiful Table Settings/Decorations",30],["Party Favors/Gifts",14],["Plan Games",7],["Make Favorite Dishes",6],["Use Fancy China",5],["Do a Gratitude Activity",3]] },
+  { id: 'tg_27', setName: 'Thanksgiving', checked: false, q: "Name something people often add to sweet potato casserole.", a: [["Marshmallows",62],["Pecans/Nuts",17],["Brown Sugar",14],["Cinnamon",3],["Butter",2],["Maple Syrup",1]] },
+  { id: 'tg_28', setName: 'Thanksgiving', checked: false, q: "Name the Thanksgiving dish that takes the most time to make.", a: [["Stuffing/Dressing",33],["Turkey",26],["Pies/Dessert",22],["Mashed Potatoes",10],["Rolls",6],["Sweet Potato Casserole",2]] }
+];
+
+const THANKSGIVING_FAST_MONEY = [
+  { id: 'tgfm_1', setName: 'Thanksgiving', q: "What Store has the Best Black Friday Sales?", a: [["Walmart",42],["Target",22],["Kohl's",17],["Amazon",11],["Best Buy",9]] },
+  { id: 'tgfm_2', setName: 'Thanksgiving', q: "What's the Worst Day to Fly for Thanksgiving?", a: [["The Day Before",77],["Thanksgiving Day",10],["Saturday/Sunday After",6],["The Day After",4],["Tuesday Before",3]] },
+  { id: 'tgfm_3', setName: 'Thanksgiving', q: "How Many People Do You Spend Thanksgiving With?", a: [["5-10",29],["15-20",26],["11-15",23],["20-30",11],["More than 30",6],["1-4",5]] },
+  { id: 'tgfm_4', setName: 'Thanksgiving', q: "What Time Do You Normally Get up on Thanksgiving Day?", a: [["7:00AM",30],["8:00AM",24],["6:00AM",19],["9:00AM",14],["5:00AM",7],["After 9:00AM",4],["Before 5:00AM",2]] },
+  { id: 'tgfm_5', setName: 'Thanksgiving', q: "Which Thanksgiving food normally has the most leftovers?", a: [["Turkey",47],["Stuffing/dressing",14],["Mashed potatoes",9],["Vegetables",8],["Sweet potatoes/yams",6],["Cranberries",5],["Salad",4],["Ham",3],["Dessert/pie",2]] },
+  { id: 'tgfm_6', setName: 'Thanksgiving', q: "If turkey wasn't available, what would you serve for Thanksgiving instead?", a: [["Ham",62],["Chicken",22],["Beef roast/roast beef",7],["Prime rib",4],["Cornish game hens",3],["Lasagna",2]] },
+  { id: 'tgfm_7', setName: 'Thanksgiving', q: "Name a food the pilgrims probably ate at the first Thanksgiving.", a: [["Corn",65],["Turkey",14],["Squash",7],["Fish",6],["Potatoes",5],["Venison/Deer",3]] },
+  { id: 'tgfm_8', setName: 'Thanksgiving', q: "Name the best balloon character in the Macy's Thanksgiving Day parade.", a: [["Charlie Brown/Snoopy",73],["Turkey",12],["Mickey Mouse/Disney Character",10],["Grinch",3],["Pokemon",2]] },
+  { id: 'tgfm_9', setName: 'Thanksgiving', q: "Name a common Thanksgiving tradition.", a: [["Saying something you're thankful for",28],["Playing football",18],["Watching the parade",17],["Gathering with family",16],["Watching football",14],["Praying",4],["Breaking the wishbone",3]] },
+  { id: 'tgfm_10', setName: 'Thanksgiving', q: "Name something you'd find on a Thanksgiving appetizer tray.", a: [["Cheese & crackers",44],["Veggies",19],["Deviled eggs",17],["Olives",10],["Dip",7],["Pickles",3]] },
+  { id: 'tgfm_11', setName: 'Thanksgiving', q: "Name a reason why you might be late to Thanksgiving dinner.", a: [["Cooking",37],["Traffic",28],["Children",9],["Weather",8],["Car Troubles",6],["Forgot Something",4],["Overslept",4],["Watching Football",3]] },
+  { id: 'tgfm_12', setName: 'Thanksgiving', q: "Name a kitchen appliance you use to make a Thanksgiving meal.", a: [["Oven",43],["Mixer",30],["Stove",9],["Crock Pot/Slow Cooker",6],["Roaster/Roasting Pan",5],["Potato Masher",3],["Blender",2],["Food Processor",1]] }
+];
+
+
+const EXTRA_CATEGORY_QUESTIONS = [
+  // Food & Kitchen (12 verified)
+  { id: 'fk_1', setName: 'Food & Kitchen', checked: false, q: "Name a food that tastes better the next day.", a: [["Pizza",33],["Chili",19],["Lasagna",17],["Curry",13],["Stew",11],["Fried rice",7]] },
+  { id: 'fk_2', setName: 'Food & Kitchen', checked: false, q: "Name something people put on toast.", a: [["Butter",38],["Jam",23],["Peanut butter",15],["Avocado",11],["Eggs",8],["Honey",5]] },
+  { id: 'fk_3', setName: 'Food & Kitchen', checked: false, q: "Name a food that is impossible to eat neatly.", a: [["Tacos",26],["Spaghetti",22],["Ribs",17],["A burger",14],["Corn on the cob",12],["Chicken wings",9]] },
+  { id: 'fk_4', setName: 'Food & Kitchen', checked: false, q: "Name something people order at a restaurant but never make at home.", a: [["Sushi",30],["Lobster",18],["Fried chicken",16],["French fries",14],["Ramen",12],["Cheesecake",10]] },
+  { id: 'fk_5', setName: 'Food & Kitchen', checked: false, q: "Name a snack you would buy at a movie theater.", a: [["Popcorn",55],["Nachos",13],["Candy",12],["A hot dog",9],["A pretzel",7],["Ice cream",4]] },
+  { id: 'fk_6', setName: 'Food & Kitchen', checked: false, q: "Name a food people argue about how to make properly.", a: [["Chili",22],["Barbecue",21],["Pizza",19],["Rice",14],["Scrambled eggs",13],["Tea",11]] },
+  { id: 'fk_7', setName: 'Food & Kitchen', checked: false, q: "Name something you would find in almost every refrigerator.", a: [["Milk",31],["Eggs",22],["Butter",15],["Ketchup",13],["Cheese",11],["A jar nobody remembers buying",8]] },
+  { id: 'fk_8', setName: 'Food & Kitchen', checked: false, q: "Name a food that kids hate but adults like.", a: [["Broccoli",27],["Mushrooms",21],["Brussels sprouts",19],["Spinach",14],["Olives",11],["Blue cheese",8]] },
+  { id: 'fk_9', setName: 'Food & Kitchen', checked: false, q: "Name something that goes wrong when you cook for guests.", a: [["The food burns",36],["There is not enough food",18],["Something is undercooked",15],["A missing ingredient",13],["Dinner is late",12],["The smoke alarm goes off",6]] },
+  { id: 'fk_10', setName: 'Food & Kitchen', checked: false, q: "Name a breakfast food you could happily eat for dinner.", a: [["Pancakes",31],["Eggs",22],["Waffles",17],["Cereal",14],["Bacon",10],["French toast",6]] },
+  { id: 'fk_11', setName: 'Food & Kitchen', checked: false, q: "Name a topping that divides people.", a: [["Pineapple",44],["Anchovies",18],["Olives",13],["Mushrooms",10],["Cilantro",9],["Pickles",6]] },
+  { id: 'fk_12', setName: 'Food & Kitchen', checked: false, q: "Name a food you eat at a fair or carnival.", a: [["Cotton candy",29],["Funnel cake",21],["A corn dog",19],["Popcorn",13],["A candy apple",11],["Ice cream",7]] },
+
+  // Everyday Fun (12 verified)
+  { id: 'ef_1', setName: 'Everyday Fun', checked: false, q: "Name something people pretend to know how to do.", a: [["Cook",26],["Dance",22],["Fix a car",18],["Golf",12],["Speak another language",10],["Fold a fitted sheet",6]] },
+  { id: 'ef_2', setName: 'Everyday Fun', checked: false, q: "Name something that's hard to do with your eyes closed.", a: [["Drive",36],["Read",24],["Walk",16],["Cook",10],["Put on makeup",8]] },
+  { id: 'ef_3', setName: 'Everyday Fun', checked: false, q: "Name something a dog does that would be rude if a person did it.", a: [["Sniffs strangers",31],["Begs for food",22],["Barks at visitors",16],["Licks faces",14],["Jumps on guests",11],["Steals food off plates",6]] },
+  { id: 'ef_4', setName: 'Everyday Fun', checked: false, q: "Name something a cat knocks off a table.", a: [["A glass of water",37],["A pen",17],["A phone",14],["A plant",13],["Keys",10],["A mug",9]] },
+  { id: 'ef_5', setName: 'Everyday Fun', checked: false, q: "Name an animal that would be terrible at hide-and-seek.", a: [["Elephant",34],["Giraffe",27],["Peacock",12],["Flamingo",10],["Rooster",9],["Skunk",8]] },
+  { id: 'ef_6', setName: 'Everyday Fun', checked: false, q: "Name something people say at the start of a video call.", a: [["Can you hear me?",37],["You're on mute",26],["Can you see my screen?",15],["Let's give it a minute",10],["Sorry I'm late",8],["Who just joined?",4]] },
+  { id: 'ef_7', setName: 'Everyday Fun', checked: false, q: "Name something couples argue about in the car.", a: [["Directions",34],["Driving too fast",22],["The music",16],["The temperature",12],["Running late",10],["Where to park",6]] },
+  { id: 'ef_8', setName: 'Everyday Fun', checked: false, q: "Name something one partner always steals from the other.", a: [["The blanket",37],["Fries off the plate",24],["A hoodie",16],["The phone charger",11],["The remote",8],["The good pillow",4]] },
+  { id: 'ef_9', setName: 'Everyday Fun', checked: false, q: "Name a reason you might be late for work.", a: [["Traffic",36],["Overslept",30],["Car trouble",14],["Kids",8],["Weather",6]] },
+  { id: 'ef_10', setName: 'Everyday Fun', checked: false, q: "Name something people do in the shower.", a: [["Sing",32],["Wash their hair",26],["Shave",14],["Think",10],["Brush their teeth",6],["Lose track of time",5]] },
+  { id: 'ef_11', setName: 'Everyday Fun', checked: false, q: "Name an excuse for not doing your homework.", a: [["The dog ate it",31],["I forgot",25],["I left it at school",17],["I was sick",12],["It was too hard",9],["I had no pencil",6]] },
+  { id: 'ef_12', setName: 'Everyday Fun', checked: false, q: "Name something that is more fun in the rain.", a: [["Jumping in puddles",46],["Playing in the mud",18],["Watching a movie inside",14],["Playing soccer",10],["Catching raindrops",7],["Building a fort indoors",5]] },
+
+  // Travel & Holidays (10 verified)
+  { id: 'th_1', setName: 'Travel & Holidays', checked: false, q: "Name something people forget to pack.", a: [["Toothbrush",34],["Phone charger",28],["Socks",16],["Toothpaste",10],["Medication",8]] },
+  { id: 'th_2', setName: 'Travel & Holidays', checked: false, q: "Name something you do on a long flight.", a: [["Sleep",38],["Watch movies",30],["Read",14],["Eat",10],["Listen to music",6]] },
+  { id: 'th_3', setName: 'Travel & Holidays', checked: false, q: "Name a place families go on vacation.", a: [["Beach",34],["Theme park",26],["Mountains",16],["Camping",14],["Grandparents' house",8]] },
+  { id: 'th_4', setName: 'Travel & Holidays', checked: false, q: "Name something you take camping.", a: [["Tent",38],["Sleeping bag",24],["Flashlight",18],["Marshmallows",12],["Bug spray",6]] },
+  { id: 'th_5', setName: 'Travel & Holidays', checked: false, q: "Name a reason a family road trip stops.", a: [["Bathroom",44],["Gas",30],["Food",16],["Car sickness",6],["Photos",4]] },
+  { id: 'th_6', setName: 'Travel & Holidays', checked: false, q: "Name something people always check before leaving for the airport.", a: [["Passport",35],["Tickets or boarding pass",24],["Luggage",15],["Wallet",11],["Flight time",8]] },
+  { id: 'th_7', setName: 'Travel & Holidays', checked: false, q: "Name something that can make holiday travel stressful.", a: [["Traffic",30],["Delays",24],["Crowds",16],["Bad weather",13],["Lost luggage",8]] },
+  { id: 'th_8', setName: 'Travel & Holidays', checked: false, q: "Name a souvenir people bring home.", a: [["T-shirt",32],["Magnet",28],["Keychain",18],["Mug",12],["Postcard",8]] },
+  { id: 'th_9', setName: 'Travel & Holidays', checked: false, q: "Name something you see at a Fourth of July party.", a: [["Fireworks",44],["Flags",20],["Grill",16],["Hot dogs",10],["Sparklers",6]] },
+  { id: 'th_10', setName: 'Travel & Holidays', checked: false, q: "Name something people do on New Year's Eve.", a: [["Count down",36],["Watch the ball drop",24],["Make resolutions",16],["Go to a party",14],["Set off fireworks",8]] }
+];
+
+const EXTRA_FAST_MONEY = [
+  { id: 'gfm_1', setName: 'Everyday Fun', q: "Name a month with 31 days.", a: [["January",26],["December",24],["July",18],["March",12],["October",10],["May",6]] },
+  { id: 'gfm_2', setName: 'Everyday Fun', q: "Name something that comes in a pair.", a: [["Shoes",34],["Socks",24],["Earrings",16],["Gloves",12],["Twins",8]] },
+  { id: 'gfm_3', setName: 'Everyday Fun', q: "Name a number people consider lucky.", a: [["7",58],["3",12],["13",10],["8",8],["21",6]] },
+  { id: 'gfm_4', setName: 'Everyday Fun', q: "Name a day of the week people love.", a: [["Friday",46],["Saturday",32],["Sunday",14],["Wednesday",4],["Thursday",3]] },
+  { id: 'gfm_5', setName: 'Everyday Fun', q: "Name something that has a lot of buttons.", a: [["Remote control",36],["Keyboard",22],["Phone",16],["Shirt",10],["Calculator",8],["Elevator",4]] },
+  { id: 'gfm_6', setName: 'Everyday Fun', q: "Name a vegetable kids won't eat.", a: [["Broccoli",38],["Brussels sprouts",24],["Spinach",14],["Peas",10],["Asparagus",8]] },
+  { id: 'gfm_7', setName: 'Everyday Fun', q: "Name something you open.", a: [["Door",38],["Window",20],["Present",14],["Mail",12],["Jar",8]] },
+  { id: 'gfm_8', setName: 'Everyday Fun', q: "Name something that's round.", a: [["Ball",40],["Wheel",18],["Earth",14],["Plate",10],["Pizza",8],["Coin",6]] },
+  { id: 'gfm_9', setName: 'Everyday Fun', q: "Name a sport played with a ball.", a: [["Football",30],["Basketball",26],["Baseball",22],["Soccer",12],["Tennis",6]] },
+  { id: 'gfm_10', setName: 'Everyday Fun', q: "Name a state that's always warm.", a: [["Florida",52],["Hawaii",20],["Arizona",12],["California",8],["Texas",6]] }
+];
+
+// --- AUDIO ENGINE (Web Audio API, no external files) ---
+let audioCtx = null;
+let soundOn = true;
+
+function ensureAudio() {
+  if (!soundOn) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function playDing() {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  [880, 1318.5].forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now + i * 0.06);
+    gain.gain.setValueAtTime(0.001, now + i * 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.28, now + i * 0.06 + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.48);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + i * 0.06);
+    osc.stop(now + i * 0.06 + 0.52);
+  });
+}
+
+function playBuzz() {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  [125, 133].forEach((freq) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.58);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.6);
+  });
+}
+
+function playFanfare() {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now + i * 0.09);
+    gain.gain.setValueAtTime(0.2, now + i * 0.09);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.45);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + i * 0.09);
+    osc.stop(now + i * 0.09 + 0.5);
+  });
+}
+
+// --- STATE ---
+const DEFAULT_TITLE = 'Family Feud';
+const STORAGE_KEY = 'family_feud_admin_v2';
+
+// Tag built-in questions with set name
+MAIN_QUESTIONS.forEach(q => { q.setName = 'Christmas'; });
+FAST_MONEY_QUESTIONS.forEach(q => { q.setName = 'Christmas'; });
+function getAllFastMoneyQuestions() { return [...FAST_MONEY_QUESTIONS, ...THANKSGIVING_FAST_MONEY, ...EXTRA_FAST_MONEY]; }
+
+let state = {
+  gameTitle: DEFAULT_TITLE,
+  customSets: [], // [{ id, name, questions: [{ id, q, a: [[text, pts], ...], setName, checked: false }] }]
+  activeCustomSetId: null,
+  mainSetFilter: 'Christmas',
+  selectedMainIds: new Set(MAIN_QUESTIONS.filter(q => q.checked).map(q => q.id)),
+  selectedFastIds: new Set(FAST_MONEY_QUESTIONS.slice(0, 5).map(q => q.id)),
+  deck: MAIN_QUESTIONS,
+  index: 0,
+  revealed: new Set(),
+  awarded: false,
+  playedIds: new Set(),
+  strikes: 0,
+  mult: 1,
+  tvRulesOn: true,
+  gameMode: 'tv',
+  activeCategory: 'Christmas',
+  isSuddenDeath: false,
+  usedMainIds: new Set(),
+  usedFastIds: new Set(),
+  phase: 'faceoff',
+  activeTurnTeam: null,
+  controllingTeam: null,
+  faceoffBuzzer: null,
+  faceoffFirstRank: null,
+  faceoffFirstTeam: null,
+  roundWinnerText: '',
+  t1Name: 'Team 1',
+  t2Name: 'Team 2',
+  t1Score: 0,
+  t2Score: 0,
+  pickerFilter: 'all',
+  fmQuestions: FAST_MONEY_QUESTIONS.slice(0, 5),
+  fmHideP1: false,
+  fmShowKey: false,
+  fmSeconds: 20,
+  fmRunning: false,
+  fmTimerId: null,
+  fmData: [{p1:'', s1:0, p2:'', s2:0},{p1:'', s1:0, p2:'', s2:0},{p1:'', s1:0, p2:'', s2:0},{p1:'', s1:0, p2:'', s2:0},{p1:'', s1:0, p2:'', s2:0}]
+};
+
+function getAllMainQuestions() {
+  const custom = state.customSets.flatMap(set => set.questions.map(q => ({ ...q, setName: set.name })));
+  return [...MAIN_QUESTIONS, ...THANKSGIVING_QUESTIONS, ...EXTRA_CATEGORY_QUESTIONS, ...custom];
+}
+
+function saveAdminSettings() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      gameTitle: state.gameTitle,
+      t1Name: state.t1Name,
+      t2Name: state.t2Name,
+      customSets: state.customSets,
+      selectedMainIds: Array.from(state.selectedMainIds),
+      selectedFastIds: Array.from(state.selectedFastIds)
+    }));
+  } catch (e) {}
+}
+
+function loadAdminSettings() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('family_feud_admin_v1');
+    if (!raw) return;
+    const cfg = JSON.parse(raw);
+    if (cfg.gameTitle) state.gameTitle = cfg.gameTitle;
+    if (cfg.t1Name) state.t1Name = cfg.t1Name;
+    if (cfg.t2Name) state.t2Name = cfg.t2Name;
+    if (Array.isArray(cfg.customSets)) state.customSets = cfg.customSets;
+    if (state.customSets.length && !state.activeCustomSetId) state.activeCustomSetId = state.customSets[0].id;
+    if (Array.isArray(cfg.selectedMainIds)) state.selectedMainIds = new Set(cfg.selectedMainIds);
+    if (Array.isArray(cfg.selectedFastIds)) state.selectedFastIds = new Set(cfg.selectedFastIds);
+  } catch (e) {}
+}
+
+function formatTitleForOval(title) {
+  const t = (title || DEFAULT_TITLE).trim();
+  // Stack naturally on spaces for classic 2-3 line Feud look if short phrase
+  const words = t.split(/\s+/);
+  if (words.length >= 2 && words.length <= 4 && !t.includes('\n')) {
+    return words.join('\n');
+  }
+  return t;
+}
+
+function fitTitleToOval() {
+  const el = $('game-title-display');
+  const oval = el && el.closest('.feud-oval');
+  if (!el || !oval || oval.clientWidth === 0) return;
+  const maxW = oval.clientWidth * 0.78;
+  const maxH = oval.clientHeight * 0.76;
+  let lo = 18;
+  let hi = Math.min(180, Math.floor(maxH));
+  let best = lo;
+  // Temporarily allow intrinsic measurement
+  el.style.maxWidth = 'none';
+  el.style.maxHeight = 'none';
+  el.style.width = 'auto';
+  el.style.height = 'auto';
+  el.style.display = 'inline-block';
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    el.style.fontSize = mid + 'px';
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= maxW && rect.height <= maxH) {
+      best = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  el.style.fontSize = best + 'px';
+  el.style.maxWidth = '78%';
+  el.style.maxHeight = '78%';
+  el.style.display = 'flex';
+}
+
+function applyTitleAndNames() {
+  document.title = state.gameTitle;
+  $('game-title-display').textContent = formatTitleForOval(state.gameTitle);
+  $('admin-title-input').value = state.gameTitle;
+  $('setup-t1').value = state.t1Name;
+  $('setup-t2').value = state.t2Name;
+  $('t1-name').value = state.t1Name;
+  $('t2-name').value = state.t2Name;
+  $('admin-t1-input').value = state.t1Name;
+  $('admin-t2-input').value = state.t2Name;
+  // Auto-award replaces manual buttons
+  updateTitleStartLabel();
+  requestAnimationFrame(fitTitleToOval);
+}
+
+const $ = (id) => document.getElementById(id);
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._id);
+  showToast._id = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function currentQ() {
+  return state.deck[state.index] || state.deck[0];
+}
+
+function getTvRoundConfig(idx) {
+  if (state.isSuddenDeath) return { cap: 1, mult: 3, label: 'Sudden Death (Top Answer)' };
+  // Rounds 1-2: top 6 (1x), Round 3: top 5 (2x), Round 4: top 4 (3x)
+  const r = idx % 4;
+  if (r === 0) return { cap: 6, mult: 1, label: 'Round 1' };
+  if (r === 1) return { cap: 6, mult: 1, label: 'Round 2' };
+  if (r === 2) return { cap: 5, mult: 2, label: 'Round 3 (Double)' };
+  return { cap: 4, mult: 3, label: 'Round 4 (Triple)' };
+}
+
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function drawFromPool(pool, count, usedSet, padPool = null) {
+  let available = pool.filter(q => !usedSet.has(q.id));
+  if (available.length < count && pool.length > 0) {
+    // Reset only this pool's IDs so we cycle cleanly without immediate repeats
+    pool.forEach(q => usedSet.delete(q.id));
+    available = [...pool];
+  }
+  let picked = shuffleArray(available).slice(0, count);
+  let padded = false;
+  if (picked.length < count && padPool && padPool.length > 0) {
+    const pickedIds = new Set(picked.map(q => q.id));
+    const extras = shuffleArray(padPool.filter(q => !pickedIds.has(q.id)));
+    const need = count - picked.length;
+    picked = picked.concat(extras.slice(0, need));
+    padded = true;
+  }
+  picked.forEach(q => usedSet.add(q.id));
+  return { picked, padded };
+}
+
+function syncTvRulesButton() {
+  const btn = $('btn-tv-caps');
+  if (!btn) return;
+  btn.textContent = `TV Rules: ${state.tvRulesOn ? 'On' : 'Off'}`;
+  btn.classList.toggle('active', state.tvRulesOn);
+}
+
+function updateTitleStartLabel() {
+  const modeSel = $('title-mode-select');
+  const catSel = $('title-category-select');
+  const btn = $('btn-start-game');
+  if (!modeSel || !btn) return;
+  const mode = modeSel.value || 'tv';
+  const cat = (catSel && catSel.value) || 'Christmas';
+  const catCount = getAllMainQuestions().filter(q => cat === 'all' || q.setName === cat).length;
+  if (mode === 'tv') btn.textContent = 'START TV SHOW (4 Qs)';
+  else if (mode === 'party8') btn.textContent = `START PARTY (${Math.min(8, catCount)} Qs)`;
+  else if (mode === 'party12') btn.textContent = `START PARTY (${Math.min(12, catCount)} Qs)`;
+  else if (mode === 'partyAll') btn.textContent = `START PARTY (${catCount} Qs)`;
+  else if (mode === 'manual') btn.textContent = `START SELECTED (${state.selectedMainIds.size} Qs)`;
+}
+
+function launchGame(mode, cat, resetScores = true) {
+  if (typeof clearUndoStack === 'function') clearUndoStack();
+  state.gameMode = mode;
+  state.activeCategory = cat;
+  state.isSuddenDeath = false;
+  if (resetScores) {
+    state.t1Score = 0;
+    state.t2Score = 0;
+  }
+  const allMain = getAllMainQuestions();
+  const catPool = allMain.filter(q => cat === 'all' || q.setName === cat);
+
+  if (mode === 'manual') {
+    const chosen = allMain.filter(q => state.selectedMainIds.has(q.id));
+    if (!chosen.length) {
+      showToast('Select at least 1 question in Admin Panel first!');
+      openAdmin('main');
+      return false;
+    }
+    state.tvRulesOn = false;
+    state.mult = 1;
+    state.deck = chosen;
+    syncTvRulesButton();
+    loadQuestion(0, false);
+    openFaceoffPrep();
+    showToast(`Loaded your ${chosen.length} selected question${chosen.length === 1 ? '' : 's'} (1x, All Answers)!`);
+    return true;
+  }
+
+  if (!catPool.length) {
+    showToast('No questions in that category yet — add some in Admin Panel!');
+    openAdmin('sets');
+    return false;
+  }
+
+  if (mode === 'tv') {
+    state.tvRulesOn = true;
+    state.mult = 1;
+    const { picked, padded } = drawFromPool(catPool, 4, state.usedMainIds, allMain);
+    state.deck = picked;
+    // Also pre-draw 5 Fast Money questions from this category (padding from all if needed)
+    const allFast = getAllFastMoneyQuestions();
+    const fastPool = allFast.filter(q => cat === 'all' || q.setName === cat);
+    const fmDraw = drawFromPool(fastPool, 5, state.usedFastIds, allFast);
+    state.fmQuestions = fmDraw.picked;
+    state.fmData = state.fmQuestions.map(() => ({ p1:'', s1:0, p1MatchIdx:-1, p1Checked:false, p2:'', s2:0, p2MatchIdx:-1, p2Checked:false, p2Dup:false }));
+    syncTvRulesButton();
+    loadQuestion(0, false);
+    openFaceoffPrep();
+    if (padded) {
+      showToast(`TV Show Mode: filled to 4 questions using All Categories!`);
+    } else {
+      showToast(`TV Show Mode: 4 random ${cat === 'all' ? '' : cat + ' '}questions + Fast Money ready!`);
+    }
+    return true;
+  }
+
+  // Party Mode: flat 1x points, all answers shown
+  state.tvRulesOn = false;
+  state.mult = 1;
+  const targetCount = mode === 'party8' ? 8 : (mode === 'party12' ? 12 : catPool.length);
+  const { picked } = drawFromPool(catPool, Math.min(targetCount, catPool.length), state.usedMainIds);
+  state.deck = picked;
+  syncTvRulesButton();
+  loadQuestion(0, false);
+  openFaceoffPrep();
+  showToast(`Party Mode: ${picked.length} random question${picked.length === 1 ? '' : 's'} (1x, All Answers)!`);
+  return true;
+}
+
+function startSuddenDeath() {
+  const allMain = getAllMainQuestions();
+  const cat = state.activeCategory || 'all';
+  const catPool = allMain.filter(q => cat === 'all' || q.setName === cat);
+  const { picked } = drawFromPool(catPool, 1, state.usedMainIds, allMain);
+  if (!picked.length) {
+    showToast('No questions available for Sudden Death!');
+    return;
+  }
+  state.isSuddenDeath = true;
+  state.tvRulesOn = true;
+  state.deck = [...state.deck, picked[0]];
+  syncTvRulesButton();
+  loadQuestion(state.deck.length - 1, false);
+  openFaceoffPrep();
+  showToast('SUDDEN DEATH! First team to hit the #1 answer wins!');
+}
+
+function activeAnswers(q) {
+  if (!q) return [];
+  if (!state.tvRulesOn) return q.a;
+  const cfg = getTvRoundConfig(state.index);
+  return q.a.slice(0, cfg.cap);
+}
+
+function isAtFastMoneyGate() {
+  const isTvFinale = state.tvRulesOn && !state.isSuddenDeath && (state.index % 4 === 3);
+  const isLastInDeck = state.index >= state.deck.length - 1;
+  return isTvFinale || state.isSuddenDeath || isLastInDeck;
+}
+
+function isAtTieGate() {
+  const isTvFinale = state.tvRulesOn && !state.isSuddenDeath && (state.index % 4 === 3);
+  return (isTvFinale || state.isSuddenDeath) && (state.t1Score === state.t2Score);
+}
+
+function calcPot() {
+  const q = currentQ();
+  let sum = 0;
+  const list = activeAnswers(q);
+  state.revealed.forEach(i => { if (list[i]) sum += list[i][1]; });
+  return sum * state.mult;
+}
+
+function syncTeamNames(from) {
+  if (from === 'title') {
+    state.t1Name = $('setup-t1').value.trim() || 'Team 1';
+    state.t2Name = $('setup-t2').value.trim() || 'Team 2';
+    $('t1-name').value = state.t1Name;
+    $('t2-name').value = state.t2Name;
+  } else {
+    state.t1Name = $('t1-name').value.trim() || 'Team 1';
+    state.t2Name = $('t2-name').value.trim() || 'Team 2';
+    $('setup-t1').value = state.t1Name;
+    $('setup-t2').value = state.t2Name;
+  }
+  // Auto-award replaces manual buttons
+}
+
+function renderScores() {
+  $('t1-score').textContent = state.t1Score;
+  $('t2-score').textContent = state.t2Score;
+  $('pot-score').textContent = calcPot();
+  $('mult-badge').textContent = `${state.mult}×`;
+  ['1','2','3'].forEach(m => {
+    $('btn-mult-' + m).classList.toggle('active', state.mult === Number(m));
+  });
+  ['1','2','3'].forEach(n => {
+    $('dot-' + n).classList.toggle('on', state.strikes >= Number(n));
+  });
+  $('score-box-1').classList.toggle('active-turn', state.activeTurnTeam === 1);
+  $('score-box-2').classList.toggle('active-turn', state.activeTurnTeam === 2);
+}
+
+function renderBoard() {
+  const q = currentQ();
+  const tvInfo = state.isSuddenDeath
+    ? `Sudden Death · #1 Answer Only · `
+    : (state.tvRulesOn ? `${getTvRoundConfig(state.index).label} · Top ${activeAnswers(q).length} Answers · ` : 'Party Mode · 1x All Answers · ');
+  $('question-meta').textContent = `${tvInfo}${q.setName ? q.setName + ' · ' : ''}Q${state.index + 1}/${state.deck.length}`;
+  $('question-text').textContent = q.q;
+  $('btn-picker').textContent = `Questions (${getAllMainQuestions().length})`;
+  const nextBtn = $('btn-next-q');
+  if (nextBtn) {
+    nextBtn.classList.remove('fast-ready', 'sudden-ready');
+    if (isAtTieGate()) {
+      nextBtn.innerHTML = 'Sudden<br>Death';
+      nextBtn.classList.add('sudden-ready');
+    } else if (isAtFastMoneyGate()) {
+      nextBtn.innerHTML = 'Fast<br>Money';
+      nextBtn.classList.add('fast-ready');
+    } else {
+      nextBtn.innerHTML = 'Next<br>Question';
+    }
+  }
+
+  const grid = $('board-grid');
+  grid.innerHTML = '';
+  const list = activeAnswers(q);
+  const half = Math.ceil(list.length / 2);
+  // Display in two classic top-to-bottom columns
+  const ordered = [];
+  for (let r = 0; r < half; r++) {
+    ordered.push(r);
+    if (r + half < list.length) ordered.push(r + half);
+  }
+  ordered.forEach(idx => {
+    const [text, pts] = list[idx];
+    const slot = document.createElement('div');
+    slot.className = 'answer-slot' + (state.revealed.has(idx) ? ' revealed' : '');
+    slot.innerHTML = `
+      <div class="answer-inner">
+        <div class="answer-front"><div class="answer-num-oval">${idx + 1}</div></div>
+        <div class="answer-back">
+          <div class="answer-label"></div>
+          <div class="answer-pts">${pts}</div>
+        </div>
+      </div>
+    `;
+    slot.querySelector('.answer-label').textContent = text;
+    slot.addEventListener('click', () => toggleAnswer(idx));
+    grid.appendChild(slot);
+  });
+
+  renderScores();
+}
+
+function toggleAnswer(idx) {
+  const list = activeAnswers(currentQ());
+  if (!list[idx]) return;
+  pushUndo(`Toggle #${idx + 1}`);
+  if (state.revealed.has(idx)) {
+    state.revealed.delete(idx);
+  } else {
+    state.revealed.add(idx);
+    playDing();
+  }
+  renderBoard();
+}
+
+function loadQuestion(idx, markPlayed) {
+  if (markPlayed) state.playedIds.add(currentQ().id);
+  state.index = (idx + state.deck.length) % state.deck.length;
+  state.revealed = new Set();
+  state.awarded = false;
+  state.strikes = 0;
+  state.phase = 'faceoff';
+  state.activeTurnTeam = null;
+  state.controllingTeam = null;
+  state.faceoffBuzzer = null;
+  state.faceoffFirstRank = null;
+  state.faceoffFirstTeam = null;
+  state.roundWinnerText = '';
+  if (state.tvRulesOn) state.mult = getTvRoundConfig(state.index).mult;
+  renderBoard();
+  renderPhaseBanner();
+}
+
+function flashStrike(count) {
+  state.strikes = count;
+  renderScores();
+  playBuzz();
+  const ov = $('x-overlay');
+  ov.innerHTML = '';
+  for (let i = 0; i < count; i++) {
+    const d = document.createElement('div');
+    d.className = 'big-x';
+    d.textContent = 'X';
+    ov.appendChild(d);
+  }
+  ov.classList.add('show');
+  clearTimeout(flashStrike._id);
+  flashStrike._id = setTimeout(() => ov.classList.remove('show'), 1350);
+}
+
+function awardPot(team) {
+  const pot = calcPot();
+  if (pot === 0 || state.awarded) return;
+  if (team === 1) state.t1Score += pot;
+  else state.t2Score += pot;
+  state.awarded = true;
+  state.playedIds.add(currentQ().id);
+  playFanfare();
+  showToast(`+${pot} points to ${team === 1 ? state.t1Name : state.t2Name}!`);
+  renderScores();
+}
+
+function renderPicker() {
+  const list = $('picker-list');
+  list.innerHTML = '';
+  const allQ = getAllMainQuestions();
+  const items = state.pickerFilter === 'checked'
+    ? allQ.filter(q => state.selectedMainIds.has(q.id))
+    : allQ;
+
+  items.forEach(q => {
+    const btn = document.createElement('button');
+    btn.className = 'picker-item' + (currentQ().id === q.id ? ' current' : '');
+    const tags = [
+      q.checked ? '<span class="star-tag">Checked</span>' : '',
+      state.playedIds.has(q.id) ? '<span class="played-tag">Played</span>' : ''
+    ].join(' ');
+    btn.innerHTML = `
+      <div><strong>${q.setName && q.setName !== 'Christmas' ? escapeHtml(q.setName) + ' · ' : '#' + q.id + ' '}</strong>${escapeHtml(q.q)} <span style="color:var(--muted);font-size:0.8rem;">(${q.a.length} answers)</span></div>
+      <div style="display:flex;gap:6px;align-items:center;">${tags}</div>
+    `;
+    btn.addEventListener('click', () => {
+      state.deck = getAllMainQuestions();
+      const idx = state.deck.findIndex(x => x.id === q.id);
+      loadQuestion(idx >= 0 ? idx : 0, false);
+      $('modal-picker').classList.remove('open');
+    });
+    list.appendChild(btn);
+  });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// --- FAST MONEY ---
+function pickFiveFastMoney() {
+  const pool = [...getAllFastMoneyQuestions()];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  state.fmQuestions = pool.slice(0, 5);
+  state.fmData = state.fmQuestions.map(() => ({ p1:'', s1:0, p1MatchIdx:-1, p1Checked:false, p2:'', s2:0, p2MatchIdx:-1, p2Checked:false, p2Dup:false }));
+  renderFastMoney();
+}
+
+function openFastMoneyForWinner() {
+  const leader = state.t1Score > state.t2Score ? state.t1Name : (state.t2Score > state.t1Score ? state.t2Name : 'Winning Team');
+  const titleEl = document.querySelector('#screen-fast .fm-title');
+  if (titleEl) titleEl.textContent = `Fast Money — ${leader}`;
+  // Auto-pick 5 fresh Fast Money questions if none customized or keep selected
+  if (!state.fmQuestions || state.fmQuestions.length === 0) pickFiveFastMoney();
+  setFmTime(20);
+  renderFastMoney();
+  showScreen('screen-fast');
+  playFanfare();
+}
+
+function scoreFastMoneyEntry(idx, player, playSound = true) {
+  const fq = state.fmQuestions[idx];
+  const d = state.fmData[idx];
+  if (!fq || !d) return;
+
+  const isP1 = player === 1;
+  const text = (isP1 ? d.p1 : d.p2 || '').trim();
+  if (!text) {
+    if (isP1) { d.s1 = 0; d.p1MatchIdx = -1; d.p1Checked = false; }
+    else { d.s2 = 0; d.p2MatchIdx = -1; d.p2Checked = false; d.p2Dup = false; }
+    updateFastTotals();
+    return;
+  }
+
+  const matchIdx = findMatchingAnswerIndexInList(text, fq.a);
+  if (playSound) pushUndo(`Fast Money Q${idx + 1} P${player}`);
+  if (isP1) {
+    d.p1Checked = true;
+    d.p1MatchIdx = matchIdx;
+    d.s1 = matchIdx >= 0 ? fq.a[matchIdx][1] : 0;
+    if (playSound) { if (matchIdx >= 0) playDing(); else playBuzz(); }
+  } else {
+    d.p2Checked = true;
+    if (matchIdx >= 0 && matchIdx === d.p1MatchIdx) {
+      d.p2Dup = true;
+      d.p2MatchIdx = matchIdx;
+      d.s2 = 0;
+      if (playSound) playBuzz();
+      showToast(`DUPLICATE! "${fq.a[matchIdx][0]}" was already used by Player 1!`);
+    } else {
+      d.p2Dup = false;
+      d.p2MatchIdx = matchIdx;
+      d.s2 = matchIdx >= 0 ? fq.a[matchIdx][1] : 0;
+      if (playSound) { if (matchIdx >= 0) playDing(); else playBuzz(); }
+    }
+  }
+  updateFastTotals();
+  updateFastRowStatus(idx);
+}
+
+function updateFastRowStatus(idx) {
+  const fq = state.fmQuestions[idx];
+  const d = state.fmData[idx];
+  if (!fq || !d) return;
+  [1, 2].forEach(player => {
+    const isP1 = player === 1;
+    const pill = document.getElementById(`fm-pill-${idx}-${player}`);
+    const badge = document.getElementById(`fm-badge-${idx}-${player}`);
+    if (!pill || !badge) return;
+
+    const checked = isP1 ? d.p1Checked : d.p2Checked;
+    const mIdx = isP1 ? d.p1MatchIdx : d.p2MatchIdx;
+    const score = isP1 ? d.s1 : d.s2;
+    const isDup = !isP1 && d.p2Dup;
+
+    pill.textContent = checked ? score : '—';
+    pill.className = 'fm-score-pill' + (checked ? (isDup ? ' dup' : (mIdx >= 0 ? ' hit' : ' miss')) : '');
+    if (!checked) {
+      badge.textContent = 'Press Enter to auto-score';
+      badge.className = 'fm-match-badge';
+    } else if (isDup) {
+      badge.textContent = `DUPLICATE — try another answer!`;
+      badge.className = 'fm-match-badge dup';
+    } else if (mIdx >= 0) {
+      badge.textContent = `✓ ${fq.a[mIdx][0]} (+${score})`;
+      badge.className = 'fm-match-badge hit';
+    } else {
+      badge.textContent = '✗ Not on the board (0)';
+      badge.className = 'fm-match-badge miss';
+    }
+  });
+}
+
+function renderFastMoney() {
+  const grid = $('fm-grid');
+  grid.innerHTML = '';
+
+  state.fmQuestions.forEach((fq, i) => {
+    const d = state.fmData[i];
+    if (d.p1Checked === undefined) {
+      d.p1MatchIdx = -1; d.p1Checked = false;
+      d.p2MatchIdx = -1; d.p2Checked = false; d.p2Dup = false;
+    }
+    const row = document.createElement('div');
+    row.className = 'fm-row';
+
+    const ref = fq.a.map(([ans, pts]) => `${ans} (${pts})`).join(' · ');
+    row.innerHTML = `
+      <div>
+        <div class="fm-q" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+          <span>${i + 1}. ${escapeHtml(fq.q)}</span>
+          <button type="button" class="chip-btn fm-swap-btn" data-swap-i="${i}" title="Replace this Fast Money question" style="padding:2px 7px;font-size:0.72rem;flex-shrink:0;">↻ Swap</button>
+        </div>
+        <div class="fm-ref-list ${state.fmShowKey ? 'show' : ''}">${escapeHtml(ref)}</div>
+      </div>
+      <div class="fm-player-wrap">
+        ${state.fmHideP1
+          ? '<div class="fm-hidden-ans">Player 1 hidden</div>'
+          : `<div class="fm-player-cell">
+               <input type="text" placeholder="P1 answer + Enter" value="${escapeHtml(d.p1)}" data-i="${i}" data-p="1" id="fm-inp-${i}-1">
+               <div class="fm-score-pill" id="fm-pill-${i}-1">—</div>
+             </div>
+             <div class="fm-match-badge" id="fm-badge-${i}-1">Press Enter to auto-score</div>`
+        }
+      </div>
+      <div class="fm-player-wrap">
+        <div class="fm-player-cell">
+          <input type="text" placeholder="P2 answer + Enter" value="${escapeHtml(d.p2)}" data-i="${i}" data-p="2" id="fm-inp-${i}-2">
+          <div class="fm-score-pill" id="fm-pill-${i}-2">—</div>
+        </div>
+        <div class="fm-match-badge" id="fm-badge-${i}-2">Press Enter to auto-score</div>
+      </div>
+    `;
+    row.querySelectorAll('input[type="text"]').forEach(inp => {
+      inp.addEventListener('input', (e) => {
+        const idx = Number(e.target.dataset.i);
+        const p = Number(e.target.dataset.p);
+        state.fmData[idx][p === 1 ? 'p1' : 'p2'] = e.target.value;
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          ensureAudio();
+          const idx = Number(e.target.dataset.i);
+          const p = Number(e.target.dataset.p);
+          scoreFastMoneyEntry(idx, p, true);
+          // Move to next question for the same player (or keep focus if P2 duplicate!)
+          if (p === 2 && state.fmData[idx].p2Dup) {
+            e.target.select();
+            return;
+          }
+          const nextInp = document.getElementById(`fm-inp-${idx + 1}-${p}`);
+          if (nextInp) nextInp.focus();
+        }
+      });
+      inp.addEventListener('blur', (e) => {
+        const idx = Number(e.target.dataset.i);
+        const p = Number(e.target.dataset.p);
+        const val = e.target.value.trim();
+        if (val) scoreFastMoneyEntry(idx, p, false);
+      });
+    });
+    const swBtn = row.querySelector('.fm-swap-btn');
+    if (swBtn) swBtn.addEventListener('click', () => replaceFastMoneyQuestion(i));
+    grid.appendChild(row);
+    updateFastRowStatus(i);
+  });
+
+  $('btn-fm-hide-p1').textContent = state.fmHideP1 ? 'Show P1 Answers' : 'Hide P1 Answers';
+  $('btn-fm-show-key').textContent = state.fmShowKey ? 'Hide Host Answer Key' : 'Show Host Answer Key';
+  updateFastTotals();
+}
+
+function updateFastTotals() {
+  const p1 = state.fmData.reduce((s, d) => s + (Number(d.s1) || 0), 0);
+  const p2 = state.fmData.reduce((s, d) => s + (Number(d.s2) || 0), 0);
+  const total = p1 + p2;
+  $('fm-p1-total').textContent = p1;
+  $('fm-p2-total').textContent = p2;
+  $('fm-combined').textContent = total;
+  const badge = $('fm-win-badge');
+  const p2Done = state.fmData.length > 0 && state.fmData.every(d => d.p2Checked && !d.p2Dup);
+  if (p2Done && total >= 200) {
+    if (badge.textContent !== '🎉 WINNER!') {
+      playFanfare();
+      launchConfetti();
+    }
+    badge.textContent = '🎉 WINNER!';
+    badge.style.color = '#5cff9d';
+  } else {
+    badge.textContent = '';
+  }
+}
+
+function setFmTime(sec) {
+  stopFmTimer();
+  state.fmSeconds = sec;
+  $('fm-clock').textContent = sec;
+  $('fm-clock').classList.toggle('low', sec <= 5);
+}
+
+function stopFmTimer() {
+  if (state.fmTimerId) {
+    clearInterval(state.fmTimerId);
+    state.fmTimerId = null;
+  }
+  state.fmRunning = false;
+  $('btn-fm-toggle').textContent = 'Start Timer';
+}
+
+function toggleFmTimer() {
+  if (state.fmRunning) {
+    stopFmTimer();
+    return;
+  }
+  if (state.fmSeconds <= 0) setFmTime(20);
+  state.fmRunning = true;
+  $('btn-fm-toggle').textContent = 'Pause';
+  state.fmTimerId = setInterval(() => {
+    state.fmSeconds -= 1;
+    $('fm-clock').textContent = Math.max(0, state.fmSeconds);
+    $('fm-clock').classList.toggle('low', state.fmSeconds <= 5);
+    if (state.fmSeconds <= 0) {
+      stopFmTimer();
+      playBuzz();
+      showToast("Time's up!");
+    }
+  }, 1000);
+}
+
+// --- CONFETTI (pure canvas) ---
+let confettiPieces = [];
+let confettiRaf = null;
+function launchConfetti() {
+  const c = $('confetti-canvas');
+  const ctx = c.getContext('2d');
+  c.width = window.innerWidth;
+  c.height = window.innerHeight;
+  const colors = ['#ffc20e', '#ff4d4d', '#ffffff', '#2ecc71', '#38bdf8'];
+  confettiPieces = Array.from({ length: 110 }, () => ({
+    x: Math.random() * c.width,
+    y: -20 - Math.random() * c.height * 0.4,
+    r: 5 + Math.random() * 6,
+    dx: (Math.random() - 0.5) * 4,
+    dy: 2.5 + Math.random() * 4,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    rot: Math.random() * Math.PI
+  }));
+  if (confettiRaf) cancelAnimationFrame(confettiRaf);
+  let frames = 0;
+  function step() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    confettiPieces.forEach(p => {
+      p.x += p.dx;
+      p.y += p.dy;
+      p.rot += 0.08;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 1.4);
+      ctx.restore();
+    });
+    frames++;
+    if (frames < 210) confettiRaf = requestAnimationFrame(step);
+    else ctx.clearRect(0, 0, c.width, c.height);
+  }
+  step();
+}
+
+function openGameOver() {
+  syncTeamNames('board');
+  $('over-t1-name').textContent = state.t1Name;
+  $('over-t2-name').textContent = state.t2Name;
+  $('over-t1-score').textContent = state.t1Score;
+  $('over-t2-score').textContent = state.t2Score;
+  if (state.t1Score > state.t2Score) $('winner-name').textContent = `${state.t1Name} Wins!`;
+  else if (state.t2Score > state.t1Score) $('winner-name').textContent = `${state.t2Name} Wins!`;
+  else $('winner-name').textContent = "It's a Tie!";
+  showScreen('screen-over');
+  playFanfare();
+  launchConfetti();
+}
+
+// --- FACE-OFF PREP & GIANT BUZZER ARENA ---
+let faceoffPrepMode = true;
+let faceoffLocked = false;
+
+function openFaceoffPrep() {
+  const q = currentQ();
+  faceoffPrepMode = true;
+  faceoffLocked = false;
+  const scr = $('screen-faceoff');
+  scr.classList.remove('live', 'prep');
+  scr.classList.add('prep');
+  $('fo-badge').textContent = state.isSuddenDeath
+    ? `SUDDEN DEATH • #1 Top Answer Only!`
+    : `${q.setName ? q.setName + ' • ' : ''}Question ${state.index + 1} of ${state.deck.length} — Face-Off Prep`;
+  $('fo-headline').textContent = state.isSuddenDeath ? 'Tiebreaker Face-Off!' : 'Get Your Hands Ready!';
+  $('fo-sub').innerHTML = 'Desktop: Rest fingers on <strong>A</strong> or <strong>L</strong>. Mobile: Place thumbs inside your ghost buzzer pad below. Press <strong>SPACEBAR</strong> to reveal the question!';
+  $('fo-t1-name').textContent = state.t1Name;
+  $('fo-t2-name').textContent = state.t2Name;
+  $('fo-t1-hint').textContent = 'Ghost pad — wait for question';
+  $('fo-t2-hint').textContent = 'Ghost pad — wait for question';
+  $('fo-pad-1').className = 'fo-pad team1';
+  $('fo-pad-2').className = 'fo-pad team2';
+  $('btn-fo-reveal').style.display = 'inline-block';
+  showScreen('screen-faceoff');
+}
+
+function revealFaceoffQuestion() {
+  if (!faceoffPrepMode) return;
+  ensureAudio();
+  faceoffPrepMode = false;
+  faceoffLocked = false;
+  const q = currentQ();
+  const scr = $('screen-faceoff');
+  scr.classList.remove('prep');
+  scr.classList.add('live');
+  $('fo-badge').textContent = 'LIVE FACE-OFF — BUZZ IN NOW!';
+  $('fo-headline').textContent = q.q;
+  $('fo-sub').textContent = 'First player to hit A / L or tap their giant buzzer gets to answer!';
+  $('fo-t1-hint').textContent = 'TAP OR PRESS A!';
+  $('fo-t2-hint').textContent = 'TAP OR PRESS L!';
+  $('btn-fo-reveal').style.display = 'none';
+  playDing();
+}
+
+function arenaBuzz(team) {
+  if (faceoffPrepMode || faceoffLocked) return;
+  ensureAudio();
+  faceoffLocked = true;
+  playBuzzerSound(team);
+  state.faceoffBuzzer = team;
+  state.activeTurnTeam = team;
+  $('fo-badge').textContent = 'BUZZER LOCKED!';
+  $('fo-sub').textContent = `${teamLabel(team)} buzzed in first! Opening board...`;
+  $('fo-pad-' + team).classList.add('winner');
+  $('fo-pad-' + (team === 1 ? 2 : 1)).classList.add('locked-out');
+  setTimeout(() => {
+    renderBoard();
+    renderPhaseBanner();
+    showScreen('screen-game');
+    const inp = $('guess-input');
+    if (inp) { inp.value = ''; inp.focus(); }
+  }, 650);
+}
+
+$('btn-fo-reveal').addEventListener('click', revealFaceoffQuestion);
+$('fo-pad-1').addEventListener('click', () => arenaBuzz(1));
+$('fo-pad-2').addEventListener('click', () => arenaBuzz(2));
+$('btn-fo-skip').addEventListener('click', () => {
+  renderBoard();
+  renderPhaseBanner();
+  showScreen('screen-game');
+});
+$('btn-fo-home').addEventListener('click', () => {
+  showScreen('screen-title');
+  requestAnimationFrame(fitTitleToOval);
+});
+
+function playBuzzerSound(team) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const base = team === 1 ? 520 : 660;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(base, now);
+  osc.frequency.exponentialRampToValueAtTime(base * 1.15, now + 0.14);
+  gain.gain.setValueAtTime(0.14, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.24);
+}
+
+function teamLabel(team) {
+  return team === 1 ? state.t1Name : state.t2Name;
+}
+
+function triggerBuzz(team) {
+  if (state.phase !== 'faceoff' || state.faceoffBuzzer !== null) return;
+  pushUndo(`${teamLabel(team)} buzzed in`);
+  ensureAudio();
+  playBuzzerSound(team);
+  state.faceoffBuzzer = team;
+  state.activeTurnTeam = team;
+  renderPhaseBanner();
+  renderScores();
+  const inp = $('guess-input');
+  if (inp) { inp.value = ''; inp.focus(); }
+}
+
+function finalizeRound(winnerTeam, reason) {
+  if (state.awarded) return;
+  const pot = calcPot();
+  if (winnerTeam === 1) state.t1Score += pot;
+  else state.t2Score += pot;
+  state.awarded = true;
+  state.playedIds.add(currentQ().id);
+  state.phase = 'round_over';
+  state.activeTurnTeam = winnerTeam;
+  state.roundWinnerText = `${teamLabel(winnerTeam)} wins +${pot} pts! (${reason})`;
+  playFanfare();
+  if (pot > 0) launchConfetti();
+  renderScores();
+  renderBoard();
+  renderPhaseBanner();
+}
+
+function renderPhaseBanner() {
+  const banner = $('phase-banner');
+  const form = $('guess-form');
+  const inp = $('guess-input');
+  if (!banner) return;
+  banner.className = 'phase-banner';
+
+  if (state.phase === 'faceoff') {
+    if (state.faceoffBuzzer === null) {
+      banner.innerHTML = `
+        <span>FACE-OFF! Buzz in:</span>
+        <button type="button" class="buzz-btn" id="btn-buzz-1">A &mdash; ${escapeHtml(state.t1Name)}</button>
+        <button type="button" class="buzz-btn key-l" id="btn-buzz-2">L &mdash; ${escapeHtml(state.t2Name)}</button>
+      `;
+      $('btn-buzz-1').addEventListener('click', () => triggerBuzz(1));
+      $('btn-buzz-2').addEventListener('click', () => triggerBuzz(2));
+      form.style.opacity = '0.45';
+      inp.disabled = true;
+      inp.placeholder = 'Press A or L on the keyboard to buzz in first...';
+    } else {
+      const who = teamLabel(state.faceoffBuzzer);
+      const isSecond = state.faceoffFirstTeam !== null;
+      banner.innerHTML = `<span>${escapeHtml(who)} buzzed in! ${isSecond ? 'Answer higher to take control!' : 'Give your face-off answer!'}</span>`;
+      form.style.opacity = '1';
+      inp.disabled = false;
+      inp.placeholder = `${who}'s answer — press Enter...`;
+    }
+  } else if (state.phase === 'play_or_pass') {
+    const winName = teamLabel(state.controllingTeam);
+    banner.innerHTML = `
+      <span>${escapeHtml(winName)} won the face-off!</span>
+      <button type="button" class="play-pass-btn play" id="btn-choose-play">PLAY</button>
+      <button type="button" class="play-pass-btn pass" id="btn-choose-pass">PASS</button>
+    `;
+    $('btn-choose-play').addEventListener('click', () => {
+      pushUndo('Choose PLAY');
+      state.phase = 'playing';
+      state.activeTurnTeam = state.controllingTeam;
+      state.strikes = 0;
+      renderPhaseBanner();
+      renderScores();
+      inp.focus();
+    });
+    $('btn-choose-pass').addEventListener('click', () => {
+      pushUndo('Choose PASS');
+      state.controllingTeam = state.controllingTeam === 1 ? 2 : 1;
+      state.phase = 'playing';
+      state.activeTurnTeam = state.controllingTeam;
+      state.strikes = 0;
+      renderPhaseBanner();
+      renderScores();
+      inp.focus();
+    });
+    form.style.opacity = '0.45';
+    inp.disabled = true;
+    inp.placeholder = 'Choose PLAY or PASS above...';
+  } else if (state.phase === 'playing') {
+    const left = 3 - state.strikes;
+    banner.innerHTML = `<span>${escapeHtml(teamLabel(state.controllingTeam))} is PLAYING &mdash; ${left} strike${left === 1 ? '' : 's'} left before steal!</span>`;
+    form.style.opacity = '1';
+    inp.disabled = false;
+    inp.placeholder = `${teamLabel(state.controllingTeam)}'s answer — press Enter...`;
+  } else if (state.phase === 'steal') {
+    const stealer = state.controllingTeam === 1 ? 2 : 1;
+    banner.classList.add('steal');
+    banner.innerHTML = `<span>THREE STRIKES! ${escapeHtml(teamLabel(stealer))} &mdash; ONE GUESS TO STEAL THE POT!</span>`;
+    form.style.opacity = '1';
+    inp.disabled = false;
+    inp.placeholder = `${teamLabel(stealer)}'s STEAL answer — press Enter...`;
+  } else if (state.phase === 'round_over') {
+    banner.classList.add('round-over');
+    const isTvFinale = state.tvRulesOn && !state.isSuddenDeath && (state.index % 4 === 3);
+    const isLastInDeck = state.index >= state.deck.length - 1;
+    const isTieAtFinale = (isTvFinale || state.isSuddenDeath) && (state.t1Score === state.t2Score);
+    const goToFast = (isTvFinale || state.isSuddenDeath || isLastInDeck) && !isTieAtFinale;
+    const matchLeader = state.t1Score > state.t2Score ? state.t1Name : (state.t2Score > state.t1Score ? state.t2Name : 'Winning Team');
+
+    let actionButtons = `<button type="button" class="chip-btn" id="btn-phase-reveal">Reveal Remaining</button>`;
+    if (isTieAtFinale) {
+      actionButtons += `
+        <button type="button" class="play-pass-btn play" id="btn-phase-sudden" style="padding:7px 18px;font-size:0.88rem;background:linear-gradient(180deg,#ff6b4a,#d62828);color:#fff;">Sudden Death (Top Answer) &rarr;</button>
+        <button type="button" class="chip-btn" id="btn-phase-fast">Skip to Fast Money</button>`;
+    } else if (goToFast) {
+      actionButtons += `
+        <button type="button" class="play-pass-btn play" id="btn-phase-fast" style="padding:7px 18px;font-size:0.88rem;background:linear-gradient(180deg,#ffd13b,#f5a600);color:#06182c;">Go to Fast Money &rarr;</button>
+        <button type="button" class="chip-btn" id="btn-phase-newgame">New Game</button>`;
+    } else {
+      actionButtons += `<button type="button" class="play-pass-btn play" id="btn-phase-next" style="padding:6px 16px;font-size:0.86rem;">Next Question &rarr;</button>`;
+    }
+
+    const tailText = isTieAtFinale
+      ? ` &bull; <strong>IT'S A TIE (${state.t1Score}&ndash;${state.t2Score})!</strong>`
+      : (goToFast ? ` &bull; ${escapeHtml(matchLeader)} advances to Fast Money!` : '');
+
+    banner.innerHTML = `<span>${escapeHtml(state.roundWinnerText)}${tailText}</span>${actionButtons}`;
+    $('btn-phase-reveal').addEventListener('click', () => {
+      pushUndo('Reveal Remaining');
+      activeAnswers(currentQ()).forEach((_, i) => state.revealed.add(i));
+      renderBoard();
+    });
+    if ($('btn-phase-sudden')) {
+      $('btn-phase-sudden').addEventListener('click', () => {
+        ensureAudio();
+        startSuddenDeath();
+      });
+    }
+    if ($('btn-phase-fast')) {
+      $('btn-phase-fast').addEventListener('click', () => {
+        ensureAudio();
+        openFastMoneyForWinner();
+      });
+    }
+    if ($('btn-phase-newgame')) {
+      $('btn-phase-newgame').addEventListener('click', () => {
+        ensureAudio();
+        launchGame(state.gameMode || 'tv', state.activeCategory || 'Christmas', true);
+      });
+    }
+    if ($('btn-phase-next')) {
+      $('btn-phase-next').addEventListener('click', () => {
+        state.isSuddenDeath = false;
+        loadQuestion(state.index + 1, true);
+        openFaceoffPrep();
+      });
+    }
+    form.style.opacity = '0.45';
+    inp.disabled = true;
+    inp.placeholder = isTieAtFinale ? 'Tie game — launch Sudden Death above!' : (goToFast ? 'Game complete — continue to Fast Money!' : 'Round complete — click Next Question!');
+  }
+}
+
+// --- SMART ANSWER MATCHER (TYPE & HIT ENTER) ---
+const STOP_WORDS = new Set(['the','a','an','of','on','in','to','for','and','or','my','your','his','her','its','at','with','is','are','you']);
+
+function normalizePhrase(str) {
+  return String(str || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s\/]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function tokenizePhrase(str) {
+  return normalizePhrase(str)
+    .split(/[\s\/]+/)
+    .filter(w => w && !STOP_WORDS.has(w));
+}
+
+function findMatchingAnswerIndex(guess, q) {
+  return findMatchingAnswerIndexInList(guess, activeAnswers(q));
+}
+
+function findMatchingAnswerIndexInList(guess, list) {
+  const gNorm = normalizePhrase(guess);
+  if (!gNorm || !list) return -1;
+  const gTokens = tokenizePhrase(guess);
+
+  let bestIdx = -1;
+  let bestScore = 0;
+
+  list.forEach(([ansText], idx) => {
+    const variants = ansText.split('/').map(v => normalizePhrase(v)).filter(Boolean);
+    variants.push(normalizePhrase(ansText));
+
+    variants.forEach(v => {
+      if (!v) return;
+      // 1. Exact normalized match
+      if (gNorm === v) { bestIdx = idx; bestScore = 1.0; return; }
+
+      const vTokens = tokenizePhrase(v);
+      if (!gTokens.length || !vTokens.length) return;
+
+      // 2. Exact content-token match (ignores articles/prepositions like "the", "a", "on")
+      const vSet = new Set(vTokens);
+      const exactHitsOnGuess = gTokens.filter(gt =>
+        vSet.has(gt) || vTokens.some(vt => gt.length >= 4 && vt.length >= 4 && (vt === gt + 's' || gt === vt + 's'))
+      ).length;
+      const recallOnGuess = exactHitsOnGuess / gTokens.length;
+      const recallOnAns = exactHitsOnGuess / vTokens.length;
+
+      if (exactHitsOnGuess === gTokens.length && exactHitsOnGuess === vTokens.length && gTokens.length === vTokens.length) {
+        if (0.96 > bestScore) { bestScore = 0.96; bestIdx = idx; }
+        return;
+      }
+
+      // 3. Reject when the player gave MORE meaningful words than the answer
+      //    (prevents "elf on a shelf" from falsely matching "Elf", or "christmas tree skirt" matching "Tree")
+      if (gTokens.length > vTokens.length) return;
+
+      // 4. Guess is a shorter/partial phrase inside a longer answer (word-boundary safe)
+      //    Require nearly every content word the player said to appear in the answer.
+      if (exactHitsOnGuess >= 1 && recallOnGuess >= 0.75) {
+        const sc = 0.65 + (recallOnGuess * 0.2) + (recallOnAns * 0.1);
+        if (sc > bestScore) { bestScore = sc; bestIdx = idx; }
+      }
+    });
+  });
+
+  return bestScore >= 0.75 ? bestIdx : -1;
+}
+
+$('guess-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  ensureAudio();
+  const inp = $('guess-input');
+  const guess = inp.value.trim();
+  if (!guess) return;
+  const q = currentQ();
+  const matchIdx = findMatchingAnswerIndex(guess, q);
+  pushUndo(`Answer "${guess.slice(0, 18)}"`);
+  inp.value = '';
+
+  if (state.phase === 'faceoff') {
+    const team = state.faceoffBuzzer;
+    if (team === null) return;
+    const other = team === 1 ? 2 : 1;
+
+    if (state.faceoffFirstTeam === null) {
+      // FIRST team answering in face-off
+      if (matchIdx === 0) {
+        state.revealed.add(0);
+        playDing();
+        if (state.isSuddenDeath) {
+          renderBoard();
+          finalizeRound(team, `SUDDEN DEATH #1 ANSWER: ${q.a[0][0]}!`);
+          return;
+        }
+        state.controllingTeam = team;
+        state.phase = 'play_or_pass';
+        renderBoard();
+        renderPhaseBanner();
+        showToast(`#1 TOP ANSWER! ${teamLabel(team)} chooses Play or Pass!`);
+      } else if (matchIdx > 0) {
+        state.revealed.add(matchIdx);
+        playDing();
+        state.faceoffFirstTeam = team;
+        state.faceoffFirstRank = matchIdx;
+        state.faceoffBuzzer = other;
+        state.activeTurnTeam = other;
+        renderBoard();
+        renderPhaseBanner();
+        showToast(`#${matchIdx + 1} ${q.a[matchIdx][0]}! ${teamLabel(other)}, beat it!`);
+      } else {
+        playBuzz();
+        state.faceoffFirstTeam = team;
+        state.faceoffFirstRank = 999; // missed
+        state.faceoffBuzzer = other;
+        state.activeTurnTeam = other;
+        renderPhaseBanner();
+        showToast(`Not on the board! ${teamLabel(other)}'s turn!`);
+      }
+    } else {
+      // SECOND team answering in face-off
+      const firstTeam = state.faceoffFirstTeam;
+      const firstRank = state.faceoffFirstRank;
+      const activeList = activeAnswers(q);
+      if (matchIdx >= 0 && !state.revealed.has(matchIdx)) {
+        state.revealed.add(matchIdx);
+        playDing();
+        renderBoard();
+        const ansLabel = `#${matchIdx + 1} ${activeList[matchIdx][0]} (${activeList[matchIdx][1]})`;
+        if (state.isSuddenDeath && matchIdx === 0) {
+          finalizeRound(team, `SUDDEN DEATH #1 ANSWER: ${q.a[0][0]}!`);
+          return;
+        }
+        if (matchIdx < firstRank) {
+          state.controllingTeam = team;
+          state.phase = 'play_or_pass';
+          showToast(`✓ ${ansLabel} — ${teamLabel(team)} wins the face-off!`);
+        } else {
+          state.controllingTeam = firstTeam;
+          state.phase = 'play_or_pass';
+          showToast(`✓ ${ansLabel} revealed! ${teamLabel(firstTeam)} still had the higher answer.`);
+        }
+      } else {
+        playBuzz();
+        const fullIdx = findMatchingAnswerIndexInList(guess, q.a);
+        const dupRevealed = matchIdx >= 0 && state.revealed.has(matchIdx);
+        const belowCutoff = matchIdx === -1 && fullIdx >= activeList.length;
+        if (firstRank < 999) {
+          state.controllingTeam = firstTeam;
+          state.phase = 'play_or_pass';
+          if (dupRevealed) {
+            showToast(`Already revealed! ${teamLabel(firstTeam)} wins the face-off!`);
+          } else if (belowCutoff) {
+            showToast(`#${fullIdx + 1} ${q.a[fullIdx][0]} is outside Top ${activeList.length} — ${teamLabel(firstTeam)} wins!`);
+          } else {
+            showToast(`Miss! ${teamLabel(firstTeam)} wins the face-off!`);
+          }
+        } else {
+          // Both missed -> reset face-off buzzers
+          state.faceoffFirstTeam = null;
+          state.faceoffFirstRank = null;
+          state.faceoffBuzzer = null;
+          state.activeTurnTeam = null;
+          showToast('Both missed! Re-opening face-off buzzers!');
+          setTimeout(() => { state.faceoffBuzzer = null; openFaceoffPrep(); }, 900);
+        }
+      }
+      renderPhaseBanner();
+      renderScores();
+    }
+    return;
+  }
+
+  if (state.phase === 'playing') {
+    if (matchIdx === -1) {
+      const fullIdx = findMatchingAnswerIndexInList(guess, q.a);
+      if (fullIdx >= activeAnswers(q).length) {
+        showToast(`#${fullIdx + 1} ${q.a[fullIdx][0]} is outside Top ${activeAnswers(q).length} for this round!`);
+      }
+      const nextStrikes = Math.min(3, state.strikes + 1);
+      flashStrike(nextStrikes);
+      if (nextStrikes >= 3) {
+        state.phase = 'steal';
+        state.activeTurnTeam = state.controllingTeam === 1 ? 2 : 1;
+        renderPhaseBanner();
+        renderScores();
+      } else {
+        renderPhaseBanner();
+      }
+    } else if (state.revealed.has(matchIdx)) {
+      showToast(`Already on the board: ${q.a[matchIdx][0]}`);
+    } else {
+      state.revealed.add(matchIdx);
+      playDing();
+      renderBoard();
+      showToast(`✓ #${matchIdx + 1} ${q.a[matchIdx][0]} (+${q.a[matchIdx][1]})`);
+      if (state.revealed.size >= activeAnswers(q).length) {
+        finalizeRound(state.controllingTeam, 'Cleared the board!');
+      }
+    }
+    inp.focus();
+    return;
+  }
+
+  if (state.phase === 'steal') {
+    const stealer = state.controllingTeam === 1 ? 2 : 1;
+    if (matchIdx >= 0 && !state.revealed.has(matchIdx)) {
+      state.revealed.add(matchIdx);
+      renderBoard();
+      finalizeRound(stealer, `STOLE with #${matchIdx + 1} ${q.a[matchIdx][0]}!`);
+    } else {
+      flashStrike(1);
+      finalizeRound(state.controllingTeam, `Steal missed — ${teamLabel(state.controllingTeam)} keeps the pot!`);
+    }
+    return;
+  }
+});
+
+// Clear guess input when moving to next/prev question
+const _origLoadQ = loadQuestion;
+loadQuestion = function(idx, markPlayed) {
+  _origLoadQ(idx, markPlayed);
+  const inp = $('guess-input');
+  if (inp) inp.value = '';
+};
+
+// --- WIRE EVENTS ---
+$('btn-start-game').addEventListener('click', () => {
+  ensureAudio();
+  syncTeamNames('title');
+  const cat = $('title-category-select').value || 'Christmas';
+  const mode = $('title-mode-select') ? $('title-mode-select').value : 'tv';
+  launchGame(mode, cat, true);
+});
+if ($('title-mode-select')) {
+  $('title-mode-select').addEventListener('change', updateTitleStartLabel);
+}
+if ($('title-category-select')) {
+  $('title-category-select').addEventListener('change', updateTitleStartLabel);
+}
+$('btn-open-fast-title').addEventListener('click', () => {
+  ensureAudio();
+  openFastMoneyForWinner();
+});
+$('btn-open-rules').addEventListener('click', () => $('modal-rules').classList.add('open'));
+$('btn-close-rules').addEventListener('click', () => $('modal-rules').classList.remove('open'));
+
+$('t1-name').addEventListener('input', () => syncTeamNames('board'));
+$('t2-name').addEventListener('input', () => syncTeamNames('board'));
+
+$('btn-home').addEventListener('click', () => { showScreen('screen-title'); requestAnimationFrame(fitTitleToOval); });
+$('btn-picker').addEventListener('click', () => {
+  renderPicker();
+  $('modal-picker').classList.add('open');
+});
+$('btn-close-picker').addEventListener('click', () => $('modal-picker').classList.remove('open'));
+$('btn-filter-all').addEventListener('click', () => {
+  state.pickerFilter = 'all';
+  $('btn-filter-all').classList.add('active');
+  $('btn-filter-checked').classList.remove('active');
+  renderPicker();
+});
+$('btn-filter-checked').addEventListener('click', () => {
+  state.pickerFilter = 'checked';
+  $('btn-filter-checked').classList.add('active');
+  $('btn-filter-all').classList.remove('active');
+  renderPicker();
+});
+
+['1','2','3'].forEach(m => {
+  $('btn-mult-' + m).addEventListener('click', () => {
+    state.mult = Number(m);
+    renderScores();
+  });
+});
+
+$('btn-tv-caps').addEventListener('click', () => {
+  state.tvRulesOn = !state.tvRulesOn;
+  $('btn-tv-caps').textContent = `TV Rules: ${state.tvRulesOn ? 'On' : 'Off'}`;
+  $('btn-tv-caps').classList.toggle('active', state.tvRulesOn);
+  if (state.tvRulesOn) state.mult = getTvRoundConfig(state.index).mult;
+  state.revealed = new Set();
+  renderBoard();
+  renderPhaseBanner();
+  showToast(state.tvRulesOn ? 'TV Rules On (6/6/5/4 & auto multipliers)' : 'TV Rules Off (all sheet answers shown)');
+});
+
+$('btn-reveal-all').addEventListener('click', () => {
+  pushUndo('Reveal All');
+  const list = activeAnswers(currentQ());
+  list.forEach((_, i) => state.revealed.add(i));
+  playDing();
+  renderBoard();
+});
+
+function toggleSound() {
+  soundOn = !soundOn;
+  const label = `Sound: ${soundOn ? 'On' : 'Off'}`;
+  $('btn-sound').textContent = label;
+  $('btn-fm-sound').textContent = label;
+}
+$('btn-sound').addEventListener('click', toggleSound);
+$('btn-fm-sound').addEventListener('click', toggleSound);
+
+$('btn-x1').addEventListener('click', () => flashStrike(1));
+$('btn-x2').addEventListener('click', () => flashStrike(2));
+$('btn-x3').addEventListener('click', () => flashStrike(3));
+$('x-overlay').addEventListener('click', () => $('x-overlay').classList.remove('show'));
+$('btn-clear-strikes').addEventListener('click', () => { state.strikes = 0; renderScores(); });
+
+$('btn-prev-q').addEventListener('click', () => loadQuestion(state.index - 1, false));
+$('btn-next-q').addEventListener('click', () => {
+  ensureAudio();
+  if (isAtTieGate()) {
+    startSuddenDeath();
+  } else if (isAtFastMoneyGate()) {
+    openFastMoneyForWinner();
+  } else {
+    pushUndo('Next question');
+    state.isSuddenDeath = false;
+    loadQuestion(state.index + 1, true);
+    openFaceoffPrep();
+  }
+});
+// Awarding is automatic via TV-show flow
+$('btn-game-over').addEventListener('click', openGameOver);
+
+$('btn-fast-money').addEventListener('click', () => {
+  ensureAudio();
+  openFastMoneyForWinner();
+});
+$('btn-fm-back').addEventListener('click', () => {
+  stopFmTimer();
+  showScreen('screen-game');
+});
+$('btn-fm-shuffle').addEventListener('click', pickFiveFastMoney);
+$('btn-fm-hide-p1').addEventListener('click', () => {
+  state.fmHideP1 = !state.fmHideP1;
+  renderFastMoney();
+});
+$('btn-fm-show-key').addEventListener('click', () => {
+  state.fmShowKey = !state.fmShowKey;
+  renderFastMoney();
+});
+$('btn-fm-t20').addEventListener('click', () => setFmTime(20));
+$('btn-fm-t30').addEventListener('click', () => setFmTime(30));
+$('btn-fm-toggle').addEventListener('click', toggleFmTimer);
+
+$('btn-over-fast').addEventListener('click', () => {
+  ensureAudio();
+  openFastMoneyForWinner();
+});
+$('btn-over-resume').addEventListener('click', () => showScreen('screen-game'));
+$('btn-over-new').addEventListener('click', () => {
+  state.t1Score = 0;
+  state.t2Score = 0;
+  state.playedIds.clear();
+  state.mult = 1;
+  loadQuestion(0, false);
+  showScreen('screen-title');
+});
+
+// Keyboard shortcuts on game screen
+document.addEventListener('keydown', (e) => {
+  if ($('screen-faceoff').classList.contains('active')) {
+    if (e.code === 'Space' && faceoffPrepMode) {
+      e.preventDefault();
+      revealFaceoffQuestion();
+      return;
+    }
+    const fk = e.key.toLowerCase();
+    if (!faceoffPrepMode && !faceoffLocked && (fk === 'a' || fk === 'l')) {
+      e.preventDefault();
+      arenaBuzz(fk === 'a' ? 1 : 2);
+      return;
+    }
+    return;
+  }
+  if (!$('screen-game').classList.contains('active')) return;
+  if (document.querySelector('.modal-backdrop.open')) return;
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (state.phase === 'faceoff' && state.faceoffBuzzer === null && (k === 'a' || k === 'l')) {
+    e.preventDefault();
+    triggerBuzz(k === 'a' ? 1 : 2);
+    return;
+  }
+  if (e.key >= '1' && e.key <= '9') {
+    toggleAnswer(Number(e.key) - 1);
+  } else if (e.key === '0') {
+    toggleAnswer(9);
+  } else if (e.key.toLowerCase() === 'x') {
+    flashStrike(Math.min(3, state.strikes + 1));
+  } else if (e.key.toLowerCase() === 'n') {
+    pushUndo('Next question');
+    loadQuestion(state.index + 1, true);
+  }
+});
+
+// --- ADMIN PANEL ---
+function updateAdminCounts() {
+  const all = getAllMainQuestions();
+  const validIds = new Set(all.map(q => q.id));
+  state.selectedMainIds.forEach(id => { if (!validIds.has(id)) state.selectedMainIds.delete(id); });
+  const m = state.selectedMainIds.size;
+  const f = state.selectedFastIds.size;
+  $('admin-main-count').textContent = `${m}`;
+  $('admin-fast-count').textContent = `${f}`;
+  $('tab-admin-fast').innerHTML = `Fast Money (<span id="admin-fast-count">${f}</span>/${getAllFastMoneyQuestions().length})`;
+  $('admin-footer-main').textContent = m;
+  $('admin-footer-fast').textContent = f;
+  $('tab-admin-main').innerHTML = `Questions (<span id="admin-main-count">${m}</span>)`;
+  updateTitleStartLabel();
+  $('btn-filter-all').textContent = `All (${all.length})`;
+  $('btn-filter-checked').textContent = `Selected (${m})`;
+  $('btn-picker').textContent = `Questions (${all.length})`;
+}
+
+function populateSetFilterDropdown() {
+  const sel = $('admin-main-set-filter');
+  const prev = state.mainSetFilter || 'Christmas';
+  sel.innerHTML = '<option value="Christmas">Christmas (47)</option><option value="Thanksgiving">Thanksgiving (27)</option><option value="Food &amp; Kitchen">Food &amp; Kitchen (12)</option><option value="Everyday Fun">Everyday Fun (12)</option><option value="Travel &amp; Holidays">Travel &amp; Holidays (10)</option>';
+  state.customSets.forEach(cs => {
+    const opt = document.createElement('option');
+    opt.value = cs.name;
+    opt.textContent = `${cs.name} (${cs.questions.length})`;
+    sel.appendChild(opt);
+  });
+  const allOpt = document.createElement('option');
+  allOpt.value = 'all';
+  allOpt.textContent = `All Categories (${getAllMainQuestions().length})`;
+  sel.appendChild(allOpt);
+  sel.value = Array.from(sel.options).some(o => o.value === prev) ? prev : 'Christmas';
+  state.mainSetFilter = sel.value;
+
+  const tSel = $('title-category-select');
+  if (tSel) {
+    const tPrev = tSel.value || 'Christmas';
+    tSel.innerHTML = '';
+    Array.from(sel.options).forEach(o => {
+      const opt = document.createElement('option');
+      opt.value = o.value;
+      opt.textContent = o.textContent;
+      tSel.appendChild(opt);
+    });
+    tSel.value = Array.from(tSel.options).some(o => o.value === tPrev) ? tPrev : 'Christmas';
+    updateTitleStartLabel();
+  }
+}
+
+function renderAdminMainList() {
+  populateSetFilterDropdown();
+  const list = $('admin-main-list');
+  const term = ($('admin-main-search').value || '').trim().toLowerCase();
+  const sf = state.mainSetFilter || 'all';
+  list.innerHTML = '';
+  getAllMainQuestions()
+    .filter(q => (sf === 'all' || q.setName === sf))
+    .filter(q => !term || q.q.toLowerCase().includes(term) || String(q.id).includes(term) || (q.setName || '').toLowerCase().includes(term))
+    .forEach(q => {
+      const row = document.createElement('label');
+      row.className = 'admin-check-row';
+      const isCustom = q.setName && q.setName !== 'Christmas';
+      row.innerHTML = `
+        <input type="checkbox" ${state.selectedMainIds.has(q.id) ? 'checked' : ''} data-id="${q.id}">
+        <div class="admin-check-text">
+          <strong>${isCustom ? '' : '#' + q.id + ' '}</strong>${escapeHtml(q.q)}
+          <span style="color:var(--muted);font-size:0.78rem;">(${q.a.length} answers)</span>
+        </div>
+        ${isCustom ? `<span class="set-tag">${escapeHtml(q.setName)}</span>` : (q.checked ? '<span class="star-tag">Sheet ✓</span>' : '')}
+      `;
+      const cb = row.querySelector('input');
+      cb.addEventListener('change', (e) => {
+        if (e.target.checked) state.selectedMainIds.add(q.id);
+        else state.selectedMainIds.delete(q.id);
+        updateAdminCounts();
+      });
+      list.appendChild(row);
+    });
+}
+
+function renderAdminFastList() {
+  const list = $('admin-fast-list');
+  list.innerHTML = '';
+  const fsf = ($('admin-fast-set-filter') ? $('admin-fast-set-filter').value : 'Christmas');
+  getAllFastMoneyQuestions().filter(q => fsf === 'all' || q.setName === fsf).forEach(q => {
+    const row = document.createElement('label');
+    row.className = 'admin-check-row';
+    const isTg = q.setName === 'Thanksgiving';
+    row.innerHTML = `
+      <input type="checkbox" ${state.selectedFastIds.has(q.id) ? 'checked' : ''} data-id="${q.id}">
+      <div class="admin-check-text">
+        <strong>${isTg ? 'TG FM' : 'FM #' + q.id}</strong> ${escapeHtml(q.q)}
+        <span style="color:var(--muted);font-size:0.78rem;">(${q.a.length} answers)</span>
+      </div>
+      <span class="${isTg ? 'set-tag' : 'star-tag'}">${q.setName}</span>
+    `;
+    const cb = row.querySelector('input');
+    cb.addEventListener('change', (e) => {
+      if (e.target.checked) state.selectedFastIds.add(q.id);
+      else state.selectedFastIds.delete(q.id);
+      updateAdminCounts();
+    });
+    list.appendChild(row);
+  });
+}
+
+function switchAdminTab(tab) {
+  ['general','main','fast','sets'].forEach(t => {
+    $('tab-admin-' + t).classList.toggle('active', t === tab);
+    $('admin-sec-' + t).classList.toggle('active', t === tab);
+  });
+}
+
+function openAdmin(tab) {
+  $('admin-title-input').value = state.gameTitle;
+  $('admin-t1-input').value = state.t1Name;
+  $('admin-t2-input').value = state.t2Name;
+  renderAdminMainList();
+  renderAdminFastList();
+  renderCustomSetsUI();
+  updateAdminCounts();
+  switchAdminTab(tab || 'general');
+  $('modal-admin').classList.add('open');
+}
+
+function applyAdminSettingsFromModal() {
+  state.gameTitle = $('admin-title-input').value.trim() || DEFAULT_TITLE;
+  state.t1Name = $('admin-t1-input').value.trim() || 'Team 1';
+  state.t2Name = $('admin-t2-input').value.trim() || 'Team 2';
+  applyTitleAndNames();
+  const chosenFast = getAllFastMoneyQuestions().filter(q => state.selectedFastIds.has(q.id));
+  if (chosenFast.length > 0) {
+    state.fmQuestions = chosenFast.slice(0, 5);
+    state.fmData = state.fmQuestions.map(() => ({ p1:'', s1:0, p1MatchIdx:-1, p1Checked:false, p2:'', s2:0, p2MatchIdx:-1, p2Checked:false, p2Dup:false }));
+  }
+  saveAdminSettings();
+  updateAdminCounts();
+}
+
+$('btn-open-admin-title').addEventListener('click', () => openAdmin('general'));
+$('btn-open-admin-game').addEventListener('click', () => openAdmin('main'));
+$('btn-close-admin').addEventListener('click', () => $('modal-admin').classList.remove('open'));
+$('tab-admin-general').addEventListener('click', () => switchAdminTab('general'));
+$('tab-admin-main').addEventListener('click', () => switchAdminTab('main'));
+$('tab-admin-fast').addEventListener('click', () => switchAdminTab('fast'));
+$('admin-main-search').addEventListener('input', renderAdminMainList);
+
+$('btn-admin-main-all').addEventListener('click', () => {
+  const sf = state.mainSetFilter || 'Christmas';
+  getAllMainQuestions().filter(q => sf === 'all' || q.setName === sf).forEach(q => state.selectedMainIds.add(q.id));
+  renderAdminMainList();
+  updateAdminCounts();
+});
+$('btn-admin-main-checked').addEventListener('click', () => {
+  state.selectedMainIds = new Set(MAIN_QUESTIONS.filter(q => q.checked).map(q => q.id));
+  renderAdminMainList();
+  updateAdminCounts();
+});
+$('btn-admin-main-none').addEventListener('click', () => {
+  const sf = state.mainSetFilter || 'Christmas';
+  getAllMainQuestions().filter(q => sf === 'all' || q.setName === sf).forEach(q => state.selectedMainIds.delete(q.id));
+  renderAdminMainList();
+  updateAdminCounts();
+});
+
+$('btn-admin-fast-all').addEventListener('click', () => {
+  const fsf = $('admin-fast-set-filter').value;
+  getAllFastMoneyQuestions().filter(q => fsf === 'all' || q.setName === fsf).forEach(q => state.selectedFastIds.add(q.id));
+  renderAdminFastList();
+  updateAdminCounts();
+});
+$('btn-admin-fast-rand5').addEventListener('click', () => {
+  const fsf = $('admin-fast-set-filter').value;
+  const pool = getAllFastMoneyQuestions().filter(q => fsf === 'all' || q.setName === fsf);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  state.selectedFastIds = new Set(pool.slice(0, 5).map(q => q.id));
+  renderAdminFastList();
+  updateAdminCounts();
+});
+$('btn-admin-fast-none').addEventListener('click', () => {
+  const fsf = $('admin-fast-set-filter').value;
+  getAllFastMoneyQuestions().filter(q => fsf === 'all' || q.setName === fsf).forEach(q => state.selectedFastIds.delete(q.id));
+  renderAdminFastList();
+  updateAdminCounts();
+});
+
+// --- CUSTOM QUESTION SETS ---
+function renderAnswerRows(count) {
+  const wrap = $('new-q-answers');
+  if (!wrap.children.length || count) {
+    wrap.innerHTML = '';
+    for (let i = 0; i < (count || 4); i++) addAnswerRow();
+  }
+}
+
+function addAnswerRow(ansText, ansPts) {
+  const wrap = $('new-q-answers');
+  if (wrap.children.length >= 10) return;
+  const row = document.createElement('div');
+  row.className = 'custom-ans-row';
+  row.innerHTML = `
+    <input type="text" placeholder="Answer ${wrap.children.length + 1}" value="${escapeHtml(ansText || '')}">
+    <input type="number" min="1" max="100" placeholder="Pts" value="${ansPts || ''}">
+    <button type="button" class="chip-btn" style="padding:5px 9px;" title="Remove">×</button>
+  `;
+  row.querySelector('button').addEventListener('click', () => {
+    if (wrap.children.length > 1) row.remove();
+  });
+  wrap.appendChild(row);
+}
+
+function renderCustomSetsUI() {
+  const pills = $('custom-sets-pills');
+  const sel = $('active-custom-set-select');
+  const qList = $('custom-set-q-list');
+  const addCard = $('add-q-card');
+  pills.innerHTML = '';
+  sel.innerHTML = '';
+
+  if (!state.customSets.length) {
+    pills.innerHTML = '<span style="font-size:0.82rem;color:var(--muted);">No custom sets yet — create one above (e.g., Thanksgiving or Our Family).</span>';
+    addCard.style.opacity = '0.55';
+    qList.innerHTML = '<span style="font-size:0.82rem;color:var(--muted);">Create a set above to start adding questions.</span>';
+    $('btn-delete-active-set').disabled = true;
+    $('btn-save-custom-q').disabled = true;
+    renderAnswerRows();
+    return;
+  }
+
+  addCard.style.opacity = '1';
+  $('btn-delete-active-set').disabled = false;
+  $('btn-save-custom-q').disabled = false;
+
+  if (!state.customSets.some(cs => cs.id === state.activeCustomSetId)) {
+    state.activeCustomSetId = state.customSets[0].id;
+  }
+
+  state.customSets.forEach(cs => {
+    const p = document.createElement('button');
+    p.className = 'chip-btn' + (cs.id === state.activeCustomSetId ? ' active' : '');
+    p.textContent = `${cs.name} (${cs.questions.length})`;
+    p.addEventListener('click', () => {
+      state.activeCustomSetId = cs.id;
+      renderCustomSetsUI();
+    });
+    pills.appendChild(p);
+
+    const opt = document.createElement('option');
+    opt.value = cs.id;
+    opt.textContent = cs.name;
+    if (cs.id === state.activeCustomSetId) opt.selected = true;
+    sel.appendChild(opt);
+  });
+
+  const active = state.customSets.find(cs => cs.id === state.activeCustomSetId);
+  qList.innerHTML = '';
+  if (!active || !active.questions.length) {
+    qList.innerHTML = `<span style="font-size:0.82rem;color:var(--muted);">No questions in "${escapeHtml(active ? active.name : '')}" yet. Add one above!</span>`;
+  } else {
+    active.questions.forEach(q => {
+      const item = document.createElement('div');
+      item.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.16);border-radius:8px;padding:8px 10px;';
+      item.innerHTML = `
+        <div style="font-size:0.86rem;"><strong>${escapeHtml(q.q)}</strong> <span style="color:var(--muted);font-size:0.78rem;">(${q.a.length} answers)</span></div>
+        <button class="chip-btn" style="padding:4px 9px;font-size:0.74rem;background:rgba(180,0,0,0.45);">Delete</button>
+      `;
+      item.querySelector('button').addEventListener('click', () => {
+        active.questions = active.questions.filter(x => x.id !== q.id);
+        state.selectedMainIds.delete(q.id);
+        saveAdminSettings();
+        renderCustomSetsUI();
+        renderAdminMainList();
+        updateAdminCounts();
+      });
+      qList.appendChild(item);
+    });
+  }
+  renderAnswerRows();
+}
+
+$('tab-admin-sets').addEventListener('click', () => {
+  renderCustomSetsUI();
+  switchAdminTab('sets');
+});
+$('admin-main-set-filter').addEventListener('change', (e) => {
+  state.mainSetFilter = e.target.value;
+  renderAdminMainList();
+});
+$('admin-fast-set-filter').addEventListener('change', renderAdminFastList);
+$('active-custom-set-select').addEventListener('change', (e) => {
+  state.activeCustomSetId = e.target.value;
+  renderCustomSetsUI();
+});
+$('btn-add-ans-row').addEventListener('click', () => addAnswerRow());
+
+$('btn-create-set').addEventListener('click', () => {
+  const name = $('new-set-name').value.trim();
+  if (!name) { showToast('Enter a set name first.'); return; }
+  if (state.customSets.some(cs => cs.name.toLowerCase() === name.toLowerCase())) {
+    showToast('A set with that name already exists.');
+    return;
+  }
+  const newSet = { id: 'set_' + Date.now(), name, questions: [] };
+  state.customSets.push(newSet);
+  state.activeCustomSetId = newSet.id;
+  $('new-set-name').value = '';
+  saveAdminSettings();
+  renderCustomSetsUI();
+  renderAdminMainList();
+  updateAdminCounts();
+  showToast(`Created set "${name}"!`);
+});
+
+$('btn-delete-active-set').addEventListener('click', () => {
+  const active = state.customSets.find(cs => cs.id === state.activeCustomSetId);
+  if (!active) return;
+  active.questions.forEach(q => state.selectedMainIds.delete(q.id));
+  state.customSets = state.customSets.filter(cs => cs.id !== active.id);
+  state.activeCustomSetId = state.customSets.length ? state.customSets[0].id : null;
+  saveAdminSettings();
+  renderCustomSetsUI();
+  renderAdminMainList();
+  updateAdminCounts();
+  showToast(`Deleted set "${active.name}".`);
+});
+
+$('btn-save-custom-q').addEventListener('click', () => {
+  const active = state.customSets.find(cs => cs.id === state.activeCustomSetId);
+  if (!active) { showToast('Create a set first.'); return; }
+  const qText = $('new-q-text').value.trim();
+  if (!qText) { showToast('Enter a question prompt.'); return; }
+  const answers = [];
+  Array.from($('new-q-answers').children).forEach(row => {
+    const t = row.querySelector('input[type="text"]').value.trim();
+    const p = Number(row.querySelector('input[type="number"]').value) || 0;
+    if (t) answers.push([t, p]);
+  });
+  if (answers.length < 1) { showToast('Add at least 1 answer.'); return; }
+  answers.sort((a, b) => b[1] - a[1]);
+  const newQ = { id: 'c_' + Date.now() + '_' + Math.floor(Math.random()*999), q: qText, a: answers, setName: active.name, checked: false };
+  active.questions.push(newQ);
+  state.selectedMainIds.add(newQ.id);
+  $('new-q-text').value = '';
+  renderAnswerRows(4);
+  saveAdminSettings();
+  renderCustomSetsUI();
+  renderAdminMainList();
+  updateAdminCounts();
+  showToast(`Added to "${active.name}" & selected for play!`);
+});
+
+$('btn-admin-save').addEventListener('click', () => {
+  applyAdminSettingsFromModal();
+  $('modal-admin').classList.remove('open');
+  showToast('Settings saved!');
+});
+
+$('btn-admin-play-selected').addEventListener('click', () => {
+  ensureAudio();
+  applyAdminSettingsFromModal();
+  const chosen = getAllMainQuestions().filter(q => state.selectedMainIds.has(q.id));
+  if (!chosen.length) {
+    showToast('Please check at least 1 main question first.');
+    switchAdminTab('main');
+    return;
+  }
+  state.deck = chosen;
+  loadQuestion(0, false);
+  $('modal-admin').classList.remove('open');
+  openFaceoffPrep();
+  showToast(`Playing ${chosen.length} selected question${chosen.length === 1 ? '' : 's'}!`);
+});
+
+$('btn-admin-reset-defaults').addEventListener('click', () => {
+  state.gameTitle = DEFAULT_TITLE;
+  state.t1Name = 'Team 1';
+  state.t2Name = 'Team 2';
+  state.selectedMainIds = new Set(MAIN_QUESTIONS.filter(q => q.checked).map(q => q.id));
+  state.selectedFastIds = new Set(FAST_MONEY_QUESTIONS.slice(0, 5).map(q => q.id));
+  try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  applyTitleAndNames();
+  renderAdminMainList();
+  renderAdminFastList();
+  updateAdminCounts();
+  showToast('Reset to defaults.');
+});
+
+$('btn-admin-export-json').addEventListener('click', () => {
+  applyAdminSettingsFromModal();
+  const txt = `${state.gameTitle} | Teams: ${state.t1Name} vs ${state.t2Name} | Main Qs: ${Array.from(state.selectedMainIds).sort((a,b)=>a-b).join(', ')} | Fast Money Qs: ${Array.from(state.selectedFastIds).sort((a,b)=>a-b).join(', ')}`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast('Summary copied!')).catch(() => fallbackCopy(txt));
+  } else {
+    fallbackCopy(txt);
+  }
+});
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); showToast('Summary copied!'); } catch (e) { showToast('Copy not available here.'); }
+  document.body.removeChild(ta);
+}
+
+$('game-title-display').closest('.feud-oval').addEventListener('click', () => openAdmin('general'));
+window.addEventListener('resize', fitTitleToOval);
+window.addEventListener('load', fitTitleToOval);
+
+// --- CSV TEMPLATE & BULK IMPORTER ---
+const CSV_TEMPLATE = [
+  'Set,Question,Answer,Count',
+  'Our Family,"Name Grandma\'s signature holiday dish.",Stuffing,4',
+  'Our Family,"Name Grandma\'s signature holiday dish.",Apple Pie,1',
+  'Our Family,"Name Grandma\'s signature holiday dish.",Mashed Potatoes,1',
+  'Our Family,"Name Grandma\'s signature holiday dish.",Rolls,1',
+  'Movie Night,"Name a classic movie everyone quotes.",The Princess Bride,3',
+  'Movie Night,"Name a classic movie everyone quotes.",Elf,2',
+  'Movie Night,"Name a classic movie everyone quotes.",Star Wars,1'
+].join('\n');
+
+function parseCsvLine(line) {
+  const out = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') inQuotes = false;
+      else cur += ch;
+    } else {
+      if (ch === '"') inQuotes = true;
+      else if (ch === ',') { out.push(cur.trim()); cur = ''; }
+      else cur += ch;
+    }
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+function countsToPercentages(entries) {
+  // entries: [[label, count], ...] -> returns [[label, roundedPct], ...] summing to 100
+  const total = entries.reduce((sum, [, c]) => sum + Math.max(0, Number(c) || 0), 0);
+  if (total <= 0) return entries.map(([label]) => [label, 0]);
+  const raw = entries.map(([label, c], i) => {
+    const exact = (Math.max(0, Number(c) || 0) / total) * 100;
+    const base = Math.floor(exact);
+    return { label, base, rem: exact - base, i };
+  });
+  let remaining = 100 - raw.reduce((s, x) => s + x.base, 0);
+  const byRem = [...raw].sort((a, b) => b.rem - a.rem);
+  for (let k = 0; k < byRem.length && remaining > 0; k++) {
+    byRem[k].base += 1;
+    remaining -= 1;
+  }
+  return raw.sort((a, b) => a.i - b.i).map(x => [x.label, x.base]);
+}
+
+function importCsvText(text) {
+  const lines = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter(l => l.trim().length > 0);
+  if (lines.length < 2) { showToast('CSV appears empty or missing rows.'); return; }
+
+  const header = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+  const iSet = header.findIndex(h => h.includes('set') || h.includes('cat'));
+  const iQ = header.findIndex(h => h.includes('question') || h === 'q');
+  const iA = header.findIndex(h => h.includes('answer') || h === 'a');
+  const iC = header.findIndex(h => h.includes('count') || h.includes('vote') || h.includes('people') || h.includes('response') || h.includes('num'));
+  const iP = header.findIndex(h => h.includes('point') || h.includes('pts') || h.includes('score'));
+  const iVal = iC >= 0 ? iC : iP;
+  const forceAutoPct = $('csv-auto-pct') ? $('csv-auto-pct').checked : true;
+  const isCountCol = iC >= 0 || forceAutoPct;
+
+  if (iQ === -1 || iA === -1) {
+    showToast('CSV needs Question and Answer columns (use the template!).');
+    return;
+  }
+
+  let lastSet = 'Imported Set';
+  let lastQ = '';
+  // setName -> Map(qText -> Map(ansKeyLower -> { label, count }))
+  const grouped = new Map();
+
+  for (let r = 1; r < lines.length; r++) {
+    const cols = parseCsvLine(lines[r]);
+    const rawSet = iSet >= 0 ? (cols[iSet] || '').trim() : '';
+    const rawQ = (cols[iQ] || '').trim();
+    const rawA = (cols[iA] || '').trim();
+    const rawV = iVal >= 0 && cols[iVal] !== undefined && cols[iVal] !== '' ? (Number(cols[iVal]) || 0) : 1;
+
+    if (rawSet) lastSet = rawSet;
+    if (rawQ) lastQ = rawQ;
+    if (!lastQ || !rawA) continue;
+
+    if (!grouped.has(lastSet)) grouped.set(lastSet, new Map());
+    const qMap = grouped.get(lastSet);
+    if (!qMap.has(lastQ)) qMap.set(lastQ, new Map());
+    const aMap = qMap.get(lastQ);
+    const key = rawA.toLowerCase();
+    if (aMap.has(key)) aMap.get(key).count += rawV;
+    else aMap.set(key, { label: rawA, count: rawV });
+  }
+
+  if (grouped.size === 0) {
+    showToast('No valid question rows found in CSV.');
+    return;
+  }
+
+  let addedQs = 0;
+  let firstSetId = null;
+
+  grouped.forEach((qMap, setName) => {
+    let targetSet = state.customSets.find(cs => cs.name.toLowerCase() === setName.toLowerCase());
+    if (!targetSet) {
+      targetSet = { id: 'set_' + Date.now() + '_' + Math.floor(Math.random() * 9999), name: setName, questions: [] };
+      state.customSets.push(targetSet);
+    }
+    if (!firstSetId) firstSetId = targetSet.id;
+
+    qMap.forEach((aMap, qText) => {
+      const entries = Array.from(aMap.values()).map(x => [x.label, x.count]);
+      const finalAnswers = isCountCol ? countsToPercentages(entries) : entries;
+      finalAnswers.sort((a, b) => b[1] - a[1]);
+      const newQ = {
+        id: 'csv_' + Date.now() + '_' + Math.floor(Math.random() * 99999) + '_' + addedQs,
+        q: qText,
+        a: finalAnswers,
+        setName: targetSet.name,
+        checked: false
+      };
+      targetSet.questions.push(newQ);
+      state.selectedMainIds.add(newQ.id);
+      addedQs++;
+    });
+  });
+
+  if (firstSetId) state.activeCustomSetId = firstSetId;
+  saveAdminSettings();
+  populateSetFilterDropdown();
+  renderCustomSetsUI();
+  renderAdminMainList();
+  updateAdminCounts();
+  showToast(`Imported ${addedQs} Q${addedQs === 1 ? '' : 's'} into ${grouped.size} set${grouped.size === 1 ? '' : 's'}${isCountCol ? ' (auto-scaled to %)' : ''}!`);
+}
+
+$('btn-download-csv-tpl').addEventListener('click', () => {
+  try {
+    const blob = new Blob([CSV_TEMPLATE], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'family_feud_template.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Downloaded family_feud_template.csv!');
+  } catch (e) {
+    fallbackCopy(CSV_TEMPLATE);
+  }
+});
+
+$('btn-copy-csv-tpl').addEventListener('click', () => {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(CSV_TEMPLATE).then(() => showToast('CSV template copied!')).catch(() => fallbackCopy(CSV_TEMPLATE));
+  } else {
+    fallbackCopy(CSV_TEMPLATE);
+  }
+});
+
+function handleCsvFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => importCsvText(e.target.result);
+  reader.onerror = () => showToast('Could not read CSV file.');
+  reader.readAsText(file);
+}
+
+$('csv-file-input').addEventListener('change', (e) => {
+  handleCsvFile(e.target.files[0]);
+  e.target.value = '';
+});
+
+const dropZone = $('csv-drop-zone');
+['dragenter','dragover'].forEach(ev => {
+  dropZone.addEventListener(ev, (e) => {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+  });
+});
+['dragleave','drop'].forEach(ev => {
+  dropZone.addEventListener(ev, (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+  });
+});
+dropZone.addEventListener('drop', (e) => {
+  const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  handleCsvFile(file);
+});
+
+// Close modals on backdrop click
+['modal-picker','modal-rules','modal-admin'].forEach(id => {
+  $(id).addEventListener('click', (e) => {
+    if (e.target.id === id) $(id).classList.remove('open');
+  });
+});
+
+// Initial render
+loadAdminSettings();
+populateSetFilterDropdown();
+applyTitleAndNames();
+updateAdminCounts();
+renderBoard();
+renderPhaseBanner();
+
+// --- JUDGE COMPANION, LIVE SYNC & OFFLINE QR CODE ---
+// Compact pure-JS QR Code Encoder (Byte mode, ECC Level L, Versions 1-14, up to 458 UTF-8 bytes)
+const MiniQR = (() => {
+  // ECC Level L specs per version (1..14): [totalCodewords, ecPerBlock, numBlocks1, dataPerBlock1, numBlocks2, dataPerBlock2]
+  const V_SPEC = [
+    null,
+    [26, 7, 1, 19, 0, 0],
+    [44, 10, 1, 34, 0, 0],
+    [70, 15, 1, 55, 0, 0],
+    [100, 20, 1, 80, 0, 0],
+    [134, 26, 1, 108, 0, 0],
+    [172, 18, 2, 68, 0, 0],
+    [196, 20, 2, 78, 0, 0],
+    [242, 24, 2, 97, 0, 0],
+    [292, 30, 2, 116, 0, 0],
+    [346, 18, 2, 68, 2, 69],
+    [404, 20, 4, 81, 0, 0],
+    [466, 24, 2, 92, 2, 93],
+    [532, 26, 4, 107, 0, 0],
+    [581, 30, 3, 115, 1, 116],
+  ];
+  const ALIGN = [
+    null, [], [6,18], [6,22], [6,26], [6,30], [6,34],
+    [6,22,38], [6,24,42], [6,26,46], [6,28,50], [6,30,54], [6,32,58], [6,34,62], [6,26,46,66]
+  ];
+  const EXP = new Uint8Array(512);
+  const LOG = new Uint8Array(256);
+  let x = 1;
+  for (let i = 0; i < 255; i++) {
+    EXP[i] = x; LOG[x] = i;
+    x = (x << 1) ^ (x & 0x80 ? 0x11d : 0);
+  }
+  for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+  function gfMul(a, b) { return (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]]; }
+  function rsGenPoly(deg) {
+    let p = [1];
+    for (let i = 0; i < deg; i++) {
+      const np = new Array(p.length + 1).fill(0);
+      for (let j = 0; j < p.length; j++) {
+        np[j] ^= p[j];
+        np[j + 1] ^= gfMul(p[j], EXP[i]);
+      }
+      p = np;
+    }
+    return p;
+  }
+  function rsEncode(data, ecLen) {
+    const gen = rsGenPoly(ecLen);
+    const res = new Uint8Array(data.length + ecLen);
+    res.set(data, 0);
+    for (let i = 0; i < data.length; i++) {
+      const f = res[i];
+      if (f !== 0) {
+        for (let j = 0; j < gen.length; j++) res[i + j] ^= gfMul(gen[j], f);
+      }
+    }
+    return res.slice(data.length);
+  }
+
+  function encode(text) {
+    const bytes = new TextEncoder().encode(text);
+    let ver = -1;
+    for (let v = 1; v < V_SPEC.length; v++) {
+      const s = V_SPEC[v];
+      const dataCap = s[2] * s[3] + s[4] * s[5];
+      const lenBits = v < 10 ? 8 : 16;
+      const neededBytes = Math.ceil((4 + lenBits + bytes.length * 8) / 8);
+      if (neededBytes <= dataCap) { ver = v; break; }
+    }
+    if (ver === -1) return null;
+
+    const s = V_SPEC[ver];
+    const [totalCW, ecLen, b1, d1, b2, d2] = s;
+    const dataCap = b1 * d1 + b2 * d2;
+    const lenBits = ver < 10 ? 8 : 16;
+
+    const bits = [];
+    const pushBits = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+    pushBits(0b0100, 4); // byte mode
+    pushBits(bytes.length, lenBits);
+    for (const b of bytes) pushBits(b, 8);
+    const maxBits = dataCap * 8;
+    const term = Math.min(4, maxBits - bits.length);
+    pushBits(0, term);
+    while (bits.length % 8 !== 0) bits.push(0);
+    const cw = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let b = 0;
+      for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+      cw.push(b);
+    }
+    let pad = 0;
+    while (cw.length < dataCap) cw.push(pad++ % 2 === 0 ? 0xec : 0x11);
+
+    // Split into blocks & compute RS EC
+    const dataBlocks = [], ecBlocks = [];
+    let pos = 0;
+    for (let i = 0; i < b1; i++) {
+      const blk = Uint8Array.from(cw.slice(pos, pos + d1)); pos += d1;
+      dataBlocks.push(blk); ecBlocks.push(rsEncode(blk, ecLen));
+    }
+    for (let i = 0; i < b2; i++) {
+      const blk = Uint8Array.from(cw.slice(pos, pos + d2)); pos += d2;
+      dataBlocks.push(blk); ecBlocks.push(rsEncode(blk, ecLen));
+    }
+    const finalCW = [];
+    const maxD = Math.max(d1, d2);
+    for (let i = 0; i < maxD; i++) for (const blk of dataBlocks) if (i < blk.length) finalCW.push(blk[i]);
+    for (let i = 0; i < ecLen; i++) for (const blk of ecBlocks) finalCW.push(blk[i]);
+
+    const size = 17 + ver * 4;
+    const grid = Array.from({ length: size }, () => new Int8Array(size).fill(-1));
+    const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+
+    const setF = (r, c, v) => { grid[r][c] = v ? 1 : 0; isFunc[r][c] = 1; };
+    const placeFinder = (tr, tc) => {
+      for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+        const rr = tr + r, cc = tc + c;
+        if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+        const inB = (r >= 0 && r <= 6 && c >= 0 && c <= 6);
+        const on = inB && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+        setF(rr, cc, on);
+      }
+    };
+    placeFinder(0, 0);
+    placeFinder(0, size - 7);
+    placeFinder(size - 7, 0);
+
+    // Alignment patterns
+    const al = ALIGN[ver];
+    for (const r of al) for (const c of al) {
+      if (isFunc[r][c]) continue;
+      for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) {
+        const on = Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0);
+        setF(r + dr, c + dc, on);
+      }
+    }
+    // Timing patterns
+    for (let i = 8; i < size - 8; i++) {
+      if (!isFunc[6][i]) setF(6, i, i % 2 === 0);
+      if (!isFunc[i][6]) setF(i, 6, i % 2 === 0);
+    }
+    // Dark module & reserve format info
+    setF(size - 8, 8, 1);
+    for (let i = 0; i < 9; i++) {
+      if (!isFunc[8][i]) setF(8, i, 0);
+      if (!isFunc[i][8]) setF(i, 8, 0);
+    }
+    for (let i = 0; i < 8; i++) {
+      setF(8, size - 1 - i, 0);
+      if (i < 7) setF(size - 1 - i, 8, 0);
+    }
+    // Reserve version info (ver >= 7)
+    if (ver >= 7) {
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) {
+        setF(size - 11 + j, i, 0);
+        setF(i, size - 11 + j, 0);
+      }
+    }
+
+    // Place data bits
+    const stream = [];
+    for (const b of finalCW) for (let i = 7; i >= 0; i--) stream.push((b >> i) & 1);
+    let bitIdx = 0, up = true;
+    for (let c = size - 1; c > 0; c -= 2) {
+      if (c === 6) c--;
+      for (let step = 0; step < size; step++) {
+        const r = up ? size - 1 - step : step;
+        for (let k = 0; k < 2; k++) {
+          const cc = c - k;
+          if (!isFunc[r][cc]) {
+            const bit = bitIdx < stream.length ? stream[bitIdx++] : 0;
+            grid[r][cc] = bit;
+          }
+        }
+      }
+      up = !up;
+    }
+
+    // Apply mask 0: (r + c) % 2 === 0 (or pick best of 4 fast masks: 0,1,2,3)
+    const fmtBits = (mask) => {
+      // ECC L = 01
+      const data = (0b01 << 3) | mask;
+      let rem = data << 10;
+      const g = 0b10100110111;
+      for (let i = 14; i >= 10; i--) if ((rem >> i) & 1) rem ^= g << (i - 10);
+      return ((data << 10) | rem) ^ 0b101010000010010;
+    };
+    const verBits = (v) => {
+      let rem = v << 12;
+      const g = 0b1111100100101;
+      for (let i = 17; i >= 12; i--) if ((rem >> i) & 1) rem ^= g << (i - 12);
+      return (v << 12) | rem;
+    };
+    const maskFn = (m, r, c) => {
+      if (m === 0) return (r + c) % 2 === 0;
+      if (m === 1) return r % 2 === 0;
+      if (m === 2) return c % 3 === 0;
+      return (r + c) % 3 === 0;
+    };
+    const writeMeta = (mat, mask) => {
+      const f = fmtBits(mask);
+      for (let i = 0; i < 6; i++) mat[8][i] = (f >> (14 - i)) & 1;
+      mat[8][7] = (f >> 8) & 1;
+      mat[8][8] = (f >> 7) & 1;
+      mat[7][8] = (f >> 6) & 1;
+      for (let i = 0; i < 6; i++) mat[5 - i][8] = (f >> (5 - i)) & 1;
+      for (let i = 0; i < 8; i++) mat[8][size - 1 - i] = (f >> i) & 1;
+      for (let i = 0; i < 7; i++) mat[size - 7 + i][8] = (f >> (14 - i)) & 1;
+      if (ver >= 7) {
+        const vb = verBits(ver);
+        for (let i = 0; i < 18; i++) {
+          const bit = (vb >> i) & 1;
+          mat[Math.floor(i / 3)][size - 11 + (i % 3)] = bit;
+          mat[size - 11 + (i % 3)][Math.floor(i / 3)] = bit;
+        }
+      }
+    };
+    const scorePenalty = (mat) => {
+      let pen = 0;
+      for (let r = 0; r < size; r++) {
+        let run = 1;
+        for (let c = 1; c < size; c++) {
+          if (mat[r][c] === mat[r][c - 1]) run++;
+          else { if (run >= 5) pen += run - 2; run = 1; }
+        }
+        if (run >= 5) pen += run - 2;
+      }
+      for (let c = 0; c < size; c++) {
+        let run = 1;
+        for (let r = 1; r < size; r++) {
+          if (mat[r][c] === mat[r - 1][c]) run++;
+          else { if (run >= 5) pen += run - 2; run = 1; }
+        }
+        if (run >= 5) pen += run - 2;
+      }
+      for (let r = 0; r < size - 1; r++) for (let c = 0; c < size - 1; c++) {
+        const v = mat[r][c];
+        if (v === mat[r][c + 1] && v === mat[r + 1][c] && v === mat[r + 1][c + 1]) pen += 3;
+      }
+      return pen;
+    };
+
+    let bestMat = null, bestPen = 1e9;
+    for (let m = 0; m < 4; m++) {
+      const mat = grid.map((row, r) => row.map((v, c) => isFunc[r][c] ? v : (v ^ (maskFn(m, r, c) ? 1 : 0))));
+      writeMeta(mat, m);
+      const p = scorePenalty(mat);
+      if (p < bestPen) { bestPen = p; bestMat = mat; }
+    }
+    return bestMat;
+  }
+
+  function toSvg(text, px = 220) {
+    const mat = encode(text);
+    if (!mat) return null;
+    const n = mat.length;
+    const qz = 4;
+    const total = n + qz * 2;
+    let d = '';
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (mat[r][c]) d += `M${c + qz},${r + qz}h1v1h-1z`;
+      }
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${px}" height="${px}" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="#ffffff"/><path d="${d}" fill="#000000"/></svg>`;
+  }
+
+  return { encode, toSvg };
+})();
+
+let judgeChannel = null;
+try {
+  if (typeof BroadcastChannel !== 'undefined') judgeChannel = new BroadcastChannel('family_feud_judge');
+} catch (e) {}
+let judgePopup = null;
+
+function buildJudgePayload() {
+  const isFast = document.getElementById('screen-fast') && document.getElementById('screen-fast').classList.contains('active');
+  if (isFast) {
+    return {
+      mode: 'fast',
+      title: `Fast Money — ${state.fmQuestions.length} Questions`,
+      fast: state.fmQuestions.map((fq, i) => ({
+        num: i + 1,
+        q: fq.q,
+        a: fq.a,
+        p1: (state.fmData[i] && state.fmData[i].p1) || '',
+        p1Match: (state.fmData[i] && state.fmData[i].p1MatchIdx) ?? -1
+      }))
+    };
+  }
+  const q = currentQ();
+  const active = activeAnswers(q);
+  const label = state.isSuddenDeath
+    ? 'Sudden Death (#1 Answer Only)'
+    : (state.tvRulesOn ? `${getTvRoundConfig(state.index).label} (Top ${active.length})` : 'Party Mode (All Answers)');
+  return {
+    mode: 'main',
+    title: `Q${state.index + 1}/${state.deck.length} — ${label}`,
+    q: q ? q.q : '',
+    activeCount: active.length,
+    answers: q ? q.a.map(([ans, pts], i) => ({
+      rank: i + 1, ans, pts,
+      active: i < active.length,
+      revealed: i < active.length && state.revealed.has(i)
+    })) : []
+  };
+}
+
+function formatJudgeQrText(payload) {
+  if (payload.mode === 'fast') {
+    const lines = ['FAST MONEY KEY:'];
+    payload.fast.forEach(item => {
+      const top = item.a.slice(0, 4).map(([t, p]) => `${t}(${p})`).join(', ');
+      lines.push(`${item.num}. ${item.q} -> ${top}`);
+    });
+    return lines.join('\n').slice(0, 440);
+  }
+  const lines = [`Q${state.index + 1}: ${payload.q}`];
+  payload.answers.forEach(item => {
+    const tag = item.active ? '' : ' [off]';
+    lines.push(`${item.rank}. ${item.ans} (${item.pts})${tag}`);
+  });
+  // If long 10-answer list exceeds QR version 14 byte cap, keep active answers + top extras
+  let txt = lines.join('\n');
+  while (new TextEncoder().encode(txt).length > 440 && lines.length > 2) {
+    lines.pop();
+    txt = lines.join('\n');
+  }
+  return txt;
+}
+
+function formatJudgeQrMailto(payload) {
+  let subject = '';
+  let lines = [];
+  if (payload.mode === 'fast') {
+    subject = 'Fast Money Answer Key';
+    payload.fast.forEach(item => {
+      const top = item.a.slice(0, 4).map(([t, p]) => `${t}(${p})`).join(', ');
+      lines.push(`${item.num}. ${item.q} -> ${top}`);
+    });
+  } else {
+    subject = `Q${state.index + 1}: ${payload.q}`;
+    payload.answers.forEach(item => {
+      const tag = item.active ? '' : ' [off]';
+      lines.push(`${item.rank}. ${item.ans} (${item.pts})${tag}`);
+    });
+  }
+  const encSub = encodeURIComponent(subject);
+  let uri = `mailto:?subject=${encSub}&body=${encodeURIComponent(lines.join('\n'))}`;
+  // Trim trailing lines if URL-encoded string exceeds QR Version 14 byte limit (458 bytes)
+  while (uri.length > 445 && lines.length > 1) {
+    lines.pop();
+    uri = `mailto:?subject=${encSub}&body=${encodeURIComponent(lines.join('\n'))}`;
+  }
+  return uri;
+}
+
+function renderJudgeModal() {
+  const payload = buildJudgePayload();
+  const qrUri = formatJudgeQrMailto(payload);
+  const qrBox = $('judge-qr-box');
+  if (qrBox) {
+    const lines = payload.mode === 'fast'
+      ? payload.fast.map(f => `${f.num}. ${f.q}\n${f.a.slice(0, 4).map(([t, p]) => `${t} ${p}`).join(', ')}`)
+      : [payload.q, ...payload.answers.map(a => `${a.rank}. ${a.ans} (${a.pts})${a.active ? '' : ' [off]'}`)];
+    const svg = (typeof JudgeQR !== 'undefined') ? JudgeQR.svg(payload.title, lines, 236) : MiniQR.toSvg(qrUri, 236);
+    qrBox.innerHTML = svg || '<div style="font-size:0.8rem;text-align:center;color:#900;">Question too long for QR code — use Copy Text Key or Pop Out window.</div>';
+  }
+  const cap = $('judge-qr-caption');
+  if (cap) {
+    cap.textContent = payload.mode === 'fast'
+      ? 'Scan & tap banner to read Fast Money key'
+      : `Scan & tap banner to read Q${state.index + 1} key`;
+  }
+  const listEl = $('judge-inline-key');
+  if (listEl) {
+    if (payload.mode === 'fast') {
+      listEl.innerHTML = payload.fast.map(item =>
+        `<div style="margin-bottom:8px;">
+          <div style="color:var(--gold);font-weight:700;">${item.num}. ${escapeHtml(item.q)}</div>
+          <div style="color:#e6eef8;">${item.a.map(([t, p]) => `${escapeHtml(t)} (${p})`).join(' &middot; ')}</div>
+        </div>`
+      ).join('');
+    } else {
+      listEl.innerHTML = `<div style="color:var(--gold);font-weight:800;margin-bottom:6px;">${escapeHtml(payload.title)}<br><span style="color:#fff;">${escapeHtml(payload.q)}</span></div>` +
+        payload.answers.map(item =>
+          `<div style="display:flex;justify-content:space-between;padding:2px 6px;border-radius:4px;margin-bottom:2px;background:${item.revealed ? 'rgba(30,163,86,0.32)' : (item.active ? 'rgba(255,255,255,0.08)' : 'transparent')};opacity:${item.active ? '1' : '0.5'};">
+            <span>${item.rank}. ${escapeHtml(item.ans)}${item.revealed ? ' ✓' : (item.active ? '' : ' (outside Top ' + payload.activeCount + ')')}</span>
+            <strong style="color:var(--gold);">${item.pts}</strong>
+          </div>`
+        ).join('');
+    }
+  }
+}
+
+function broadcastJudgeState() {
+  const payload = buildJudgePayload();
+  try { localStorage.setItem('ff_judge_live', JSON.stringify(payload)); } catch (e) {}
+  if (judgeChannel) {
+    try { judgeChannel.postMessage(payload); } catch (e) {}
+  }
+  if ($('modal-judge') && $('modal-judge').classList.contains('open')) {
+    renderJudgeModal();
+  }
+}
+
+function openJudgePopup() {
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Judge Answer Key — Live</title>
+  <style>
+    body{margin:0;padding:18px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#071426;color:#f1f5f9;}
+    h1{margin:0 0 6px;font-size:1.15rem;color:#ffd13b;}
+    .q{font-size:1.25rem;font-weight:800;margin-bottom:14px;line-height:1.3;}
+    .row{display:flex;justify-content:space-between;padding:9px 12px;border-radius:8px;margin-bottom:6px;background:rgba(255,255,255,0.09);font-size:1.05rem;}
+    .row.rev{background:#14532d;border:1px solid #4ade80;}
+    .row.off{opacity:0.45;border:1px dashed rgba(255,255,255,0.25);}
+    .pts{color:#ffd13b;font-weight:900;}
+    .fm{background:rgba(255,255,255,0.07);border-radius:8px;padding:10px 12px;margin-bottom:10px;}
+  </style></head><body>
+  <div id="root">Waiting for game board...</div>
+  <script>
+    function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+    function draw(p){
+      if(!p) return;
+      const r=document.getElementById('root');
+      if(p.mode==='fast'){
+        r.innerHTML='<h1>'+esc(p.title)+'</h1>'+p.fast.map(it=>'<div class="fm"><div style="font-weight:800;color:#ffd13b;margin-bottom:4px;">'+it.num+'. '+esc(it.q)+'</div><div>'+it.a.map(a=>esc(a[0])+' (<b>'+a[1]+'</b>)').join(' &middot; ')+'</div></div>').join('');
+      } else {
+        r.innerHTML='<h1>'+esc(p.title)+'</h1><div class="q">'+esc(p.q)+'</div>'+p.answers.map(it=>'<div class="row '+(it.revealed?'rev':(it.active?'':'off'))+'"><span>'+it.rank+'. '+esc(it.ans)+(it.revealed?' ✓':(it.active?'':' (outside Top '+p.activeCount+')'))+'</span><span class="pts">'+it.pts+'</span></div>').join('');
+      }
+    }
+    try{draw(JSON.parse(localStorage.getItem('ff_judge_live')));}catch(e){}
+    try{const ch=new BroadcastChannel('family_feud_judge');ch.onmessage=e=>draw(e.data);}catch(e){}
+    window.addEventListener('storage',e=>{if(e.key==='ff_judge_live'){try{draw(JSON.parse(e.newValue));}catch(err){}}});
+  <\/script></body></html>`;
+  judgePopup = window.open('', 'ff_judge', 'width=480,height=640,resizable=yes,scrollbars=yes');
+  if (judgePopup) {
+    judgePopup.document.open();
+    judgePopup.document.write(html);
+    judgePopup.document.close();
+    broadcastJudgeState();
+  } else {
+    showToast('Popup blocked — allow popups for this file or scan the QR code!');
+  }
+}
+
+function openJudgeModal() {
+  const listEl = $('judge-inline-key');
+  const togBtn = $('btn-toggle-inline-key');
+  if (listEl) listEl.style.display = 'none';
+  if (togBtn) togBtn.textContent = 'Show Key on This Screen';
+  renderJudgeModal();
+  $('modal-judge').classList.add('open');
+}
+
+if ($('btn-toggle-inline-key')) {
+  $('btn-toggle-inline-key').addEventListener('click', () => {
+    const listEl = $('judge-inline-key');
+    const togBtn = $('btn-toggle-inline-key');
+    if (!listEl || !togBtn) return;
+    const isHidden = listEl.style.display === 'none';
+    listEl.style.display = isHidden ? 'block' : 'none';
+    togBtn.textContent = isHidden ? 'Hide Key on This Screen' : 'Show Key on This Screen';
+  });
+}
+
+if ($('btn-judge-view')) $('btn-judge-view').addEventListener('click', openJudgeModal);
+if ($('btn-fm-judge-view')) $('btn-fm-judge-view').addEventListener('click', openJudgeModal);
+if ($('btn-close-judge')) $('btn-close-judge').addEventListener('click', () => $('modal-judge').classList.remove('open'));
+if ($('btn-popout-judge')) $('btn-popout-judge').addEventListener('click', openJudgePopup);
+if ($('btn-copy-judge-key')) $('btn-copy-judge-key').addEventListener('click', () => {
+  const txt = formatJudgeQrText(buildJudgePayload());
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast('Answer key copied!')).catch(() => showToast('Copy failed — select from the list below.'));
+  } else {
+    showToast('Select and copy from the list below.');
+  }
+});
+
+// Hook renderBoard and renderFastMoney so Judge Window & QR stay live-synced
+const _origRenderBoardForJudge = renderBoard;
+renderBoard = function() {
+  _origRenderBoardForJudge();
+  broadcastJudgeState();
+};
+const _origRenderFmForJudge = renderFastMoney;
+renderFastMoney = function() {
+  _origRenderFmForJudge();
+  broadcastJudgeState();
+};
+
+
+// --- UNDO LAST ACTION (GAME BOARD & FAST MONEY) ---
+const UNDO_LIMIT = 40;
+let undoStack = [];
+
+function snapshotState(label) {
+  return {
+    label: label || 'last action',
+    index: state.index,
+    deckItem: state.deck[state.index] || null,
+    fmQuestions: state.fmQuestions ? [...state.fmQuestions] : null,
+    revealed: Array.from(state.revealed),
+    awarded: state.awarded,
+    strikes: state.strikes,
+    mult: state.mult,
+    tvRulesOn: state.tvRulesOn,
+    isSuddenDeath: state.isSuddenDeath,
+    phase: state.phase,
+    activeTurnTeam: state.activeTurnTeam,
+    controllingTeam: state.controllingTeam,
+    faceoffBuzzer: state.faceoffBuzzer,
+    faceoffFirstRank: state.faceoffFirstRank,
+    faceoffFirstTeam: state.faceoffFirstTeam,
+    roundWinnerText: state.roundWinnerText,
+    t1Score: state.t1Score,
+    t2Score: state.t2Score,
+    fmData: state.fmData.map(d => ({ ...d }))
+  };
+}
+
+function updateUndoButtons() {
+  const hasUndo = undoStack.length > 0;
+  const lastLabel = hasUndo ? undoStack[undoStack.length - 1].label : '';
+  ['btn-undo', 'btn-fm-undo'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.disabled = !hasUndo;
+    btn.style.opacity = hasUndo ? '1' : '0.45';
+    btn.title = hasUndo ? `Undo: ${lastLabel} (Ctrl+Z)` : 'Nothing to undo yet';
+  });
+}
+
+function clearUndoStack() {
+  undoStack = [];
+  updateUndoButtons();
+}
+
+function pushUndo(label) {
+  undoStack.push(snapshotState(label));
+  if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+  updateUndoButtons();
+}
+
+function undoLastAction() {
+  if (!undoStack.length) {
+    showToast('Nothing to undo yet!');
+    return;
+  }
+  const snap = undoStack.pop();
+  state.index = snap.index;
+  if (snap.deckItem && state.deck[snap.index] !== undefined) state.deck[snap.index] = snap.deckItem;
+  if (snap.fmQuestions && snap.fmQuestions.length === state.fmQuestions.length) state.fmQuestions = [...snap.fmQuestions];
+  state.revealed = new Set(snap.revealed);
+  state.awarded = snap.awarded;
+  state.strikes = snap.strikes;
+  state.mult = snap.mult;
+  state.tvRulesOn = snap.tvRulesOn;
+  state.isSuddenDeath = snap.isSuddenDeath;
+  state.phase = snap.phase;
+  state.activeTurnTeam = snap.activeTurnTeam;
+  state.controllingTeam = snap.controllingTeam;
+  state.faceoffBuzzer = snap.faceoffBuzzer;
+  state.faceoffFirstRank = snap.faceoffFirstRank;
+  state.faceoffFirstTeam = snap.faceoffFirstTeam;
+  state.roundWinnerText = snap.roundWinnerText;
+  state.t1Score = snap.t1Score;
+  state.t2Score = snap.t2Score;
+  if (snap.fmData && snap.fmData.length === state.fmData.length) {
+    state.fmData = snap.fmData.map(d => ({ ...d }));
+  }
+
+  syncTvRulesButton();
+  renderBoard();
+  renderPhaseBanner();
+  renderScores();
+  if (document.getElementById('screen-fast') && document.getElementById('screen-fast').classList.contains('active')) {
+    renderFastMoney();
+  }
+  updateUndoButtons();
+  showToast(`Undid: ${snap.label}`);
+}
+
+if ($('btn-undo')) $('btn-undo').addEventListener('click', () => { ensureAudio(); undoLastAction(); });
+if ($('btn-fm-undo')) $('btn-fm-undo').addEventListener('click', () => { ensureAudio(); undoLastAction(); });
+
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea') return;
+    if (undoStack.length > 0) {
+      e.preventDefault();
+      undoLastAction();
+    }
+  }
+});
+updateUndoButtons();
+
+
+// --- REPLACE / INSERT ALTERNATE QUESTION ---
+function replaceCurrentQuestion() {
+  const cur = currentQ();
+  if (!cur) return;
+  const allMain = getAllMainQuestions();
+  const inDeckIds = new Set(state.deck.map(q => q.id));
+  const preferredCat = (state.activeCategory && state.activeCategory !== 'all')
+    ? state.activeCategory
+    : (cur.setName || 'all');
+
+  // Exclude the current question and anything already in this game's deck
+  let candidates = allMain.filter(q =>
+    (preferredCat === 'all' || q.setName === preferredCat) &&
+    !inDeckIds.has(q.id) &&
+    !state.usedMainIds.has(q.id)
+  );
+  let fallback = false;
+  if (!candidates.length) {
+    // Allow previously used questions in the same category that aren't in the current deck
+    candidates = allMain.filter(q =>
+      (preferredCat === 'all' || q.setName === preferredCat) &&
+      !inDeckIds.has(q.id)
+    );
+  }
+  if (!candidates.length) {
+    // Fall back to any unused question from any category
+    candidates = allMain.filter(q => !inDeckIds.has(q.id) && !state.usedMainIds.has(q.id));
+    fallback = true;
+  }
+  if (!candidates.length) {
+    candidates = allMain.filter(q => !inDeckIds.has(q.id));
+    fallback = true;
+  }
+  if (!candidates.length) {
+    showToast('No other questions available to swap in!');
+    return;
+  }
+
+  pushUndo('Replace question');
+  state.usedMainIds.add(cur.id);
+  const replacement = candidates[Math.floor(Math.random() * candidates.length)];
+  state.usedMainIds.add(replacement.id);
+  state.deck[state.index] = replacement;
+  loadQuestion(state.index, false);
+  openFaceoffPrep();
+  showToast(fallback
+    ? `Replaced with an alternate question from ${replacement.setName || 'All Categories'}!`
+    : `Replaced with a fresh ${replacement.setName || ''} question!`
+  );
+}
+
+function replaceFastMoneyQuestion(idx) {
+  const cur = state.fmQuestions[idx];
+  if (!cur) return;
+  const allFast = getAllFastMoneyQuestions();
+  const inRoundIds = new Set(state.fmQuestions.map(q => q.id));
+  const preferredCat = (state.activeCategory && state.activeCategory !== 'all')
+    ? state.activeCategory
+    : (cur.setName || 'all');
+
+  let candidates = allFast.filter(q =>
+    (preferredCat === 'all' || q.setName === preferredCat) &&
+    !inRoundIds.has(q.id) &&
+    !state.usedFastIds.has(q.id)
+  );
+  if (!candidates.length) {
+    candidates = allFast.filter(q =>
+      (preferredCat === 'all' || q.setName === preferredCat) &&
+      !inRoundIds.has(q.id)
+    );
+  }
+  if (!candidates.length) {
+    candidates = allFast.filter(q => !inRoundIds.has(q.id));
+  }
+  if (!candidates.length) {
+    showToast('No other Fast Money questions available to swap!');
+    return;
+  }
+
+  pushUndo(`Replace Fast Money Q${idx + 1}`);
+  state.usedFastIds.add(cur.id);
+  const replacement = candidates[Math.floor(Math.random() * candidates.length)];
+  state.usedFastIds.add(replacement.id);
+  state.fmQuestions[idx] = replacement;
+  state.fmData[idx] = { p1:'', s1:0, p1MatchIdx:-1, p1Checked:false, p2:'', s2:0, p2MatchIdx:-1, p2Checked:false, p2Dup:false };
+  renderFastMoney();
+  showToast(`Swapped Fast Money Q${idx + 1} with a new question!`);
+}
+
+if ($('btn-swap-q')) {
+  $('btn-swap-q').addEventListener('click', () => {
+    ensureAudio();
+    replaceCurrentQuestion();
+  });
+}
+
+window.addEventListener('beforeunload', e => {
+  if (state.t1Score || state.t2Score) { e.preventDefault(); e.returnValue = ''; }
+});
+</script>
+</body>
+</html>

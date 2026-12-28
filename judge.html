@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Judge Key</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;padding:18px 16px 40px;background:#071426;color:#f1f5f9;font:18px/1.4 -apple-system,system-ui,sans-serif}
+h1{color:#ffd13b;font-size:1.15rem;margin:0 0 14px}
+.row{background:#14243d;border-radius:10px;padding:12px 14px;margin-bottom:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<h1 id="t">Judge Key</h1>
+<div id="list"><div class="row">Scan the QR code on the game screen.</div></div>
+<script>
+function draw(){
+  var h = location.hash.slice(1);
+  if (!h) return;
+  var list = document.getElementById('list');
+  try {
+    var bin = atob(h.replace(/-/g,'+').replace(/_/g,'/'));
+    var data = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, function(c){return c.charCodeAt(0)})));
+    document.getElementById('t').textContent = data[0];
+    list.textContent = '';
+    data[1].forEach(function(line){
+      if (!line) return;
+      var d = document.createElement('div'); d.className = 'row'; d.textContent = line; list.appendChild(d);
+    });
+  } catch (e) { list.textContent = 'Could not read that code. Scan it again.'; }
+}
+addEventListener('hashchange', draw);
+draw();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

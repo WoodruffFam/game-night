@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Night Collection</title>
+<style>
+  :root {
+    --bg-deep: #041d29;
+    --bg-teal: #084a5e;
+    --panel: rgba(7, 30, 54, 0.9);
+    --border: rgba(255, 255, 255, 0.16);
+    --gold: #ffc20e;
+    --gold-dark: #c98a00;
+    --muted: #b5d1de;
+    --white: #ffffff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    min-height: 100%;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 50% 8%, #0d697f 0%, #063547 45%, #02121d 100%);
+    color: var(--white);
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 16% 18%, rgba(255, 194, 14, 0.12) 0%, transparent 28%),
+      radial-gradient(circle at 84% 22%, rgba(129, 71, 179, 0.18) 0%, transparent 30%),
+      radial-gradient(circle at 50% 96%, rgba(16, 185, 129, 0.16) 0%, transparent 36%);
+    z-index: 0;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 36px 20px 56px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 34px;
+  }
+
+  .badge {
+    display: inline-block;
+    background: rgba(255, 194, 14, 0.16);
+    border: 1px solid rgba(255, 194, 14, 0.55);
+    color: var(--gold);
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-size: clamp(2.1rem, 5vw, 3.3rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--white);
+    text-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+    margin-bottom: 8px;
+  }
+
+  h1 span { color: var(--gold); }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: clamp(0.95rem, 2vw, 1.12rem);
+    max-width: 600px;
+    margin: 0 auto;
+    line-height: 1.45;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 18px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 20px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    text-decoration: none;
+    color: inherit;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 5px;
+    background: var(--accent, var(--gold));
+  }
+
+  .card:hover {
+    transform: translateY(-4px);
+    border-color: var(--gold);
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.48);
+  }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.65rem;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
+
+  .meta-pill {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.07);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  .card h2 {
+    font-size: 1.38rem;
+    font-weight: 900;
+    line-height: 1.15;
+  }
+
+  .card p {
+    font-size: 0.92rem;
+    color: #d6e7f0;
+    line-height: 1.45;
+    flex: 1;
+  }
+
+  .play-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    font-weight: 900;
+    font-size: 0.92rem;
+    color: var(--gold);
+  }
+
+  .arrow {
+    transition: transform 0.16s ease;
+  }
+  .card:hover .arrow { transform: translateX(4px); }
+
+  footer {
+    margin-top: 34px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    color: var(--muted);
+    font-size: 0.86rem;
+    text-align: center;
+  }
+
+  .footer-link {
+    color: var(--gold);
+    text-decoration: none;
+    font-weight: 800;
+    padding: 7px 14px;
+    border: 1px solid rgba(255, 194, 14, 0.45);
+    border-radius: 999px;
+    background: rgba(7, 30, 54, 0.8);
+  }
+  .footer-link:hover { border-color: var(--gold); background: rgba(14, 52, 92, 0.95); }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="badge">Family Game Night</div>
+      <h1>Game Night <span>Dashboard</span></h1>
+      <p class="subtitle">Pick a game below to launch right in your browser—works on laptops, TVs, tablets, and phones with a shared Judge Key QR setup.</p>
+    </header>
+
+    <main class="grid">
+      <a class="card" href="wheel_of_fortune.html" style="--accent: linear-gradient(90deg, #9333ea, #ffc20e);">
+        <div class="card-top">
+          <div class="icon">🎡</div>
+          <span class="meta-pill">3 Players</span>
+        </div>
+        <h2>Wheel of Fortune</h2>
+        <p>Spin the wheel, call letters, buy vowels, and solve puzzles across Toss-Up, 3 escalating rounds, and the 10-second RSTLNE Bonus Round.</p>
+        <div class="play-row"><span>Play Wheel of Fortune</span><span class="arrow">→</span></div>
+      </a>
+
+      <a class="card" href="family_feud.html" style="--accent: linear-gradient(90deg, #0ea5e9, #ffc20e);">
+        <div class="card-top">
+          <div class="icon">🔔</div>
+          <span class="meta-pill">2 Teams</span>
+        </div>
+        <h2>Family Feud</h2>
+        <p>Face-Off buzzers, Play or Pass, 3 strikes and steals, custom CSV sets, Sudden Death tiebreakers, and the Fast Money finale.</p>
+        <div class="play-row"><span>Play Family Feud</span><span class="arrow">→</span></div>
+      </a>
+
+      <a class="card" href="jeopardy.html" style="--accent: linear-gradient(90deg, #2563eb, #facc15);">
+        <div class="card-top">
+          <div class="icon">🎯</div>
+          <span class="meta-pill">Quiz Board</span>
+        </div>
+        <h2>Jeopardy!</h2>
+        <p>Classic category board with Daily Doubles, buzzer lockout, Undo support, and a full-board Judge Key QR code.</p>
+        <div class="play-row"><span>Play Jeopardy!</span><span class="arrow">→</span></div>
+      </a>
+
+      <a class="card" href="word_showdown.html" style="--accent: linear-gradient(90deg, #ec4899, #f97316);">
+        <div class="card-top">
+          <div class="icon">⚡</div>
+          <span class="meta-pill">2+ Teams</span>
+        </div>
+        <h2>Word Showdown</h2>
+        <p>Fast-paced clue-giving rounds with auto-pausing QR clue cards, keyboard shortcuts, and team scoring.</p>
+        <div class="play-row"><span>Play Word Showdown</span><span class="arrow">→</span></div>
+      </a>
+
+      <a class="card" href="match_sync.html" style="--accent: linear-gradient(90deg, #10b981, #38bdf8);">
+        <div class="card-top">
+          <div class="icon">🤝</div>
+          <span class="meta-pill">Group Match</span>
+        </div>
+        <h2>Match &amp; Sync</h2>
+        <p>Match answers across teams with smart spacing-insensitive auto-matching, sample hints, and live Judge Key sync.</p>
+        <div class="play-row"><span>Play Match &amp; Sync</span><span class="arrow">→</span></div>
+      </a>
+    </main>
+
+    <footer>
+      <span>Tip: Open any game's <strong>Judge Key / QR</strong> button to send answers to a phone.</span>
+      <a class="footer-link" href="judge.html">Open Judge Key Page</a>
+    </footer>
+  </div>
+</body>
+</html>

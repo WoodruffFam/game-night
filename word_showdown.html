@@ -1,0 +1,2644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word Showdown</title>
+<script src="judge-qr.js"></script>
+<style>
+  :root {
+    --bg-deep: #041d29;
+    --bg-teal: #084a5e;
+    --panel-navy: #071b34;
+    --panel-border: #3a7ca5;
+    --gold: #ffc20e;
+    --gold-dark: #c98a00;
+    --gold-light: #ffe27a;
+    --blue: #0e6be0;
+    --blue-dark: #003e94;
+    --orange: #f59e0b;
+    --orange-dark: #b45309;
+    --green: #16a34a;
+    --green-dark: #15803d;
+    --red: #e11d48;
+    --red-dark: #9f1239;
+    --purple: #6d28d9;
+    --white: #ffffff;
+    --muted: #b5d1de;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    min-height: 100%;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 75% 15%, #008aa5 0%, #004e66 42%, #02121f 100%);
+    color: var(--white);
+    overflow-x: hidden;
+    user-select: none;
+  }
+
+  .app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .app::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 14% 16%, rgba(255, 194, 14, 0.11) 0%, transparent 24%),
+      radial-gradient(circle at 86% 80%, rgba(109, 40, 217, 0.18) 0%, transparent 28%),
+      radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.07) 0%, transparent 34%);
+    z-index: 0;
+  }
+
+  .screen {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    display: none;
+    flex-direction: column;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 14px 14px 24px;
+  }
+  .screen.active { display: flex; }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    transition: transform 0.12s ease, filter 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  button:active:not(:disabled) { transform: scale(0.96); }
+  button:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
+
+  /* TITLE SCREEN */
+  #screen-title {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 18px;
+    padding: 24px 14px;
+  }
+
+  .logo-oval {
+    width: min(680px, 94vw);
+    height: clamp(168px, 28vw, 248px);
+    background: radial-gradient(ellipse at center, #0e6be0 0%, #0046a3 58%, #00235c 100%);
+    border: 8px solid #a03200;
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 5px var(--gold),
+      0 18px 46px rgba(0, 0, 0, 0.56),
+      inset 0 10px 30px rgba(255, 255, 255, 0.22);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    cursor: pointer;
+    position: relative;
+  }
+  .logo-oval::after {
+    content: "";
+    position: absolute;
+    inset: 10px;
+    border-radius: 50%;
+    border: 2px dashed rgba(255, 226, 122, 0.45);
+    pointer-events: none;
+  }
+
+  .title-display {
+    color: var(--gold);
+    font-weight: 900;
+    font-size: 76px;
+    line-height: 0.94;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    max-width: 78%;
+    max-height: 78%;
+    text-shadow: 0 4px 0 #5b2500, 0 10px 22px rgba(0, 0, 0, 0.5);
+    white-space: pre-wrap;
+    word-break: break-word;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .title-sub {
+    color: #fff3c4;
+    font-size: 0.92rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.92;
+  }
+
+  .title-setup {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 11px 14px;
+    background: rgba(5, 24, 42, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    padding: 15px 18px;
+    border-radius: 16px;
+    max-width: 740px;
+    width: 100%;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+  }
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: left;
+  }
+  .input-group label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    font-weight: 800;
+  }
+  .input-group input, .input-group select {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #fff;
+    border-radius: 8px;
+    padding: 9px 10px;
+    font-size: 0.94rem;
+    font-weight: 700;
+    outline: none;
+    user-select: text;
+    width: 100%;
+  }
+  .input-group select option { background: #071b34; color: #fff; }
+  .input-group input:focus, .input-group select:focus { border-color: var(--gold); }
+
+  .title-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 740px;
+  }
+
+  .btn-start {
+    background: linear-gradient(180deg, #ffd64a 0%, #f09c00 100%);
+    color: #0b1624;
+    font-size: clamp(1.08rem, 2.2vw, 1.38rem);
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    padding: 13px 38px;
+    border-radius: 999px;
+    box-shadow: 0 5px 0 #9c5f00, 0 12px 24px rgba(0, 0, 0, 0.38);
+  }
+  .btn-start:hover:not(:disabled) { filter: brightness(1.07); }
+
+  .btn-secondary {
+    background: rgba(7, 27, 52, 0.9);
+    color: #fff;
+    border: 2px solid rgba(255, 255, 255, 0.32);
+    font-size: 0.92rem;
+    font-weight: 700;
+    padding: 11px 18px;
+    border-radius: 999px;
+  }
+  .btn-secondary:hover:not(:disabled) { background: rgba(14, 52, 92, 0.98); border-color: var(--gold); }
+
+  .chip-btn {
+    background: rgba(7, 27, 52, 0.88);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .chip-btn:hover:not(:disabled) { border-color: var(--gold); background: rgba(14, 52, 92, 0.96); }
+  .chip-btn.active { background: var(--gold); color: #071b34; border-color: var(--gold); }
+  .chip-btn.gold-outline { border-color: rgba(255, 194, 14, 0.75); color: var(--gold); }
+
+  /* TOP TOOLS & SCOREBOARD */
+  .top-tools {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .scoreboard {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 10px;
+    align-items: stretch;
+    margin-bottom: 12px;
+  }
+  .team-box {
+    background: var(--panel-navy);
+    border: 3px solid #487599;
+    border-radius: 14px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  }
+  .team-box.active-turn {
+    border-color: var(--gold);
+    background: linear-gradient(180deg, #123a66 0%, #092038 100%);
+    box-shadow: 0 0 0 3px rgba(255, 194, 14, 0.4), 0 10px 22px rgba(0, 0, 0, 0.45);
+    transform: translateY(-2px);
+  }
+  .team-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .team-name {
+    font-size: 0.9rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .turn-pill {
+    display: none;
+    background: var(--gold);
+    color: #06182c;
+    font-size: 0.62rem;
+    font-weight: 900;
+    padding: 2px 7px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    width: fit-content;
+  }
+  .team-box.active-turn .turn-pill { display: inline-block; }
+  .team-score {
+    font-size: clamp(1.6rem, 3.2vw, 2.3rem);
+    font-weight: 900;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .center-clock-box {
+    background: linear-gradient(180deg, #003e94 0%, #002052 100%);
+    border: 3px solid var(--gold);
+    border-radius: 14px;
+    padding: 6px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 140px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  }
+  .clock-label {
+    font-size: 0.66rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: #ffe28a;
+  }
+  .clock-val {
+    font-size: clamp(1.7rem, 3.4vw, 2.5rem);
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.05;
+  }
+  .clock-val.low { color: #ff5566; animation: pulseFast 0.55s infinite alternate; }
+  @keyframes pulseFast { from { transform: scale(1); } to { transform: scale(1.09); } }
+
+  /* PREP / READY SCREEN */
+  #screen-prep {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 18px;
+  }
+  .prep-card {
+    background: var(--panel-navy);
+    border: 4px solid var(--gold);
+    border-radius: 24px;
+    padding: clamp(24px, 4.5vw, 40px) clamp(20px, 4vw, 42px);
+    max-width: 680px;
+    width: 100%;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.52);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .prep-badge {
+    background: var(--purple);
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 999px;
+  }
+  .prep-headline {
+    font-size: clamp(1.45rem, 3.4vw, 2.35rem);
+    font-weight: 900;
+    line-height: 1.18;
+  }
+  .prep-sub {
+    color: var(--muted);
+    font-size: clamp(0.92rem, 2vw, 1.08rem);
+    line-height: 1.45;
+    max-width: 520px;
+  }
+  .prep-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  /* MAIN GAME STAGE (PUBLIC — SECRET WORD NEVER SHOWN BY DEFAULT!) */
+  .stage-card {
+    background: linear-gradient(180deg, rgba(7, 27, 52, 0.94) 0%, rgba(4, 17, 34, 0.96) 100%);
+    border: 3px solid rgba(255, 194, 14, 0.55);
+    border-radius: 22px;
+    padding: clamp(20px, 3.5vw, 32px) clamp(16px, 3vw, 28px);
+    text-align: center;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.46);
+    margin-bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .stage-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+  }
+  .meta-pill {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .meta-pill.gold { background: rgba(255, 194, 14, 0.18); border-color: var(--gold); color: var(--gold); }
+
+  .hidden-word-shield {
+    width: 100%;
+    max-width: 580px;
+    background: rgba(14, 46, 77, 0.55);
+    border: 3px dashed rgba(255, 194, 14, 0.55);
+    border-radius: 18px;
+    padding: clamp(22px, 4vw, 36px) 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .shield-title {
+    font-size: clamp(1.3rem, 3vw, 1.9rem);
+    font-weight: 900;
+    color: var(--gold);
+    letter-spacing: 0.04em;
+  }
+  .shield-sub {
+    color: var(--muted);
+    font-size: 0.9rem;
+    max-width: 420px;
+    line-height: 1.4;
+  }
+
+  /* Peek card (only shown when explicitly toggled!) */
+  .secret-card-face {
+    width: 100%;
+    max-width: 460px;
+    background: #ffffff;
+    color: #0b1624;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.52);
+    border: 4px solid var(--gold);
+    text-align: center;
+  }
+  .secret-card-head {
+    background: linear-gradient(135deg, #0e6be0 0%, #4c1d95 100%);
+    color: #fff;
+    padding: 18px 16px;
+  }
+  .secret-card-cat {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--gold-light);
+    margin-bottom: 4px;
+  }
+  .secret-card-word {
+    font-size: clamp(1.7rem, 4.5vw, 2.6rem);
+    font-weight: 900;
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+  .secret-card-body {
+    padding: 14px 18px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .forbidden-label {
+    font-size: 0.7rem;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #be123c;
+    margin-bottom: 2px;
+  }
+  .forbidden-item {
+    background: #fff1f2;
+    border: 1px solid #fecdd3;
+    color: #881337;
+    font-weight: 800;
+    font-size: clamp(1rem, 2.4vw, 1.2rem);
+    padding: 7px 12px;
+    border-radius: 10px;
+    text-transform: uppercase;
+  }
+
+  /* Password Point Scale */
+  .pw-scale {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+  .pw-step {
+    min-width: 44px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    font-weight: 900;
+    font-size: 0.95rem;
+    color: var(--muted);
+  }
+  .pw-step.current {
+    background: var(--gold);
+    border-color: #fff;
+    color: #0b1624;
+    transform: scale(1.1);
+  }
+  .pw-step.missed {
+    opacity: 0.35;
+    text-decoration: line-through;
+  }
+
+  /* Catch Phrase Beep Visualizer */
+  .cp-pulse-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 4px 0;
+  }
+  .cp-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.22);
+    transition: transform 0.08s ease, background 0.08s ease;
+  }
+  .cp-dot.lit {
+    background: var(--gold);
+    box-shadow: 0 0 14px var(--gold);
+    transform: scale(1.3);
+  }
+  .cp-dot.danger {
+    background: #ff3355;
+    box-shadow: 0 0 18px #ff3355;
+    transform: scale(1.38);
+  }
+
+  /* GIANT ACTION BUTTONS */
+  .game-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .game-actions.two-col { grid-template-columns: repeat(2, 1fr); }
+  .act-btn {
+    padding: clamp(16px, 2.8vw, 24px) 14px;
+    border-radius: 18px;
+    font-weight: 900;
+    font-size: clamp(1.05rem, 2.4vw, 1.4rem);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    letter-spacing: 0.03em;
+  }
+  .act-btn small { font-size: 0.72rem; font-weight: 700; opacity: 0.88; letter-spacing: 0.04em; }
+  .act-btn.gotit { background: linear-gradient(180deg, #22c55e, #15803d); box-shadow: 0 6px 0 #14532d; }
+  .act-btn.skip { background: linear-gradient(180deg, #3b82f6, #1d4ed8); box-shadow: 0 6px 0 #1e3a8a; }
+  .act-btn.buzz { background: linear-gradient(180deg, #f43f5e, #be123c); box-shadow: 0 6px 0 #881337; }
+  .act-btn.miss { background: linear-gradient(180deg, #f59e0b, #b45309); box-shadow: 0 6px 0 #78350f; }
+
+  .turn-tally {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: var(--muted);
+  }
+  .turn-tally strong { color: #fff; }
+
+  /* Catch Phrase Buzzer Prompt */
+  .cp-holder-prompt {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    background: linear-gradient(135deg, rgba(190, 18, 60, 0.92), rgba(76, 5, 25, 0.95));
+    border: 4px solid #fda4af;
+    border-radius: 20px;
+    padding: 20px;
+    text-align: center;
+    margin-bottom: 14px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  }
+  .cp-holder-prompt.show { display: flex; }
+
+  /* OFFLINE PHONE / TABLET CARD MODE */
+  #screen-phone {
+    justify-content: space-between;
+    align-items: center;
+    max-width: 520px;
+    min-height: 100vh;
+    padding: 12px;
+    gap: 12px;
+  }
+  .phone-top {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .phone-card-stage {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: pan-y;
+  }
+  .phone-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .phone-actions .act-btn { padding: 14px 8px; font-size: 0.96rem; border-radius: 14px; }
+
+  /* TURN SUMMARY SCREEN (TABOO & PASSWORD LIGHTNING) */
+  #screen-summary {
+    max-width: 780px;
+    gap: 14px;
+  }
+  .summary-card {
+    background: var(--panel-navy);
+    border: 3px solid var(--gold);
+    border-radius: 20px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .summary-list { display: flex; flex-direction: column; gap: 8px; }
+  .summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 12px;
+    padding: 10px 14px;
+    flex-wrap: wrap;
+  }
+  .summary-word { font-weight: 900; font-size: 1.05rem; text-transform: uppercase; }
+  .status-toggle-group { display: flex; gap: 5px; }
+  .st-btn {
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--muted);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+  .st-btn.active.got { background: var(--green); color: #fff; border-color: #86efac; }
+  .st-btn.active.skip { background: var(--blue); color: #fff; border-color: #93c5fd; }
+  .st-btn.active.buzz { background: var(--red); color: #fff; border-color: #fda4af; }
+
+  /* GAME OVER */
+  #screen-over {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+  }
+  .over-card {
+    background: var(--panel-navy);
+    border: 5px solid var(--gold);
+    border-radius: 24px;
+    padding: 32px 36px;
+    max-width: 620px;
+    width: 100%;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.58);
+  }
+  .winner-name {
+    font-size: clamp(2rem, 5vw, 3.1rem);
+    font-weight: 900;
+    color: var(--gold);
+    margin: 8px 0 18px;
+  }
+  .final-scores {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+  .final-pill {
+    background: rgba(255, 255, 255, 0.08);
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .final-pill.champ { border-color: var(--gold); background: rgba(255, 194, 14, 0.14); }
+
+  /* MODALS */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.76);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 90;
+    padding: 14px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--panel-navy);
+    border: 3px solid var(--gold);
+    border-radius: 18px;
+    max-width: 820px;
+    width: 100%;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .modal-body {
+    overflow-y: auto;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .admin-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 10px 16px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    flex-wrap: wrap;
+  }
+  .admin-sec { display: none; flex-direction: column; gap: 12px; }
+  .admin-sec.active { display: flex; }
+  .admin-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+  .toggle-row input { width: 18px; height: 18px; accent-color: var(--gold); cursor: pointer; }
+  .csv-drop-zone {
+    border: 2px dashed rgba(255, 194, 14, 0.6);
+    background: rgba(12, 98, 207, 0.14);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .csv-drop-zone.dragover { background: rgba(255, 194, 14, 0.22); border-color: var(--gold); }
+  .warn-box {
+    background: rgba(225, 29, 72, 0.2);
+    border: 1px solid #fb7185;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+    color: #fecdd3;
+    line-height: 1.4;
+  }
+
+  /* Printable Deck Preview Grid */
+  .print-deck-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .print-card {
+    background: #fff;
+    color: #0f172a;
+    border: 2px dashed #475569;
+    border-radius: 8px;
+    padding: 10px;
+    break-inside: avoid;
+    text-align: center;
+  }
+  .print-card-cat { font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b; font-weight: 800; }
+  .print-card-word { font-size: 1rem; font-weight: 900; color: #0e6be0; margin: 3px 0 6px; border-bottom: 2px solid #0e6be0; padding-bottom: 4px; text-transform: uppercase; }
+  .print-card-forb { font-size: 0.78rem; font-weight: 700; color: #9f1239; line-height: 1.35; text-transform: uppercase; }
+
+  #toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(7, 27, 52, 0.97);
+    border: 2px solid var(--gold);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.9rem;
+    z-index: 120;
+    display: none;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  }
+  #toast.show { display: block; }
+  #confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 85; }
+
+  @media (max-width: 680px) {
+    .title-setup, .admin-grid-2 { grid-template-columns: 1fr; }
+    .scoreboard { grid-template-columns: 1fr 1fr; }
+    .center-clock-box { grid-column: span 2; order: -1; flex-direction: row; gap: 14px; }
+    .game-actions { grid-template-columns: 1fr; }
+    .game-actions.two-col { grid-template-columns: 1fr 1fr; }
+    .print-deck-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media print {
+    body { background: #fff !important; color: #000 !important; }
+    .screen, #toast, #confetti-canvas, .modal-backdrop:not(#modal-admin) { display: none !important; }
+    #modal-admin { position: static; display: block !important; background: #fff !important; padding: 0; }
+    #modal-admin .modal { border: none; max-height: none; max-width: 100%; background: #fff; color: #000; }
+    #modal-admin .modal-head, #modal-admin .admin-tabs, #admin-sec-general, #admin-sec-csv { display: none !important; }
+    #admin-sec-print { display: flex !important; }
+    .print-toolbar { display: none !important; }
+    .print-deck-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .print-card { border: 1.5px dashed #334155; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- TITLE SCREEN -->
+  <section id="screen-title" class="screen active">
+    <div id="logo-oval" class="logo-oval" title="Click to customize in Admin Panel">
+      <h1 id="game-title-display" class="title-display">Word Showdown</h1>
+    </div>
+    <div class="title-sub">3-in-1 Offline Party Game &bull; Password &bull; Catch Phrase &bull; Taboo</div>
+
+    <div class="title-setup">
+      <div class="input-group">
+        <label for="setup-variant">Game Variant</label>
+        <select id="setup-variant">
+          <option value="taboo" selected>Taboo (60s + 5 Forbidden Words)</option>
+          <option value="catchphrase">Catch Phrase (Hot Potato, First to 7)</option>
+          <option value="password">Password (1-Word Clues, 10 → 5 pts)</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label for="setup-pack">Word Pack / Category</label>
+        <select id="setup-pack"></select>
+      </div>
+      <div class="input-group">
+        <label for="setup-t1">Team 1 Name</label>
+        <input id="setup-t1" type="text" value="Team 1">
+      </div>
+      <div class="input-group">
+        <label for="setup-t2">Team 2 Name</label>
+        <input id="setup-t2" type="text" value="Team 2">
+      </div>
+    </div>
+
+    <div class="title-actions">
+      <button type="button" id="btn-start-game" class="btn-start">START GAME</button>
+      <button type="button" id="btn-open-phone-mode" class="btn-secondary">📱 Phone Card Mode</button>
+      <button type="button" id="btn-open-admin-title" class="btn-secondary">Admin Panel</button>
+      <button type="button" id="btn-open-rules" class="btn-secondary">Rules</button>
+    </div>
+  </section>
+
+  <!-- PREP / READY SCREEN -->
+  <section id="screen-prep" class="screen">
+    <div class="prep-card">
+      <div id="prep-badge" class="prep-badge">Taboo &bull; Round 1</div>
+      <div id="prep-headline" class="prep-headline">Hand the card to Team 1's clue-giver!</div>
+      <div id="prep-sub" class="prep-sub">Everyone else look away! Open the Clue-Giver Window, scan the offline QR code, or grab a phone before starting the clock.</div>
+
+      <div class="prep-options">
+        <button type="button" id="btn-prep-clue" class="chip-btn gold-outline">Clue-Giver View / QR</button>
+        <button type="button" id="btn-prep-popout" class="chip-btn">Pop Out Live Window</button>
+        <button type="button" id="btn-prep-home" class="chip-btn">Home</button>
+      </div>
+
+      <button type="button" id="btn-start-turn" class="btn-start" style="margin-top:6px;">Start Turn (SPACEBAR)</button>
+    </div>
+  </section>
+
+  <!-- MAIN PUBLIC GAME SCREEN (TV / LAPTOP) -->
+  <section id="screen-game" class="screen">
+    <div class="top-tools">
+      <button type="button" id="btn-home" class="chip-btn">Home</button>
+      <button type="button" id="btn-undo" class="chip-btn" disabled title="Undo last action (Ctrl+Z)">↺ Undo</button>
+      <button type="button" id="btn-replace-card" class="chip-btn" title="Retire this card and draw a fresh one without penalty">↻ Replace Card</button>
+      <button type="button" id="btn-clue-modal" class="chip-btn gold-outline">Clue-Giver / QR</button>
+      <button type="button" id="btn-pause-turn" class="chip-btn">Pause</button>
+      <button type="button" id="btn-end-turn" class="chip-btn">End Turn</button>
+      <button type="button" id="btn-open-admin-game" class="chip-btn">Admin</button>
+      <button type="button" id="btn-sound" class="chip-btn">Sound: On</button>
+    </div>
+
+    <div class="scoreboard">
+      <div id="team-box-0" class="team-box active-turn">
+        <div class="team-info">
+          <div id="team-name-0" class="team-name">Team 1</div>
+          <span class="turn-pill">Active Turn</span>
+        </div>
+        <div id="team-score-0" class="team-score">0</div>
+      </div>
+
+      <div class="center-clock-box">
+        <div id="clock-label" class="clock-label">Taboo Timer</div>
+        <div id="clock-val" class="clock-val">60</div>
+      </div>
+
+      <div id="team-box-1" class="team-box" style="text-align:right;flex-direction:row-reverse;">
+        <div class="team-info" style="align-items:flex-end;">
+          <div id="team-name-1" class="team-name">Team 2</div>
+          <span class="turn-pill">Active Turn</span>
+        </div>
+        <div id="team-score-1" class="team-score">0</div>
+      </div>
+    </div>
+
+    <!-- Catch Phrase Buzzer Resolution Prompt -->
+    <div id="cp-holder-prompt" class="cp-holder-prompt">
+      <div style="font-size:1.8rem;font-weight:900;">BUZZER! TIME'S UP!</div>
+      <div style="font-size:1rem;font-weight:700;">Who was holding the device when the buzzer blew? (Opposing team scores +1)</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+        <button type="button" id="btn-cp-held-0" class="act-btn buzz" style="padding:12px 24px;font-size:1rem;">Team 1 Was Holding</button>
+        <button type="button" id="btn-cp-held-1" class="act-btn buzz" style="padding:12px 24px;font-size:1rem;">Team 2 Was Holding</button>
+      </div>
+    </div>
+
+    <!-- Main Stage (Hides secret word by default!) -->
+    <div class="stage-card">
+      <div class="stage-meta">
+        <span id="stage-variant-pill" class="meta-pill gold">Taboo</span>
+        <span id="stage-round-pill" class="meta-pill">Round 1</span>
+        <span id="stage-pack-pill" class="meta-pill">All Categories</span>
+        <span id="stage-deck-pill" class="meta-pill">0 / 0 left</span>
+      </div>
+
+      <!-- Password Point Scale -->
+      <div id="pw-scale" class="pw-scale" style="display:none;"></div>
+
+      <!-- Catch Phrase Beep Pulse -->
+      <div id="cp-pulse-bar" class="cp-pulse-bar" style="display:none;">
+        <div id="cp-dot-0" class="cp-dot"></div>
+        <div id="cp-dot-1" class="cp-dot"></div>
+        <div id="cp-dot-2" class="cp-dot"></div>
+        <div id="cp-dot-3" class="cp-dot"></div>
+        <div id="cp-dot-4" class="cp-dot"></div>
+      </div>
+
+      <!-- Default Hidden Shield -->
+      <div id="hidden-word-shield" class="hidden-word-shield">
+        <div class="shield-title">SECRET CARD ACTIVE</div>
+        <div id="shield-sub" class="shield-sub">Keep this screen facing the room! Clue-giver should view the live Pop-Out Window, scan the QR code, or use Phone Card Mode.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px;">
+          <button type="button" id="btn-stage-peek" class="chip-btn gold-outline">Show Card Here (Spoils Screen)</button>
+          <button type="button" id="btn-stage-qr" class="chip-btn">Show QR Code</button>
+        </div>
+      </div>
+
+      <!-- Optional Peek Card (only revealed on explicit click) -->
+      <div id="stage-peek-wrap" style="display:none;flex-direction:column;align-items:center;gap:10px;width:100%;">
+        <div id="stage-peek-card" class="secret-card-face"></div>
+        <button type="button" id="btn-stage-hide" class="chip-btn">Hide Card Again</button>
+      </div>
+    </div>
+
+    <!-- Giant Controls -->
+    <div id="game-actions" class="game-actions">
+      <button type="button" id="btn-act-gotit" class="act-btn gotit">
+        <span>Got It!</span>
+        <small id="lbl-gotit-sub">+1 Point &bull; Enter / →</small>
+      </button>
+      <button type="button" id="btn-act-skip" class="act-btn skip">
+        <span id="lbl-skip-main">Skip / Pass</span>
+        <small id="lbl-skip-sub">0 Points &bull; S / ↓</small>
+      </button>
+      <button type="button" id="btn-act-buzz" class="act-btn buzz">
+        <span>Taboo Buzz!</span>
+        <small id="lbl-buzz-sub">Illegal Clue &bull; B / X</small>
+      </button>
+    </div>
+
+    <div class="turn-tally">
+      <span>Turn Log: <strong id="tally-got">0 Got It</strong></span>
+      <span><strong id="tally-skip">0 Skipped</strong></span>
+      <span><strong id="tally-buzz">0 Buzzed</strong></span>
+      <span style="color:var(--gold-light);">Space: Pause/Start &bull; Ctrl+Z: Undo</span>
+    </div>
+  </section>
+
+  <!-- OFFLINE PHONE / TABLET CARD MODE (PASS-AND-PLAY) -->
+  <section id="screen-phone" class="screen">
+    <div class="phone-top">
+      <button type="button" id="btn-phone-back" class="chip-btn">← Exit Card Mode</button>
+      <select id="phone-pack" class="chip-btn" style="padding:5px 8px;background:#071b34;"></select>
+      <button type="button" id="btn-phone-replace" class="chip-btn">↻ Swap</button>
+    </div>
+
+    <div style="text-align:center;font-size:0.78rem;color:var(--muted);font-weight:800;">
+      <span id="phone-mode-badge" style="color:var(--gold);">TABOO CARD MODE</span> &bull; Swipe left to skip, right for Got It!
+    </div>
+
+    <div id="phone-card-stage" class="phone-card-stage">
+      <div id="phone-card-face" class="secret-card-face"></div>
+    </div>
+
+    <div class="phone-actions">
+      <button type="button" id="btn-phone-skip" class="act-btn skip">Skip<small>← Swipe</small></button>
+      <button type="button" id="btn-phone-buzz" class="act-btn buzz">Buzz!<small>Taboo</small></button>
+      <button type="button" id="btn-phone-got" class="act-btn gotit">Got It!<small>Swipe →</small></button>
+    </div>
+  </section>
+
+  <!-- LIVE TURN SUMMARY SCREEN -->
+  <section id="screen-summary" class="screen">
+    <div class="summary-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div>
+          <div id="summary-badge" style="font-size:0.74rem;font-weight:900;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold);">Turn Summary</div>
+          <h2 id="summary-title" style="font-size:1.5rem;font-weight:900;">Review Turn Cards</h2>
+        </div>
+        <div id="summary-net" style="background:rgba(255,194,14,0.18);border:2px solid var(--gold);border-radius:12px;padding:6px 14px;font-weight:900;color:var(--gold);font-size:1.1rem;">+0 pts</div>
+      </div>
+      <div style="font-size:0.84rem;color:var(--muted);">Tap any disputed card to flip its status before saving the round score.</div>
+      <div id="summary-list" class="summary-list"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px;">
+        <button type="button" id="btn-summary-home" class="btn-secondary">Back to Title</button>
+        <button type="button" id="btn-summary-save" class="btn-start" style="font-size:1rem;padding:11px 28px;">Save Score &amp; Next Turn →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME OVER SCREEN -->
+  <section id="screen-over" class="screen">
+    <div class="over-card">
+      <div style="text-transform:uppercase;letter-spacing:0.14em;color:var(--muted);font-weight:800;font-size:0.82rem;">Final Standings</div>
+      <div id="over-winner" class="winner-name">Winner!</div>
+      <div id="over-scores" class="final-scores"></div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button type="button" id="btn-over-lightning" class="btn-start" style="font-size:1rem;padding:12px 24px;display:none;">⚡ Play Bonus Lightning Round (5 in 60s)</button>
+        <button type="button" id="btn-over-new" class="btn-start" style="font-size:1rem;padding:12px 28px;">New Game</button>
+        <button type="button" id="btn-over-home" class="btn-secondary">Back to Title</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- CLUE-GIVER / OFFLINE QR MODAL -->
+<div id="modal-clue" class="modal-backdrop">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-head">
+      <h2 style="font-size:1.12rem;color:var(--gold);">Clue-Giver View &amp; Offline QR</h2>
+      <button type="button" id="btn-close-clue" class="chip-btn">Close</button>
+    </div>
+    <div class="modal-body" style="flex-direction:row;flex-wrap:wrap;gap:16px;align-items:center;">
+      <div style="flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:8px;background:#fff;padding:12px;border-radius:12px;color:#071b34;margin:0 auto;">
+        <div id="clue-qr-box" style="width:228px;height:228px;display:flex;align-items:center;justify-content:center;"></div>
+        <div style="font-size:0.74rem;font-weight:700;text-align:center;max-width:228px;line-height:1.25;">Scan, then tap the link.</div>
+      </div>
+      <div style="flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:10px;">
+        <button type="button" id="btn-popout-clue" class="btn-start" style="font-size:0.88rem;padding:10px 14px;box-shadow:none;">Pop Out Live Clue-Giver Window</button>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button type="button" id="btn-toggle-modal-card" class="chip-btn gold-outline">Show Card on This Screen</button>
+          <button type="button" id="btn-copy-clue-card" class="chip-btn">Copy Card Text</button>
+        </div>
+        <div style="font-size:0.8rem;color:var(--muted);line-height:1.4;">
+          <strong>Phone/tablet:</strong> Scan, then tap the link to open the secret word and forbidden list full screen on your phone.
+        </div>
+        <div id="modal-inline-card" style="display:none;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.2);border-radius:10px;padding:10px 12px;font-size:0.9rem;line-height:1.45;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RULES MODAL -->
+<div id="modal-rules" class="modal-backdrop">
+  <div class="modal" style="max-width:600px;">
+    <div class="modal-head">
+      <h2 style="font-size:1.12rem;color:var(--gold);">How to Play</h2>
+      <button type="button" id="btn-close-rules" class="chip-btn">Close</button>
+    </div>
+    <div class="modal-body" style="line-height:1.5;font-size:0.92rem;gap:9px;">
+      <p><strong>Taboo:</strong> Give clues to get your team to say the secret word before the clock runs out—without saying any of the 5 forbidden words. <strong>Got It (+1)</strong>, <strong>Skip (0)</strong>, or <strong>Taboo Buzz (-1 or +1 to opponent)</strong>. Review and flip any disputed card on the Turn Summary screen at 0:00.</p>
+      <p><strong>Catch Phrase:</strong> Rapid-fire hot-potato descriptions with an escalating beep (randomized 45–75s hidden timer). Pass the device when your team guesses right. Whoever is stuck holding it when the buzzer blows gives the other team <strong>+1 point</strong>. First to 7 wins!</p>
+      <p><strong>Password:</strong> Alternating <strong>one-word clues</strong> between two teams. Each word starts at <strong>10 points</strong> and drops by 1 after each missed clue pair (10 → 9 → 8 → 7 → 6 → 5). Finish with an optional <strong>Lightning Round</strong> (5 words in 60s)!</p>
+      <p style="color:var(--muted);font-size:0.84rem;"><strong>Shortcuts:</strong> Enter / → Got It &bull; S / ↓ Skip &bull; B / X Taboo Buzz &bull; Space Start / Pause &bull; Ctrl+Z Undo.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN PANEL MODAL -->
+<div id="modal-admin" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h2 style="font-size:1.12rem;color:var(--gold);">Admin Panel &amp; Custom Word Packs</h2>
+        <div style="font-size:0.76rem;color:var(--muted);">Settings and custom CSV cards persist in your browser.</div>
+      </div>
+      <button type="button" id="btn-close-admin" class="chip-btn">Close</button>
+    </div>
+    <div class="admin-tabs">
+      <button type="button" id="tab-admin-general" class="chip-btn active">Game &amp; Rules</button>
+      <button type="button" id="tab-admin-csv" class="chip-btn">Custom CSV Packs</button>
+      <button type="button" id="tab-admin-print" class="chip-btn">Printable Card Deck</button>
+    </div>
+    <div class="modal-body" style="flex:1;">
+      <div id="admin-sec-general" class="admin-sec active">
+        <div class="input-group">
+          <label for="admin-title-input">Game Title</label>
+          <input id="admin-title-input" type="text" value="Word Showdown">
+        </div>
+        <div class="admin-grid-2">
+          <div class="input-group"><label for="admin-t1-input">Team 1 Name</label><input id="admin-t1-input" type="text" value="Team 1"></div>
+          <div class="input-group"><label for="admin-t2-input">Team 2 Name</label><input id="admin-t2-input" type="text" value="Team 2"></div>
+        </div>
+        <div class="admin-grid-2">
+          <div class="input-group">
+            <label for="opt-taboo-sec">Taboo Turn Length</label>
+            <select id="opt-taboo-sec">
+              <option value="45">45 seconds</option>
+              <option value="60" selected>60 seconds</option>
+              <option value="90">90 seconds</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label for="opt-cp-target">Catch Phrase Winning Score</label>
+            <select id="opt-cp-target">
+              <option value="5">First to 5</option>
+              <option value="7" selected>First to 7</option>
+              <option value="10">First to 10</option>
+            </select>
+          </div>
+        </div>
+        <div class="admin-grid-2">
+          <div class="input-group">
+            <label for="opt-pw-rounds">Password Words Per Game</label>
+            <select id="opt-pw-rounds">
+              <option value="5">5 words</option>
+              <option value="8" selected>8 words</option>
+              <option value="10">10 words</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label for="opt-buzz-rule">Taboo Buzz Penalty</label>
+            <select id="opt-buzz-rule">
+              <option value="opponent" selected>+1 Point to Opponent</option>
+              <option value="deduct">-1 From Active Team</option>
+            </select>
+          </div>
+        </div>
+        <label class="toggle-row"><span>Hide Clock During Catch Phrase (Suspense Mode)</span><input id="opt-cp-hide-clock" type="checkbox" checked></label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="button" id="btn-admin-save" class="btn-start" style="font-size:0.9rem;padding:10px 22px;box-shadow:none;">Save &amp; Apply</button>
+          <button type="button" id="btn-admin-reset" class="chip-btn">Reset Defaults</button>
+        </div>
+      </div>
+
+      <div id="admin-sec-csv" class="admin-sec">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div style="font-size:0.82rem;color:var(--muted);">Columns: <strong>Set, Category, TargetWord, Forbidden1..5, Difficulty</strong></div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" id="btn-dl-csv-tpl" class="chip-btn">Download Template</button>
+            <button type="button" id="btn-copy-csv-tpl" class="chip-btn">Copy Template</button>
+          </div>
+        </div>
+        <div id="csv-drop-zone" class="csv-drop-zone">
+          <div style="font-weight:800;">Drop a .CSV file here to add custom word packs</div>
+          <div style="font-size:0.78rem;color:var(--muted);">One CSV powers all three games! Validates missing TargetWord &amp; warns on duplicates.</div>
+          <label for="csv-file-input" class="chip-btn active" style="cursor:pointer;">Choose CSV File</label>
+          <input id="csv-file-input" type="file" accept=".csv,text/csv" style="display:none;">
+        </div>
+        <div id="csv-warnings"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong style="font-size:0.84rem;color:var(--gold);">Imported Custom Cards (<span id="custom-count">0</span>)</strong>
+          <button type="button" id="btn-clear-custom" class="chip-btn">Clear Custom Cards</button>
+        </div>
+        <div id="custom-card-list" style="display:flex;flex-direction:column;gap:5px;font-size:0.82rem;"></div>
+      </div>
+
+      <div id="admin-sec-print" class="admin-sec">
+        <div class="print-toolbar" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div style="font-size:0.84rem;color:var(--muted);">Cut-apart companion cards (target word on top, 5 forbidden words below).</div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <select id="print-pack-filter" class="chip-btn" style="background:#071b34;"></select>
+            <button type="button" id="btn-print-deck" class="chip-btn active">Print / Save PDF</button>
+          </div>
+        </div>
+        <div id="print-deck-grid" class="print-deck-grid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// --- BUILT-IN WORD BANK (60 cards across 5 categories, each with 5 forbidden words) ---
+const BUILTIN_CARDS = [
+  // Christmas (12)
+  { id:'ch1', set:'Christmas', category:'Christmas', word:'SNOWMAN', forbidden:['SNOW','FROSTY','CARROT','WINTER','COLD'], diff:'Easy' },
+  { id:'ch2', set:'Christmas', category:'Christmas', word:'REINDEER', forbidden:['SANTA','SLEIGH','RUDOLPH','ANTLERS','FLY'], diff:'Easy' },
+  { id:'ch3', set:'Christmas', category:'Christmas', word:'MISTLETOE', forbidden:['KISS','HANG','GREEN','CHRISTMAS','PLANT'], diff:'Medium' },
+  { id:'ch4', set:'Christmas', category:'Christmas', word:'STOCKING', forbidden:['FIREPLACE','HANG','SOCK','SANTA','STUFFER'], diff:'Easy' },
+  { id:'ch5', set:'Christmas', category:'Christmas', word:'GINGERBREAD', forbidden:['HOUSE','COOKIE','MAN','BAKE','CANDY'], diff:'Easy' },
+  { id:'ch6', set:'Christmas', category:'Christmas', word:'ORNAMENT', forbidden:['TREE','HANG','BALL','DECORATION','GLASS'], diff:'Easy' },
+  { id:'ch7', set:'Christmas', category:'Christmas', word:'EGGNOG', forbidden:['DRINK','MILK','NUTMEG','CUP','HOLIDAY'], diff:'Medium' },
+  { id:'ch8', set:'Christmas', category:'Christmas', word:'CHIMNEY', forbidden:['SANTA','ROOF','FIREPLACE','SMOKE','BRICK'], diff:'Easy' },
+  { id:'ch9', set:'Christmas', category:'Christmas', word:'NUTCRACKER', forbidden:['BALLET','SOLDIER','WOOD','WALNUT','TOY'], diff:'Medium' },
+  { id:'ch10', set:'Christmas', category:'Christmas', word:'CANDY CANE', forbidden:['MINT','STRIPE','RED','WHITE','SWEET'], diff:'Easy' },
+  { id:'ch11', set:'Christmas', category:'Christmas', word:'NORTH POLE', forbidden:['SANTA','COLD','WORKSHOP','ICE','ELVES'], diff:'Easy' },
+  { id:'ch12', set:'Christmas', category:'Christmas', word:'TINSEL', forbidden:['TREE','SHINY','SILVER','DECORATION','STRAND'], diff:'Hard' },
+
+  // Thanksgiving (12)
+  { id:'th1', set:'Thanksgiving', category:'Thanksgiving', word:'TURKEY', forbidden:['BIRD','GOBBLE','ROAST','MEAT','FEATHER'], diff:'Easy' },
+  { id:'th2', set:'Thanksgiving', category:'Thanksgiving', word:'STUFFING', forbidden:['BREAD','DRESSING','INSIDE','SIDE','CELERY'], diff:'Easy' },
+  { id:'th3', set:'Thanksgiving', category:'Thanksgiving', word:'CORNUCOPIA', forbidden:['HORN','PLENTY','FRUIT','BASKET','CENTERPIECE'], diff:'Hard' },
+  { id:'th4', set:'Thanksgiving', category:'Thanksgiving', word:'WISHBONE', forbidden:['BREAK','PULL','LUCKY','TURKEY','CHICKEN'], diff:'Medium' },
+  { id:'th5', set:'Thanksgiving', category:'Thanksgiving', word:'PUMPKIN PIE', forbidden:['ORANGE','DESSERT','CRUST','WHIPPED CREAM','SLICE'], diff:'Easy' },
+  { id:'th6', set:'Thanksgiving', category:'Thanksgiving', word:'MAYFLOWER', forbidden:['SHIP','PILGRIM','SAIL','BOAT','OCEAN'], diff:'Medium' },
+  { id:'th7', set:'Thanksgiving', category:'Thanksgiving', word:'CRANBERRY', forbidden:['SAUCE','RED','BERRY','JELLY','TART'], diff:'Easy' },
+  { id:'th8', set:'Thanksgiving', category:'Thanksgiving', word:'GRAVY', forbidden:['SAUCE','BROWN','POUR','POTATOES','BOAT'], diff:'Easy' },
+  { id:'th9', set:'Thanksgiving', category:'Thanksgiving', word:'PARADE', forbidden:['BALLOON','FLOAT','MARCH','STREET','MACY'], diff:'Easy' },
+  { id:'th10', set:'Thanksgiving', category:'Thanksgiving', word:'BLACK FRIDAY', forbidden:['SHOP','SALE','DEAL','STORE','DISCOUNT'], diff:'Medium' },
+  { id:'th11', set:'Thanksgiving', category:'Thanksgiving', word:'LEFTOVERS', forbidden:['FRIDGE','TOMORROW','SANDWICH','REHEAT','CONTAINER'], diff:'Easy' },
+  { id:'th12', set:'Thanksgiving', category:'Thanksgiving', word:'CASSEROLE', forbidden:['GREEN BEAN','BAKE','DISH','OVEN','PAN'], diff:'Medium' },
+
+  // Everyday Fun (12)
+  { id:'ef1', set:'Everyday Fun', category:'Everyday Fun', word:'ROLLER COASTER', forbidden:['RIDE','PARK','FAST','TRACK','SCREAM'], diff:'Easy' },
+  { id:'ef2', set:'Everyday Fun', category:'Everyday Fun', word:'KARAOKE', forbidden:['SING','MIC','MUSIC','STAGE','BAR'], diff:'Medium' },
+  { id:'ef3', set:'Everyday Fun', category:'Everyday Fun', word:'HAMMOCK', forbidden:['SWING','TREE','NAP','ROPE','BACKYARD'], diff:'Easy' },
+  { id:'ef4', set:'Everyday Fun', category:'Everyday Fun', word:'BUBBLE WRAP', forbidden:['POP','PACKAGE','PLASTIC','SHIP','AIR'], diff:'Easy' },
+  { id:'ef5', set:'Everyday Fun', category:'Everyday Fun', word:'TRAMPOLINE', forbidden:['JUMP','BOUNCE','SPRING','AIR','YARD'], diff:'Easy' },
+  { id:'ef6', set:'Everyday Fun', category:'Everyday Fun', word:'CAMPFIRE', forbidden:['WOOD','MARSHMALLOW','SMOKE','FLAME','TENT'], diff:'Easy' },
+  { id:'ef7', set:'Everyday Fun', category:'Everyday Fun', word:'SELFIE', forbidden:['PHOTO','CAMERA','PHONE','PICTURE','FACE'], diff:'Easy' },
+  { id:'ef8', set:'Everyday Fun', category:'Everyday Fun', word:'SCAVENGER HUNT', forbidden:['CLUE','FIND','LIST','SEARCH','GAME'], diff:'Medium' },
+  { id:'ef9', set:'Everyday Fun', category:'Everyday Fun', word:'ESCALATOR', forbidden:['STAIRS','MOVE','MALL','UP','DOWN'], diff:'Medium' },
+  { id:'ef10', set:'Everyday Fun', category:'Everyday Fun', word:'PING PONG', forbidden:['TABLE','TENNIS','PADDLE','BALL','NET'], diff:'Easy' },
+  { id:'ef11', set:'Everyday Fun', category:'Everyday Fun', word:'PIÑATA', forbidden:['CANDY','HIT','STICK','PARTY','BLINDFOLD'], diff:'Medium' },
+  { id:'ef12', set:'Everyday Fun', category:'Everyday Fun', word:'FIREWORKS', forbidden:['SKY','EXPLODE','JULY','NIGHT','SPARK'], diff:'Easy' },
+
+  // Movies & TV (12)
+  { id:'mt1', set:'Movies & TV', category:'Movies & TV', word:'POPCORN', forbidden:['BUTTER','MOVIE','CORN','THEATER','SALT'], diff:'Easy' },
+  { id:'mt2', set:'Movies & TV', category:'Movies & TV', word:'LIGHTSABER', forbidden:['STAR WARS','SWORD','JEDI','FORCE','LASER'], diff:'Easy' },
+  { id:'mt3', set:'Movies & TV', category:'Movies & TV', word:'RED CARPET', forbidden:['OSCARS','FAMOUS','WALK','CELEBRITY','DRESS'], diff:'Easy' },
+  { id:'mt4', set:'Movies & TV', category:'Movies & TV', word:'SITCOM', forbidden:['COMEDY','LAUGH','TV','SHOW','EPISODE'], diff:'Medium' },
+  { id:'mt5', set:'Movies & TV', category:'Movies & TV', word:'SPOILER', forbidden:['ENDING','RUIN','PLOT','SECRET','TELL'], diff:'Medium' },
+  { id:'mt6', set:'Movies & TV', category:'Movies & TV', word:'CLIFFHANGER', forbidden:['ENDING','WAIT','SUSPENSE','SEASON','NEXT'], diff:'Hard' },
+  { id:'mt7', set:'Movies & TV', category:'Movies & TV', word:'REMOTE CONTROL', forbidden:['TV','CHANNEL','BUTTON','CHANGE','VOLUME'], diff:'Easy' },
+  { id:'mt8', set:'Movies & TV', category:'Movies & TV', word:'STUNT DOUBLE', forbidden:['ACTOR','DANGER','JUMP','ACTION','FAKE'], diff:'Hard' },
+  { id:'mt9', set:'Movies & TV', category:'Movies & TV', word:'DIRECTOR', forbidden:['CAMERA','MOVIE','ACTION','CUT','BOSS'], diff:'Medium' },
+  { id:'mt10', set:'Movies & TV', category:'Movies & TV', word:'TRAILER', forbidden:['PREVIEW','WATCH','COMING','MOVIE','SHORT'], diff:'Medium' },
+  { id:'mt11', set:'Movies & TV', category:'Movies & TV', word:'CARTOON', forbidden:['DRAW','ANIMATED','KIDS','TV','CHARACTER'], diff:'Easy' },
+  { id:'mt12', set:'Movies & TV', category:'Movies & TV', word:'SOUNDTRACK', forbidden:['MUSIC','SONG','SCORE','MOVIE','ALBUM'], diff:'Medium' },
+
+  // Food & Kitchen (12)
+  { id:'fk1', set:'Food & Kitchen', category:'Food & Kitchen', word:'AVOCADO', forbidden:['GREEN','GUACAMOLE','TOAST','PIT','FRUIT'], diff:'Easy' },
+  { id:'fk2', set:'Food & Kitchen', category:'Food & Kitchen', word:'SPATULA', forbidden:['FLIP','PANCAKE','COOK','KITCHEN','FLAT'], diff:'Medium' },
+  { id:'fk3', set:'Food & Kitchen', category:'Food & Kitchen', word:'BLENDER', forbidden:['SMOOTHIE','MIX','SPIN','BLADE','DRINK'], diff:'Easy' },
+  { id:'fk4', set:'Food & Kitchen', category:'Food & Kitchen', word:'SOURDOUGH', forbidden:['BREAD','STARTER','LOAF','CRUST','SLICE'], diff:'Medium' },
+  { id:'fk5', set:'Food & Kitchen', category:'Food & Kitchen', word:'CROISSANT', forbidden:['FRENCH','PASTRY','BUTTER','FLAKY','BREAKFAST'], diff:'Medium' },
+  { id:'fk6', set:'Food & Kitchen', category:'Food & Kitchen', word:'COLANDER', forbidden:['STRAIN','PASTA','HOLES','DRAIN','WATER'], diff:'Hard' },
+  { id:'fk7', set:'Food & Kitchen', category:'Food & Kitchen', word:'WAFFLE IRON', forbidden:['BREAKFAST','SYRUP','SQUARE','GRID','BATTER'], diff:'Easy' },
+  { id:'fk8', set:'Food & Kitchen', category:'Food & Kitchen', word:'SUSHI', forbidden:['RICE','FISH','JAPAN','ROLL','CHOPSTICKS'], diff:'Easy' },
+  { id:'fk9', set:'Food & Kitchen', category:'Food & Kitchen', word:'ESPRESSO', forbidden:['COFFEE','SHOT','STRONG','CAFFEINE','LATTE'], diff:'Medium' },
+  { id:'fk10', set:'Food & Kitchen', category:'Food & Kitchen', word:'MARINADE', forbidden:['SOAK','SAUCE','FLAVOR','MEAT','GRILL'], diff:'Hard' },
+  { id:'fk11', set:'Food & Kitchen', category:'Food & Kitchen', word:'LASAGNA', forbidden:['PASTA','CHEESE','LAYERS','GARFIELD','ITALIAN'], diff:'Easy' },
+  { id:'fk12', set:'Food & Kitchen', category:'Food & Kitchen', word:'PRETZEL', forbidden:['TWIST','SALT','DOUGH','BAKED','KNOT'], diff:'Easy' }
+];
+
+const STORAGE_KEY = 'word_showdown_settings_v1';
+const LIVE_KEY = 'word_showdown_live_card';
+const DEFAULT_TITLE = 'Word Showdown';
+const UNDO_LIMIT = 40;
+
+const $ = (id) => document.getElementById(id);
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// --- AUDIO ENGINE (Web Audio API, completely offline + clean timer teardown) ---
+let audioCtx = null;
+let soundOn = true;
+
+function ensureAudio() {
+  if (!soundOn) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function playBeep(freq = 880, dur = 0.06, vol = 0.14, type = 'triangle') {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.exponentialRampToValueAtTime(vol, now + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + dur + 0.02);
+}
+
+function playTick() { playBeep(1200, 0.035, 0.1, 'triangle'); }
+function playSoftClick() { playBeep(420, 0.055, 0.1, 'sine'); }
+
+function playDing() {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  [880, 1318.5].forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now + i * 0.06);
+    gain.gain.setValueAtTime(0.001, now + i * 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.24, now + i * 0.06 + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.36);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + i * 0.06);
+    osc.stop(now + i * 0.06 + 0.38);
+  });
+}
+
+function playBuzz() {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  [120, 128].forEach(freq => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.52);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.55);
+  });
+}
+
+function playFanfare() {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now + i * 0.09);
+    gain.gain.setValueAtTime(0.2, now + i * 0.09);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.45);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + i * 0.09);
+    osc.stop(now + i * 0.09 + 0.48);
+  });
+}
+
+// --- CONFETTI ---
+let confettiPieces = [];
+let confettiRaf = null;
+function launchConfetti() {
+  const c = $('confetti-canvas');
+  const ctx = c.getContext('2d');
+  c.width = window.innerWidth;
+  c.height = window.innerHeight;
+  const colors = ['#ffc20e', '#22c55e', '#38bdf8', '#f43f5e', '#a855f7', '#ffffff'];
+  confettiPieces = Array.from({ length: 110 }, () => ({
+    x: Math.random() * c.width,
+    y: -20 - Math.random() * c.height * 0.35,
+    r: 5 + Math.random() * 6,
+    dx: (Math.random() - 0.5) * 4.2,
+    dy: 2.6 + Math.random() * 4.2,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    rot: Math.random() * Math.PI
+  }));
+  if (confettiRaf) cancelAnimationFrame(confettiRaf);
+  let frames = 0;
+  function step() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    confettiPieces.forEach(p => {
+      p.x += p.dx; p.y += p.dy; p.rot += 0.09;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.color; ctx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 1.4);
+      ctx.restore();
+    });
+    if (++frames < 190) confettiRaf = requestAnimationFrame(step);
+    else ctx.clearRect(0, 0, c.width, c.height);
+  }
+  step();
+}
+
+// --- OFFLINE QR CODE (MiniQR, Byte mode ECC-L Versions 1-10, mailto: URI) ---
+const MiniQR = (() => {
+  const V_SPEC = [
+    null,
+    [26,7,1,19,0,0],[44,10,1,34,0,0],[70,15,1,55,0,0],[100,20,1,80,0,0],
+    [134,26,1,108,0,0],[172,18,2,68,0,0],[196,20,2,78,0,0],[242,24,2,97,0,0],
+    [292,30,2,116,0,0],[346,18,2,68,2,69]
+  ];
+  const ALIGN = [null,[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+  const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+  let x = 1;
+  for (let i = 0; i < 255; i++) { EXP[i] = x; LOG[x] = i; x = (x << 1) ^ (x & 0x80 ? 0x11d : 0); }
+  for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+  const gfMul = (a, b) => (!a || !b) ? 0 : EXP[LOG[a] + LOG[b]];
+  function rsEncode(data, ecLen) {
+    let gen = [1];
+    for (let i = 0; i < ecLen; i++) {
+      const np = new Array(gen.length + 1).fill(0);
+      for (let j = 0; j < gen.length; j++) { np[j] ^= gen[j]; np[j + 1] ^= gfMul(gen[j], EXP[i]); }
+      gen = np;
+    }
+    const res = new Uint8Array(data.length + ecLen);
+    res.set(data, 0);
+    for (let i = 0; i < data.length; i++) {
+      const f = res[i];
+      if (f) for (let j = 0; j < gen.length; j++) res[i + j] ^= gfMul(gen[j], f);
+    }
+    return res.slice(data.length);
+  }
+  function encode(text) {
+    const bytes = new TextEncoder().encode(text);
+    let ver = -1;
+    for (let v = 1; v < V_SPEC.length; v++) {
+      const s = V_SPEC[v];
+      const cap = s[2] * s[3] + s[4] * s[5];
+      if (Math.ceil((4 + (v < 10 ? 8 : 16) + bytes.length * 8) / 8) <= cap) { ver = v; break; }
+    }
+    if (ver === -1) return null;
+    const [, ecLen, b1, d1, b2, d2] = V_SPEC[ver];
+    const cap = b1 * d1 + b2 * d2;
+    const bits = [];
+    const push = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >> i) & 1); };
+    push(0b0100, 4); push(bytes.length, ver < 10 ? 8 : 16);
+    for (const b of bytes) push(b, 8);
+    push(0, Math.min(4, cap * 8 - bits.length));
+    while (bits.length % 8) bits.push(0);
+    const cw = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j]; cw.push(b);
+    }
+    let p = 0; while (cw.length < cap) cw.push(p++ % 2 === 0 ? 0xec : 0x11);
+    const dB = [], eB = []; let pos = 0;
+    for (let i = 0; i < b1; i++) { const bl = Uint8Array.from(cw.slice(pos, pos + d1)); pos += d1; dB.push(bl); eB.push(rsEncode(bl, ecLen)); }
+    for (let i = 0; i < b2; i++) { const bl = Uint8Array.from(cw.slice(pos, pos + d2)); pos += d2; dB.push(bl); eB.push(rsEncode(bl, ecLen)); }
+    const fin = [];
+    for (let i = 0; i < Math.max(d1, d2); i++) for (const bl of dB) if (i < bl.length) fin.push(bl[i]);
+    for (let i = 0; i < ecLen; i++) for (const bl of eB) fin.push(bl[i]);
+    const size = 17 + ver * 4;
+    const grid = Array.from({ length: size }, () => new Int8Array(size).fill(-1));
+    const isF = Array.from({ length: size }, () => new Uint8Array(size));
+    const setF = (r, c, v) => { grid[r][c] = v ? 1 : 0; isF[r][c] = 1; };
+    const finder = (tr, tc) => {
+      for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+        const rr = tr + r, cc = tc + c;
+        if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+        const on = r >= 0 && r <= 6 && c >= 0 && c <= 6 && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+        setF(rr, cc, on);
+      }
+    };
+    finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+    for (const r of ALIGN[ver]) for (const c of ALIGN[ver]) {
+      if (isF[r][c]) continue;
+      for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++)
+        setF(r + dr, c + dc, Math.abs(dr) === 2 || Math.abs(dc) === 2 || (!dr && !dc));
+    }
+    for (let i = 8; i < size - 8; i++) { if (!isF[6][i]) setF(6, i, i % 2 === 0); if (!isF[i][6]) setF(i, 6, i % 2 === 0); }
+    setF(size - 8, 8, 1);
+    for (let i = 0; i < 9; i++) { if (!isF[8][i]) setF(8, i, 0); if (!isF[i][8]) setF(i, 8, 0); }
+    for (let i = 0; i < 8; i++) { setF(8, size - 1 - i, 0); if (i < 7) setF(size - 1 - i, 8, 0); }
+    if (ver >= 7) for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { setF(size - 11 + j, i, 0); setF(i, size - 11 + j, 0); }
+    const stream = []; for (const b of fin) for (let i = 7; i >= 0; i--) stream.push((b >> i) & 1);
+    let bi = 0, up = true;
+    for (let c = size - 1; c > 0; c -= 2) {
+      if (c === 6) c--;
+      for (let st = 0; st < size; st++) {
+        const r = up ? size - 1 - st : st;
+        for (let k = 0; k < 2; k++) if (!isF[r][c - k]) grid[r][c - k] = bi < stream.length ? stream[bi++] : 0;
+      }
+      up = !up;
+    }
+    const fmt = (m) => { const d = (0b01 << 3) | m; let rem = d << 10; for (let i = 14; i >= 10; i--) if ((rem >> i) & 1) rem ^= 0b10100110111 << (i - 10); return ((d << 10) | rem) ^ 0b101010000010010; };
+    const mat = grid.map((row, r) => row.map((v, c) => isF[r][c] ? v : (v ^ (((r + c) % 2 === 0) ? 1 : 0))));
+    const f = fmt(0);
+    for (let i = 0; i < 6; i++) mat[8][i] = (f >> (14 - i)) & 1;
+    mat[8][7] = (f >> 8) & 1; mat[8][8] = (f >> 7) & 1; mat[7][8] = (f >> 6) & 1;
+    for (let i = 0; i < 6; i++) mat[5 - i][8] = (f >> (5 - i)) & 1;
+    for (let i = 0; i < 8; i++) mat[8][size - 1 - i] = (f >> i) & 1;
+    for (let i = 0; i < 7; i++) mat[size - 7 + i][8] = (f >> (14 - i)) & 1;
+    if (ver >= 7) {
+      let rem = ver << 12; for (let i = 17; i >= 12; i--) if ((rem >> i) & 1) rem ^= 0b1111100100101 << (i - 12);
+      const vb = (ver << 12) | rem;
+      for (let i = 0; i < 18; i++) { const b = (vb >> i) & 1; mat[Math.floor(i/3)][size-11+(i%3)] = b; mat[size-11+(i%3)][Math.floor(i/3)] = b; }
+    }
+    return mat;
+  }
+  function toSvg(text, px = 224) {
+    const mat = encode(text);
+    if (!mat) return null;
+    const n = mat.length, qz = 4, tot = n + qz * 2;
+    let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (mat[r][c]) d += `M${c+qz},${r+qz}h1v1h-1z`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${tot} ${tot}" width="${px}" height="${px}" shape-rendering="crispEdges"><rect width="${tot}" height="${tot}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  }
+  return { toSvg };
+})();
+
+// --- STATE ---
+let state = {
+  gameTitle: DEFAULT_TITLE,
+  teams: [{ name: 'Team 1', score: 0 }, { name: 'Team 2', score: 0 }],
+  variant: 'taboo', // 'taboo' | 'catchphrase' | 'password'
+  pack: 'All Categories',
+  tabooSec: 60,
+  cpTarget: 7,
+  cpHideClock: true,
+  pwRounds: 8,
+  buzzRule: 'opponent', // 'opponent' | 'deduct'
+  customCards: [],
+  usedIds: new Set(),
+  currentCard: null,
+  activeTeam: 0,
+  roundNum: 1,
+  pwPoints: 10,
+  pwWordsDone: 0,
+  pwLightning: false,
+  turnLog: [], // [{ card, status: 'got'|'skip'|'buzz' }]
+  secondsLeft: 60,
+  totalSeconds: 60,
+  timerRunning: false,
+  timerPaused: false,
+  stagePeek: false,
+  // Timer handles (always cleared cleanly!)
+  tabooIntervalId: null,
+  cpTimeoutId: null,
+  cpElapsedMs: 0,
+  cpDurationMs: 60000,
+  cpDotIdx: 0,
+  undoStack: [],
+  // Phone mode
+  phoneCard: null,
+  phoneModeVariant: 'taboo'
+};
+
+function allCards() {
+  return [...BUILTIN_CARDS, ...state.customCards];
+}
+
+function getPool(packName) {
+  const p = packName || state.pack;
+  return allCards().filter(c => p === 'All Categories' || c.set === p || c.category === p);
+}
+
+function drawUnusedCard(packName) {
+  let pool = getPool(packName).filter(c => !state.usedIds.has(c.id));
+  if (!pool.length) {
+    // Reset only this pack's used IDs once exhausted
+    getPool(packName).forEach(c => state.usedIds.delete(c.id));
+    pool = getPool(packName);
+    if (pool.length) showToast('All cards played once — reshuffling deck!');
+  }
+  if (!pool.length) pool = allCards();
+  const chosen = pool[Math.floor(Math.random() * pool.length)];
+  if (chosen) state.usedIds.add(chosen.id);
+  return chosen;
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      gameTitle: state.gameTitle,
+      teamNames: state.teams.map(t => t.name),
+      tabooSec: state.tabooSec,
+      cpTarget: state.cpTarget,
+      cpHideClock: state.cpHideClock,
+      pwRounds: state.pwRounds,
+      buzzRule: state.buzzRule,
+      customCards: state.customCards
+    }));
+  } catch (e) {}
+}
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const cfg = JSON.parse(raw);
+    if (cfg.gameTitle) state.gameTitle = cfg.gameTitle;
+    if (Array.isArray(cfg.teamNames) && cfg.teamNames.length === 2) {
+      cfg.teamNames.forEach((n, i) => { state.teams[i].name = n || `Team ${i + 1}`; });
+    }
+    if ([45, 60, 90].includes(Number(cfg.tabooSec))) state.tabooSec = Number(cfg.tabooSec);
+    if ([5, 7, 10].includes(Number(cfg.cpTarget))) state.cpTarget = Number(cfg.cpTarget);
+    if (typeof cfg.cpHideClock === 'boolean') state.cpHideClock = cfg.cpHideClock;
+    if ([5, 8, 10].includes(Number(cfg.pwRounds))) state.pwRounds = Number(cfg.pwRounds);
+    if (['opponent', 'deduct'].includes(cfg.buzzRule)) state.buzzRule = cfg.buzzRule;
+    if (Array.isArray(cfg.customCards)) state.customCards = cfg.customCards;
+  } catch (e) {}
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+// --- CLEAN TIMER TEARDOWN (prevents runaway overlapping Catch Phrase beeps!) ---
+function stopAllTimers() {
+  if (state.tabooIntervalId !== null) {
+    clearInterval(state.tabooIntervalId);
+    state.tabooIntervalId = null;
+  }
+  if (state.cpTimeoutId !== null) {
+    clearTimeout(state.cpTimeoutId);
+    state.cpTimeoutId = null;
+  }
+  state.timerRunning = false;
+  clearCpDots();
+}
+
+function clearCpDots() {
+  for (let i = 0; i < 5; i++) {
+    const d = $('cp-dot-' + i);
+    if (d) d.className = 'cp-dot';
+  }
+}
+
+// --- TITLE FONT FITTER (binary search) ---
+function fitTitleToOval() {
+  const el = $('game-title-display');
+  const oval = $('logo-oval');
+  if (!el || !oval || oval.clientWidth === 0) return;
+  const maxW = oval.clientWidth * 0.78;
+  const maxH = oval.clientHeight * 0.76;
+  let lo = 18, hi = Math.min(120, Math.floor(maxH)), best = lo;
+  el.style.maxWidth = 'none';
+  el.style.maxHeight = 'none';
+  el.style.width = 'auto';
+  el.style.height = 'auto';
+  el.style.display = 'inline-block';
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    el.style.fontSize = mid + 'px';
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= maxW && rect.height <= maxH) {
+      best = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  el.style.fontSize = best + 'px';
+  el.style.maxWidth = '78%';
+  el.style.maxHeight = '78%';
+  el.style.display = 'flex';
+}
+
+function applyTitleAndSettingsUI() {
+  document.title = state.gameTitle;
+  const words = state.gameTitle.trim().split(/\s+/);
+  $('game-title-display').textContent = (words.length >= 2 && words.length <= 4) ? words.join('\n') : state.gameTitle;
+  $('setup-t1').value = state.teams[0].name;
+  $('setup-t2').value = state.teams[1].name;
+  $('admin-title-input').value = state.gameTitle;
+  $('admin-t1-input').value = state.teams[0].name;
+  $('admin-t2-input').value = state.teams[1].name;
+  $('opt-taboo-sec').value = String(state.tabooSec);
+  $('opt-cp-target').value = String(state.cpTarget);
+  $('opt-pw-rounds').value = String(state.pwRounds);
+  $('opt-buzz-rule').value = state.buzzRule;
+  $('opt-cp-hide-clock').checked = state.cpHideClock;
+  requestAnimationFrame(fitTitleToOval);
+}
+
+function populatePackDropdowns() {
+  const sets = Array.from(new Set(allCards().map(c => c.set))).sort();
+  ['setup-pack', 'phone-pack', 'print-pack-filter'].forEach(id => {
+    const sel = $(id);
+    if (!sel) return;
+    const prev = sel.value || 'All Categories';
+    sel.innerHTML = '';
+    const allOpt = document.createElement('option');
+    allOpt.value = 'All Categories';
+    allOpt.textContent = `All Categories (${allCards().length})`;
+    sel.appendChild(allOpt);
+    sets.forEach(s => {
+      const cnt = allCards().filter(c => c.set === s).length;
+      const opt = document.createElement('option');
+      opt.value = s;
+      opt.textContent = `${s} (${cnt})`;
+      sel.appendChild(opt);
+    });
+    sel.value = Array.from(sel.options).some(o => o.value === prev) ? prev : 'All Categories';
+  });
+}
+
+// --- CARD HTML BUILDER (used for Peek, Phone Mode, and Live Window) ---
+function buildCardHtml(card, variant) {
+  if (!card) return '<div class="secret-card-body">No card available</div>';
+  const showForbidden = variant === 'taboo';
+  return `
+    <div class="secret-card-head">
+      <div class="secret-card-cat">${escapeHtml(card.category)} &bull; ${escapeHtml(card.diff || 'Medium')}</div>
+      <div class="secret-card-word">${escapeHtml(card.word)}</div>
+    </div>
+    ${showForbidden ? `
+      <div class="secret-card-body">
+        <div class="forbidden-label">Forbidden Words — Do Not Say</div>
+        ${(card.forbidden || []).slice(0, 5).map(w => `<div class="forbidden-item">${escapeHtml(w)}</div>`).join('')}
+      </div>
+    ` : `
+      <div class="secret-card-body">
+        <div style="font-size:0.86rem;color:#475569;font-weight:700;padding:8px 0;">
+          ${variant === 'password' ? 'Give a ONE-WORD clue only!' : 'Describe fast — don’t say the word or rhyme it!'}
+        </div>
+      </div>
+    `}
+  `;
+}
+
+// --- BROADCAST CHANNEL & OFFLINE QR ---
+let clueChannel = null;
+try { if (typeof BroadcastChannel !== 'undefined') clueChannel = new BroadcastChannel('word_showdown_clue'); } catch (e) {}
+
+function buildLivePayload() {
+  return {
+    variant: state.variant,
+    team: state.teams[state.activeTeam].name,
+    round: state.roundNum,
+    pwPoints: state.pwPoints,
+    card: state.currentCard
+  };
+}
+
+function broadcastClueCard() {
+  const payload = buildLivePayload();
+  try { localStorage.setItem(LIVE_KEY, JSON.stringify(payload)); } catch (e) {}
+  if (clueChannel) { try { clueChannel.postMessage(payload); } catch (e) {} }
+  if ($('modal-clue').classList.contains('open')) renderClueModal();
+  if (state.stagePeek && $('screen-game').classList.contains('active')) {
+    $('stage-peek-card').innerHTML = buildCardHtml(state.currentCard, state.variant);
+  }
+}
+
+function buildMailtoUri(card, variant) {
+  if (!card) return 'mailto:?subject=Word%20Showdown';
+  const subj = variant === 'taboo'
+    ? `Taboo Card: ${card.category}`
+    : (variant === 'password' ? `Password Word (${state.pwPoints} pts)` : 'Catch Phrase Word');
+  const lines = [`WORD: ${card.word}`];
+  if (variant === 'taboo' && Array.isArray(card.forbidden) && card.forbidden.length) {
+    lines.push('', 'DO NOT SAY:');
+    card.forbidden.slice(0, 5).forEach(w => lines.push(`- ${w}`));
+  }
+  return `mailto:?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(lines.join('\n'))}`;
+}
+
+function renderClueModal() {
+  const c = state.currentCard;
+  const uri = buildMailtoUri(c, state.variant);
+  $('clue-qr-box').innerHTML = (typeof JudgeQR !== 'undefined')
+    ? ((c && JudgeQR.svg(c.category, [c.word, state.variant === 'taboo' && c.forbidden ? `DO NOT SAY:\n${c.forbidden.slice(0, 5).join('\n')}` : ''], 224)) || '<div style="color:#900;">No card to show</div>')
+    : (MiniQR.toSvg(uri, 224) || '<div style="font-size:0.8rem;color:#900;">Card too long for QR — use Pop Out Window</div>');
+  $('modal-inline-card').innerHTML = c
+    ? `<div style="color:var(--gold);font-weight:800;font-size:0.78rem;text-transform:uppercase;">${escapeHtml(c.category)}</div>
+       <div style="font-size:1.35rem;font-weight:900;margin:4px 0;">${escapeHtml(c.word)}</div>
+       ${state.variant === 'taboo' ? `<div style="color:#fda4af;font-size:0.86rem;font-weight:700;">Forbidden: ${(c.forbidden || []).map(escapeHtml).join(' • ')}</div>` : ''}`
+    : 'No card drawn yet.';
+}
+
+function openClueModal() {
+  if ($('screen-game').classList.contains('active') && !state.timerPaused) togglePauseTurn();
+  $('modal-inline-card').style.display = 'none';
+  $('btn-toggle-modal-card').textContent = 'Show Card on This Screen';
+  renderClueModal();
+  $('modal-clue').classList.add('open');
+}
+
+function openCluePopup() {
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Word Showdown — Live Clue-Giver</title>
+  <style>body{margin:0;padding:18px;font-family:-apple-system,sans-serif;background:#041d29;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;box-sizing:border-box;}
+  .card{width:100%;max-width:440px;background:#fff;color:#0b1624;border-radius:20px;overflow:hidden;border:4px solid #ffc20e;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,0.5);}
+  .head{background:linear-gradient(135deg,#0e6be0,#4c1d95);color:#fff;padding:20px 16px;}.cat{font-size:0.75rem;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:#ffe27a;}
+  .word{font-size:2.4rem;font-weight:900;margin-top:4px;text-transform:uppercase;}.body{padding:16px;display:flex;flex-direction:column;gap:8px;}
+  .lbl{font-size:0.72rem;font-weight:900;color:#be123c;letter-spacing:0.12em;text-transform:uppercase;}.forb{background:#fff1f2;border:1px solid #fecdd3;color:#881337;font-weight:800;font-size:1.15rem;padding:8px;border-radius:10px;text-transform:uppercase;}
+  .meta{color:#b5d1de;font-size:0.85rem;font-weight:700;margin-bottom:12px;}</style></head><body>
+  <div id="meta" class="meta">Waiting for turn...</div><div id="card" class="card"></div>
+  <script>function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function draw(p){if(!p||!p.card)return;const c=p.card;document.getElementById('meta').textContent=p.variant.toUpperCase()+' • '+p.team+(p.variant==='password'?' • '+p.pwPoints+' pts':'');
+  const f=p.variant==='taboo'?'<div class="body"><div class="lbl">Forbidden Words — Do Not Say</div>'+(c.forbidden||[]).slice(0,5).map(w=>'<div class="forb">'+esc(w)+'</div>').join('')+'</div>':'<div class="body"><div style="color:#475569;font-weight:700;">'+(p.variant==='password'?'ONE-WORD clue only!':'Describe quickly!')+'</div></div>';
+  document.getElementById('card').innerHTML='<div class="head"><div class="cat">'+esc(c.category)+'</div><div class="word">'+esc(c.word)+'</div></div>'+f;}
+  try{draw(JSON.parse(localStorage.getItem('${LIVE_KEY}')));}catch(e){}
+  try{new BroadcastChannel('word_showdown_clue').onmessage=e=>draw(e.data);}catch(e){}
+  window.addEventListener('storage',e=>{if(e.key==='${LIVE_KEY}')try{draw(JSON.parse(e.newValue));}catch(err){}});<\/script></body></html>`;
+  const win = window.open('', 'word_showdown_clue', 'width=460,height=540,resizable=yes');
+  if (win) { win.document.open(); win.document.write(html); win.document.close(); broadcastClueCard(); }
+  else showToast('Popup blocked — scan the QR code or allow popups.');
+}
+
+// --- UNDO STACK (40 steps + Ctrl+Z / Cmd+Z) ---
+function pushUndo(label) {
+  state.undoStack.push({
+    label: label || 'last action',
+    teams: state.teams.map(t => ({ ...t })),
+    activeTeam: state.activeTeam,
+    roundNum: state.roundNum,
+    pwPoints: state.pwPoints,
+    pwWordsDone: state.pwWordsDone,
+    currentCard: state.currentCard,
+    usedIds: Array.from(state.usedIds),
+    turnLog: state.turnLog.map(x => ({ ...x })),
+    secondsLeft: state.secondsLeft
+  });
+  if (state.undoStack.length > UNDO_LIMIT) state.undoStack.shift();
+  updateUndoBtn();
+}
+
+function updateUndoBtn() {
+  const btn = $('btn-undo');
+  if (!btn) return;
+  btn.disabled = state.undoStack.length === 0;
+  btn.title = state.undoStack.length
+    ? `Undo: ${state.undoStack[state.undoStack.length - 1].label} (Ctrl+Z)`
+    : 'Nothing to undo yet';
+}
+
+function undoLastAction() {
+  if (state.undoStack.length === 0) return;
+  const snap = state.undoStack.pop();
+  state.teams = snap.teams.map(t => ({ ...t }));
+  state.activeTeam = snap.activeTeam;
+  state.roundNum = snap.roundNum;
+  state.pwPoints = snap.pwPoints;
+  state.pwWordsDone = snap.pwWordsDone;
+  state.currentCard = snap.currentCard;
+  state.usedIds = new Set(snap.usedIds);
+  state.turnLog = snap.turnLog.map(x => ({ ...x }));
+  renderGameUI();
+  broadcastClueCard();
+  updateUndoBtn();
+  showToast(`Undid: ${snap.label}`);
+}
+
+// --- GAME FLOW ---
+function startNewGame(variantOverride, lightning = false) {
+  stopAllTimers();
+  ensureAudio();
+  state.teams[0].name = $('setup-t1').value.trim() || 'Team 1';
+  state.teams[1].name = $('setup-t2').value.trim() || 'Team 2';
+  state.teams[0].score = 0;
+  state.teams[1].score = 0;
+  state.variant = variantOverride || $('setup-variant').value || 'taboo';
+  state.pack = $('setup-pack').value || 'All Categories';
+  state.activeTeam = 0;
+  state.roundNum = 1;
+  state.pwPoints = 10;
+  state.pwWordsDone = 0;
+  state.pwLightning = lightning;
+  state.undoStack = [];
+  state.stagePeek = false;
+  updateUndoBtn();
+  prepareTurn();
+}
+
+function prepareTurn() {
+  stopAllTimers();
+  state.turnLog = [];
+  state.stagePeek = false;
+  state.pwPoints = 10;
+  state.currentCard = drawUnusedCard(state.pack);
+  state.timerPaused = false;
+  $('cp-holder-prompt').classList.remove('show');
+  $('btn-pause-turn').textContent = 'Pause';
+
+  if (state.variant === 'taboo') {
+    state.totalSeconds = state.tabooSec;
+    state.secondsLeft = state.tabooSec;
+  } else if (state.variant === 'catchphrase') {
+    // Randomized hidden timer between 45 and 75 seconds
+    state.cpDurationMs = (45 + Math.floor(Math.random() * 31)) * 1000;
+    state.cpElapsedMs = 0;
+    state.totalSeconds = Math.ceil(state.cpDurationMs / 1000);
+    state.secondsLeft = state.totalSeconds;
+  } else {
+    state.totalSeconds = state.pwLightning ? 60 : 0;
+    state.secondsLeft = state.pwLightning ? 60 : 0;
+  }
+
+  const vLabel = state.variant === 'taboo' ? 'Taboo' : (state.variant === 'catchphrase' ? 'Catch Phrase' : (state.pwLightning ? 'Password Lightning' : 'Password'));
+  $('prep-badge').textContent = `${vLabel} • Round ${state.roundNum}`;
+  $('prep-headline').textContent = state.variant === 'catchphrase'
+    ? `Hand the device to ${state.teams[state.activeTeam].name}!`
+    : `Hand the card/phone to ${state.teams[state.activeTeam].name}'s clue-giver!`;
+  $('prep-sub').textContent = 'Everyone else look away! Open the Pop-Out Window or scan the QR code before pressing Start Turn.';
+
+  broadcastClueCard();
+  showScreen('screen-prep');
+}
+
+function startActiveTurn() {
+  stopAllTimers();
+  ensureAudio();
+  state.stagePeek = false;
+  state.timerPaused = false;
+  $('hidden-word-shield').style.display = 'flex';
+  $('stage-peek-wrap').style.display = 'none';
+  $('btn-pause-turn').textContent = 'Pause';
+  $('cp-holder-prompt').classList.remove('show');
+
+  showScreen('screen-game');
+  renderGameUI();
+  broadcastClueCard();
+
+  if (state.variant === 'taboo' || (state.variant === 'password' && state.pwLightning)) {
+    startCountdownTimer();
+  } else if (state.variant === 'catchphrase') {
+    startCatchPhraseBeepLoop();
+  }
+}
+
+function startCountdownTimer() {
+  stopAllTimers();
+  state.timerRunning = true;
+  state.tabooIntervalId = setInterval(() => {
+    if (state.timerPaused) return;
+    state.secondsLeft -= 1;
+    updateClockDisplay();
+    if (state.secondsLeft <= 5 && state.secondsLeft > 0) playTick();
+    if (state.secondsLeft <= 0) {
+      stopAllTimers();
+      playBuzz();
+      openTurnSummary();
+    }
+  }, 1000);
+}
+
+// Escalating Catch Phrase beep loop with guaranteed cleanup
+function startCatchPhraseBeepLoop() {
+  stopAllTimers();
+  state.timerRunning = true;
+  state.cpDotIdx = 0;
+
+  function scheduleNext() {
+    if (!state.timerRunning || state.timerPaused || !$('screen-game').classList.contains('active')) {
+      return;
+    }
+    const progress = Math.min(1, state.cpElapsedMs / state.cpDurationMs);
+    // Interval speeds up from 950ms down to 170ms
+    const interval = Math.max(170, Math.round(950 - Math.pow(progress, 1.55) * 780));
+    const freq = 640 + Math.round(progress * 420);
+
+    playBeep(freq, Math.min(0.09, interval / 2200), 0.14, 'square');
+    clearCpDots();
+    const dot = $('cp-dot-' + (state.cpDotIdx % 5));
+    if (dot) dot.classList.add(progress > 0.78 ? 'danger' : 'lit');
+    state.cpDotIdx++;
+
+    state.secondsLeft = Math.max(0, Math.ceil((state.cpDurationMs - state.cpElapsedMs) / 1000));
+    updateClockDisplay();
+
+    if (state.cpElapsedMs >= state.cpDurationMs) {
+      stopAllTimers();
+      playBuzz();
+      $('cp-holder-prompt').classList.add('show');
+      $('btn-cp-held-0').textContent = `${state.teams[0].name} Was Holding`;
+      $('btn-cp-held-1').textContent = `${state.teams[1].name} Was Holding`;
+      return;
+    }
+
+    state.cpElapsedMs += interval;
+    state.cpTimeoutId = setTimeout(scheduleNext, interval);
+  }
+
+  scheduleNext();
+}
+
+function togglePauseTurn() {
+  if (state.variant === 'password' && !state.pwLightning) return;
+  if (!$('screen-game').classList.contains('active')) return;
+  state.timerPaused = !state.timerPaused;
+  $('btn-pause-turn').textContent = state.timerPaused ? 'Resume' : 'Pause';
+  if (state.timerPaused) {
+    if (state.cpTimeoutId !== null) { clearTimeout(state.cpTimeoutId); state.cpTimeoutId = null; }
+  } else {
+    if (state.variant === 'catchphrase') startCatchPhraseBeepLoop();
+  }
+}
+
+function updateClockDisplay() {
+  const val = $('clock-val');
+  if (state.variant === 'catchphrase') {
+    $('clock-label').textContent = 'Hot Potato Beep';
+    val.textContent = state.cpHideClock ? '•••' : `${state.secondsLeft}`;
+    val.classList.toggle('low', !state.cpHideClock && state.secondsLeft <= 10);
+  } else if (state.variant === 'password' && !state.pwLightning) {
+    $('clock-label').textContent = 'Word Value';
+    val.textContent = `${state.pwPoints} PTS`;
+    val.classList.remove('low');
+  } else {
+    $('clock-label').textContent = state.pwLightning ? 'Lightning Round' : 'Taboo Timer';
+    val.textContent = `${Math.max(0, state.secondsLeft)}`;
+    val.classList.toggle('low', state.secondsLeft <= 10);
+  }
+}
+
+function renderPasswordScale() {
+  const wrap = $('pw-scale');
+  if (state.variant !== 'password' || state.pwLightning) {
+    wrap.style.display = 'none';
+    return;
+  }
+  wrap.style.display = 'flex';
+  const vals = [10, 9, 8, 7, 6, 5];
+  wrap.innerHTML = vals.map(v => {
+    const cls = v === state.pwPoints ? 'current' : (v > state.pwPoints ? 'missed' : '');
+    return `<div class="pw-step ${cls}">${v}</div>`;
+  }).join('');
+}
+
+function renderGameUI() {
+  [0, 1].forEach(i => {
+    $('team-name-' + i).textContent = state.teams[i].name;
+    $('team-score-' + i).textContent = state.teams[i].score;
+    $('team-box-' + i).classList.toggle('active-turn', i === state.activeTeam);
+  });
+
+  const vName = state.variant === 'taboo' ? 'Taboo' : (state.variant === 'catchphrase' ? 'Catch Phrase' : (state.pwLightning ? 'Lightning Round' : 'Password'));
+  $('stage-variant-pill').textContent = vName;
+  $('stage-round-pill').textContent = state.variant === 'password' && !state.pwLightning
+    ? `Word ${state.pwWordsDone + 1} of ${state.pwRounds}`
+    : `Round ${state.roundNum}`;
+  $('stage-pack-pill').textContent = state.pack;
+  const unusedCount = getPool(state.pack).filter(c => !state.usedIds.has(c.id)).length;
+  $('stage-deck-pill').textContent = `${unusedCount} unused left`;
+
+  $('cp-pulse-bar').style.display = state.variant === 'catchphrase' ? 'flex' : 'none';
+  $('btn-pause-turn').style.display = (state.variant === 'password' && !state.pwLightning) ? 'none' : 'inline-block';
+  renderPasswordScale();
+  updateClockDisplay();
+
+  // Mode-specific giant buttons
+  const actions = $('game-actions');
+  const gotSub = $('lbl-gotit-sub');
+  const skipMain = $('lbl-skip-main');
+  const skipSub = $('lbl-skip-sub');
+  const buzzBtn = $('btn-act-buzz');
+  const buzzSub = $('lbl-buzz-sub');
+
+  if (state.variant === 'password' && !state.pwLightning) {
+    actions.classList.add('two-col');
+    buzzBtn.style.display = 'none';
+    gotSub.textContent = `+${state.pwPoints} Pts • Enter / →`;
+    skipMain.textContent = 'Missed Pair (-1 pt)';
+    skipSub.textContent = 'Drop Value • S / ↓';
+    $('btn-act-skip').className = 'act-btn miss';
+  } else if (state.variant === 'catchphrase') {
+    actions.classList.add('two-col');
+    buzzBtn.style.display = 'none';
+    gotSub.textContent = 'Pass Device! • Enter / →';
+    skipMain.textContent = 'Skip Card';
+    skipSub.textContent = 'Draw New • S / ↓';
+    $('btn-act-skip').className = 'act-btn skip';
+  } else {
+    actions.classList.remove('two-col');
+    buzzBtn.style.display = 'flex';
+    gotSub.textContent = '+1 Point • Enter / →';
+    skipMain.textContent = 'Skip / Pass';
+    skipSub.textContent = '0 Points • S / ↓';
+    buzzSub.textContent = state.buzzRule === 'opponent' ? '+1 Opponent • B / X' : '-1 Point • B / X';
+    $('btn-act-skip').className = 'act-btn skip';
+  }
+
+  // Turn tally
+  const g = state.turnLog.filter(x => x.status === 'got').length;
+  const s = state.turnLog.filter(x => x.status === 'skip').length;
+  const b = state.turnLog.filter(x => x.status === 'buzz').length;
+  $('tally-got').textContent = `${g} Got It`;
+  $('tally-skip').textContent = `${s} Skipped`;
+  $('tally-buzz').textContent = `${b} Buzzed`;
+
+  // Ensure card stays hidden unless user explicitly peeked
+  $('hidden-word-shield').style.display = state.stagePeek ? 'none' : 'flex';
+  $('stage-peek-wrap').style.display = state.stagePeek ? 'flex' : 'none';
+  if (state.stagePeek) $('stage-peek-card').innerHTML = buildCardHtml(state.currentCard, state.variant);
+}
+
+function handleGotIt() {
+  ensureAudio();
+  pushUndo('Got It');
+  playDing();
+
+  if (state.variant === 'password' && !state.pwLightning) {
+    state.teams[state.activeTeam].score += state.pwPoints;
+    showToast(`${state.teams[state.activeTeam].name} scores +${state.pwPoints} pts!`);
+    state.pwWordsDone += 1;
+    if (state.pwWordsDone >= state.pwRounds) {
+      openGameOver(true);
+      return;
+    }
+    state.activeTeam = 1 - state.activeTeam;
+    state.roundNum += 1;
+    prepareTurn();
+    return;
+  }
+
+  if (state.variant === 'catchphrase') {
+    state.turnLog.push({ card: state.currentCard, status: 'got' });
+    state.activeTeam = 1 - state.activeTeam;
+    state.currentCard = drawUnusedCard(state.pack);
+    renderGameUI();
+    broadcastClueCard();
+    return;
+  }
+
+  // Taboo or Password Lightning
+  state.turnLog.push({ card: state.currentCard, status: 'got' });
+  if (state.pwLightning && state.turnLog.filter(x => x.status === 'got').length >= 5) {
+    stopAllTimers();
+    openTurnSummary();
+    return;
+  }
+  state.currentCard = drawUnusedCard(state.pack);
+  renderGameUI();
+  broadcastClueCard();
+}
+
+function handleSkip() {
+  ensureAudio();
+  pushUndo('Skip / Pass');
+  playSoftClick();
+
+  if (state.variant === 'password' && !state.pwLightning) {
+    if (state.pwPoints > 5) {
+      state.pwPoints -= 1;
+      state.activeTeam = 1 - state.activeTeam;
+      renderGameUI();
+      broadcastClueCard();
+      showToast(`Missed pair! Down to ${state.pwPoints} pts.`);
+    } else {
+      showToast(`No one guessed "${state.currentCard.word}"!`);
+      state.pwWordsDone += 1;
+      if (state.pwWordsDone >= state.pwRounds) { openGameOver(true); return; }
+      state.activeTeam = 1 - state.activeTeam;
+      state.roundNum += 1;
+      prepareTurn();
+    }
+    return;
+  }
+
+  state.turnLog.push({ card: state.currentCard, status: 'skip' });
+  state.currentCard = drawUnusedCard(state.pack);
+  renderGameUI();
+  broadcastClueCard();
+}
+
+function handleTabooBuzz() {
+  if (state.variant === 'catchphrase' || (state.variant === 'password' && !state.pwLightning)) return;
+  ensureAudio();
+  pushUndo('Taboo Buzz');
+  playBuzz();
+  state.turnLog.push({ card: state.currentCard, status: 'buzz' });
+  state.currentCard = drawUnusedCard(state.pack);
+  renderGameUI();
+  broadcastClueCard();
+}
+
+function resolveCatchPhraseBuzzer(heldByTeamIdx) {
+  stopAllTimers();
+  const winner = 1 - heldByTeamIdx;
+  state.teams[winner].score += 1;
+  $('cp-holder-prompt').classList.remove('show');
+  playFanfare();
+  showToast(`+1 point to ${state.teams[winner].name}!`);
+  if (state.teams[winner].score >= state.cpTarget) {
+    openGameOver(false);
+    return;
+  }
+  state.activeTeam = heldByTeamIdx;
+  state.roundNum += 1;
+  prepareTurn();
+}
+
+// --- LIVE TURN SUMMARY (DISPUTED CARD FLIPPING) ---
+function openTurnSummary() {
+  stopAllTimers();
+  $('summary-badge').textContent = `${state.teams[state.activeTeam].name} • Round ${state.roundNum}`;
+  $('summary-title').textContent = state.pwLightning ? 'Lightning Round Summary' : 'Review Turn Cards';
+  renderSummaryList();
+  showScreen('screen-summary');
+}
+
+function calcTurnDelta() {
+  let activeDelta = 0, oppDelta = 0;
+  state.turnLog.forEach(item => {
+    if (item.status === 'got') activeDelta += state.pwLightning ? 2 : 1;
+    else if (item.status === 'buzz') {
+      if (state.buzzRule === 'opponent') oppDelta += 1;
+      else activeDelta -= 1;
+    }
+  });
+  return { activeDelta, oppDelta };
+}
+
+function renderSummaryList() {
+  const { activeDelta, oppDelta } = calcTurnDelta();
+  const oppText = oppDelta > 0 ? ` / +${oppDelta} opp` : '';
+  $('summary-net').textContent = `${activeDelta >= 0 ? '+' : ''}${activeDelta} pts${oppText}`;
+  const list = $('summary-list');
+  if (!state.turnLog.length) {
+    list.innerHTML = '<div style="color:var(--muted);padding:12px 0;">No cards logged during this turn.</div>';
+    return;
+  }
+  list.innerHTML = state.turnLog.map((item, idx) => `
+    <div class="summary-row">
+      <div class="summary-word">${escapeHtml(item.card.word)}</div>
+      <div class="status-toggle-group">
+        <button type="button" class="st-btn ${item.status === 'got' ? 'active got' : ''}" data-idx="${idx}" data-st="got">Got It</button>
+        <button type="button" class="st-btn ${item.status === 'skip' ? 'active skip' : ''}" data-idx="${idx}" data-st="skip">Skip</button>
+        <button type="button" class="st-btn ${item.status === 'buzz' ? 'active buzz' : ''}" data-idx="${idx}" data-st="buzz">Buzz</button>
+      </div>
+    </div>
+  `).join('');
+  list.querySelectorAll('.st-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = Number(btn.dataset.idx);
+      const st = btn.dataset.st;
+      state.turnLog[i].status = st;
+      renderSummaryList();
+    });
+  });
+}
+
+function saveSummaryAndNext() {
+  const { activeDelta, oppDelta } = calcTurnDelta();
+  state.teams[state.activeTeam].score += activeDelta;
+  state.teams[1 - state.activeTeam].score += oppDelta;
+  if (state.pwLightning) {
+    openGameOver(false);
+    return;
+  }
+  state.activeTeam = 1 - state.activeTeam;
+  state.roundNum += 1;
+  prepareTurn();
+}
+
+function openGameOver(offerLightning) {
+  stopAllTimers();
+  const s0 = state.teams[0].score;
+  const s1 = state.teams[1].score;
+  $('over-winner').textContent = s0 > s1 ? `${state.teams[0].name} Wins!` : (s1 > s0 ? `${state.teams[1].name} Wins!` : "It's a Tie!");
+  $('over-scores').innerHTML = [0, 1].map(i => `
+    <div class="final-pill ${state.teams[i].score >= state.teams[1 - i].score ? 'champ' : ''}">
+      <div style="font-size:0.85rem;color:var(--muted);font-weight:800;">${escapeHtml(state.teams[i].name)}</div>
+      <div style="font-size:2.4rem;font-weight:900;color:var(--gold);margin-top:4px;">${state.teams[i].score}</div>
+    </div>
+  `).join('');
+  $('btn-over-lightning').style.display = (offerLightning && state.variant === 'password') ? 'inline-block' : 'none';
+  showScreen('screen-over');
+  playFanfare();
+  launchConfetti();
+}
+
+// --- OFFLINE PHONE / TABLET CARD MODE (PASS-AND-PLAY) ---
+function openPhoneCardMode() {
+  stopAllTimers();
+  state.phoneModeVariant = $('setup-variant').value || 'taboo';
+  $('phone-pack').value = $('setup-pack').value || 'All Categories';
+  $('phone-mode-badge').textContent = `${state.phoneModeVariant.toUpperCase()} CARD MODE`;
+  drawNextPhoneCard();
+  showScreen('screen-phone');
+}
+
+function drawNextPhoneCard() {
+  state.phoneCard = drawUnusedCard($('phone-pack').value || 'All Categories');
+  $('phone-card-face').innerHTML = buildCardHtml(state.phoneCard, state.phoneModeVariant);
+}
+
+// Touch swipe support on phone card stage
+let touchStartX = 0;
+$('phone-card-stage').addEventListener('touchstart', e => {
+  if (e.touches && e.touches[0]) touchStartX = e.touches[0].clientX;
+}, { passive: true });
+$('phone-card-stage').addEventListener('touchend', e => {
+  if (!e.changedTouches || !e.changedTouches[0]) return;
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if (dx > 65) { ensureAudio(); playDing(); drawNextPhoneCard(); showToast('Got It!'); }
+  else if (dx < -65) { ensureAudio(); playSoftClick(); drawNextPhoneCard(); showToast('Skipped'); }
+}, { passive: true });
+
+// --- CSV TEMPLATE & IMPORTER ---
+const CSV_TEMPLATE = [
+  'Set,Category,TargetWord,Forbidden1,Forbidden2,Forbidden3,Forbidden4,Forbidden5,Difficulty',
+  'Our Family,Family Fun,ROAD TRIP,CAR,DRIVE,VACATION,MAP,HIGHWAY,Easy',
+  'Our Family,Food & Kitchen,PANCAKE,SYRUP,BREAKFAST,FLAPJACK,BUTTER,GRIDDLE,Easy',
+  'Our Family,Movies & TV,DOCUMENTARY,REAL,FACTS,FILM,TRUE,NATURE,Medium'
+].join('\n');
+
+function parseCsvLine(line) {
+  const out = []; let cur = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQ) {
+      if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') inQ = false;
+      else cur += ch;
+    } else {
+      if (ch === '"') inQ = true;
+      else if (ch === ',') { out.push(cur.trim()); cur = ''; }
+      else cur += ch;
+    }
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+function importCsvText(text) {
+  const lines = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter(l => l.trim());
+  if (lines.length < 2) { showToast('CSV is empty.'); return; }
+  const hdr = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+  const iSet = hdr.findIndex(h => h.includes('set'));
+  const iCat = hdr.findIndex(h => h.includes('cat'));
+  const iWord = hdr.findIndex(h => h.includes('target') || h.includes('word'));
+  const iDiff = hdr.findIndex(h => h.includes('diff'));
+  const fIdxs = [1, 2, 3, 4, 5].map(n => hdr.findIndex(h => h.includes(`forbidden${n}`) || h.includes(`taboo${n}`)));
+  if (iWord === -1) { showToast('CSV needs a TargetWord column.'); return; }
+
+  const seen = new Set(allCards().map(c => `${c.set.toLowerCase()}||${c.word.toLowerCase()}`));
+  const warnings = [];
+  let added = 0;
+
+  for (let r = 1; r < lines.length; r++) {
+    const cols = parseCsvLine(lines[r]);
+    const word = (cols[iWord] || '').trim().toUpperCase();
+    if (!word) { warnings.push(`Row ${r + 1}: Missing TargetWord — skipped.`); continue; }
+    const set = ((iSet >= 0 ? cols[iSet] : '') || 'Custom CSV').trim();
+    const category = ((iCat >= 0 ? cols[iCat] : '') || set).trim();
+    const diff = ((iDiff >= 0 ? cols[iDiff] : '') || 'Medium').trim();
+    const key = `${set.toLowerCase()}||${word.toLowerCase()}`;
+    if (seen.has(key)) warnings.push(`Row ${r + 1}: Duplicate "${word}" in "${set}" — added anyway.`);
+    seen.add(key);
+
+    const forbidden = fIdxs
+      .map(idx => (idx >= 0 ? (cols[idx] || '').trim().toUpperCase() : ''))
+      .filter(Boolean);
+
+    state.customCards.push({
+      id: `csv_${Date.now()}_${r}_${Math.floor(Math.random() * 999)}`,
+      set, category, word,
+      forbidden: forbidden.length ? forbidden : ['CLUE', 'WORD', 'SECRET', 'GUESS', 'SAY'],
+      diff
+    });
+    added++;
+  }
+
+  $('csv-warnings').innerHTML = warnings.length
+    ? `<div class="warn-box">${warnings.map(escapeHtml).join('<br>')}</div>` : '';
+  saveSettings();
+  populatePackDropdowns();
+  renderAdminCustomList();
+  renderPrintDeck();
+  showToast(`Imported ${added} card${added === 1 ? '' : 's'}!`);
+}
+
+function renderAdminCustomList() {
+  $('custom-count').textContent = state.customCards.length;
+  $('custom-card-list').innerHTML = state.customCards.length
+    ? state.customCards.map(c => `<div style="display:flex;justify-content:space-between;background:rgba(255,255,255,0.06);padding:5px 9px;border-radius:6px;"><span><strong>${escapeHtml(c.set)}</strong> · ${escapeHtml(c.word)}</span><span style="color:var(--muted);">${escapeHtml((c.forbidden || []).join(', '))}</span></div>`).join('')
+    : '<div style="color:var(--muted);">No custom cards imported yet.</div>';
+}
+
+function renderPrintDeck() {
+  const filter = $('print-pack-filter').value || 'All Categories';
+  const cards = getPool(filter);
+  $('print-deck-grid').innerHTML = cards.map(c => `
+    <div class="print-card">
+      <div class="print-card-cat">${escapeHtml(c.category)}</div>
+      <div class="print-card-word">${escapeHtml(c.word)}</div>
+      <div class="print-card-forb">${(c.forbidden || []).slice(0, 5).map(escapeHtml).join('<br>')}</div>
+    </div>
+  `).join('');
+}
+
+function copyText(txt, msg = 'Copied!') {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast(msg)).catch(() => fallbackCopy(txt, msg));
+  } else fallbackCopy(txt, msg);
+}
+function fallbackCopy(txt, msg) {
+  const ta = document.createElement('textarea');
+  ta.value = txt; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); showToast(msg); } catch (e) { showToast('Copy unavailable.'); }
+  document.body.removeChild(ta);
+}
+
+// --- EVENT WIRING ---
+$('btn-start-game').addEventListener('click', () => startNewGame());
+$('btn-open-phone-mode').addEventListener('click', openPhoneCardMode);
+$('btn-open-rules').addEventListener('click', () => $('modal-rules').classList.add('open'));
+$('btn-close-rules').addEventListener('click', () => $('modal-rules').classList.remove('open'));
+
+function openAdmin(tab = 'general') {
+  applyTitleAndSettingsUI();
+  renderAdminCustomList();
+  renderPrintDeck();
+  ['general', 'csv', 'print'].forEach(k => {
+    $('tab-admin-' + k).classList.toggle('active', k === tab);
+    $('admin-sec-' + k).classList.toggle('active', k === tab);
+  });
+  $('modal-admin').classList.add('open');
+}
+$('logo-oval').addEventListener('click', () => openAdmin('general'));
+$('btn-open-admin-title').addEventListener('click', () => openAdmin('general'));
+$('btn-open-admin-game').addEventListener('click', () => openAdmin('general'));
+$('btn-close-admin').addEventListener('click', () => $('modal-admin').classList.remove('open'));
+
+['general', 'csv', 'print'].forEach(t => {
+  $('tab-admin-' + t).addEventListener('click', () => {
+    ['general', 'csv', 'print'].forEach(k => {
+      $('tab-admin-' + k).classList.toggle('active', k === t);
+      $('admin-sec-' + k).classList.toggle('active', k === t);
+    });
+  });
+});
+
+$('btn-admin-save').addEventListener('click', () => {
+  state.gameTitle = $('admin-title-input').value.trim() || DEFAULT_TITLE;
+  state.teams[0].name = $('admin-t1-input').value.trim() || 'Team 1';
+  state.teams[1].name = $('admin-t2-input').value.trim() || 'Team 2';
+  state.tabooSec = Number($('opt-taboo-sec').value) || 60;
+  state.cpTarget = Number($('opt-cp-target').value) || 7;
+  state.pwRounds = Number($('opt-pw-rounds').value) || 8;
+  state.buzzRule = $('opt-buzz-rule').value || 'opponent';
+  state.cpHideClock = $('opt-cp-hide-clock').checked;
+  saveSettings();
+  applyTitleAndSettingsUI();
+  if ($('screen-game').classList.contains('active')) renderGameUI();
+  $('modal-admin').classList.remove('open');
+  showToast('Settings saved!');
+});
+
+$('btn-admin-reset').addEventListener('click', () => {
+  state.gameTitle = DEFAULT_TITLE;
+  state.teams[0].name = 'Team 1';
+  state.teams[1].name = 'Team 2';
+  state.tabooSec = 60; state.cpTarget = 7; state.pwRounds = 8; state.buzzRule = 'opponent'; state.cpHideClock = true;
+  saveSettings(); applyTitleAndSettingsUI(); showToast('Reset to defaults.');
+});
+
+// CSV & Print wiring
+$('btn-dl-csv-tpl').addEventListener('click', () => {
+  const blob = new Blob([CSV_TEMPLATE], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'word_showdown_template.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('CSV template downloaded!');
+});
+$('btn-copy-csv-tpl').addEventListener('click', () => copyText(CSV_TEMPLATE, 'CSV template copied!'));
+$('btn-clear-custom').addEventListener('click', () => {
+  state.customCards = [];
+  saveSettings(); populatePackDropdowns(); renderAdminCustomList(); renderPrintDeck();
+  showToast('Cleared custom cards.');
+});
+$('csv-file-input').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader(); rd.onload = ev => importCsvText(ev.target.result); rd.readAsText(f); e.target.value = '';
+});
+const dropZone = $('csv-drop-zone');
+['dragenter', 'dragover'].forEach(ev => dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.add('dragover'); }));
+['dragleave', 'drop'].forEach(ev => dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.remove('dragover'); }));
+dropZone.addEventListener('drop', e => {
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) { const rd = new FileReader(); rd.onload = ev => importCsvText(ev.target.result); rd.readAsText(f); }
+});
+$('print-pack-filter').addEventListener('change', renderPrintDeck);
+$('btn-print-deck').addEventListener('click', () => window.print());
+
+// Prep screen wiring
+$('btn-start-turn').addEventListener('click', startActiveTurn);
+$('btn-prep-clue').addEventListener('click', openClueModal);
+$('btn-prep-popout').addEventListener('click', openCluePopup);
+$('btn-prep-home').addEventListener('click', () => { stopAllTimers(); showScreen('screen-title'); requestAnimationFrame(fitTitleToOval); });
+
+// Main game wiring
+$('btn-home').addEventListener('click', () => { stopAllTimers(); showScreen('screen-title'); requestAnimationFrame(fitTitleToOval); });
+$('btn-undo').addEventListener('click', undoLastAction);
+$('btn-replace-card').addEventListener('click', () => {
+  pushUndo('Replace card');
+  state.currentCard = drawUnusedCard(state.pack);
+  renderGameUI();
+  broadcastClueCard();
+  showToast('Replaced card with a fresh unused one!');
+});
+$('btn-clue-modal').addEventListener('click', openClueModal);
+$('btn-stage-qr').addEventListener('click', openClueModal);
+$('btn-stage-peek').addEventListener('click', () => {
+  state.stagePeek = true;
+  renderGameUI();
+});
+$('btn-stage-hide').addEventListener('click', () => {
+  state.stagePeek = false;
+  renderGameUI();
+});
+$('btn-pause-turn').addEventListener('click', togglePauseTurn);
+$('btn-end-turn').addEventListener('click', () => {
+  stopAllTimers();
+  if (state.variant === 'catchphrase') {
+    $('cp-holder-prompt').classList.add('show');
+    $('btn-cp-held-0').textContent = `${state.teams[0].name} Was Holding`;
+    $('btn-cp-held-1').textContent = `${state.teams[1].name} Was Holding`;
+  } else {
+    openTurnSummary();
+  }
+});
+$('btn-sound').addEventListener('click', () => {
+  soundOn = !soundOn;
+  $('btn-sound').textContent = `Sound: ${soundOn ? 'On' : 'Off'}`;
+});
+$('btn-act-gotit').addEventListener('click', handleGotIt);
+$('btn-act-skip').addEventListener('click', handleSkip);
+$('btn-act-buzz').addEventListener('click', handleTabooBuzz);
+$('btn-cp-held-0').addEventListener('click', () => resolveCatchPhraseBuzzer(0));
+$('btn-cp-held-1').addEventListener('click', () => resolveCatchPhraseBuzzer(1));
+
+// Phone Card Mode wiring
+$('btn-phone-back').addEventListener('click', () => { showScreen('screen-title'); requestAnimationFrame(fitTitleToOval); });
+$('phone-pack').addEventListener('change', drawNextPhoneCard);
+$('btn-phone-replace').addEventListener('click', drawNextPhoneCard);
+$('btn-phone-skip').addEventListener('click', () => { ensureAudio(); playSoftClick(); drawNextPhoneCard(); });
+$('btn-phone-buzz').addEventListener('click', () => { ensureAudio(); playBuzz(); drawNextPhoneCard(); });
+$('btn-phone-got').addEventListener('click', () => { ensureAudio(); playDing(); drawNextPhoneCard(); });
+
+// Summary & Game Over wiring
+$('btn-summary-home').addEventListener('click', () => { stopAllTimers(); showScreen('screen-title'); requestAnimationFrame(fitTitleToOval); });
+$('btn-summary-save').addEventListener('click', saveSummaryAndNext);
+$('btn-over-new').addEventListener('click', () => startNewGame(state.variant, false));
+$('btn-over-home').addEventListener('click', () => { stopAllTimers(); showScreen('screen-title'); requestAnimationFrame(fitTitleToOval); });
+$('btn-over-lightning').addEventListener('click', () => {
+  state.pwLightning = true;
+  prepareTurn();
+});
+
+// Clue Modal wiring
+$('btn-close-clue').addEventListener('click', () => $('modal-clue').classList.remove('open'));
+$('btn-popout-clue').addEventListener('click', openCluePopup);
+$('btn-toggle-modal-card').addEventListener('click', () => {
+  const el = $('modal-inline-card');
+  const show = el.style.display === 'none';
+  el.style.display = show ? 'block' : 'none';
+  $('btn-toggle-modal-card').textContent = show ? 'Hide Card on This Screen' : 'Show Card on This Screen';
+});
+$('btn-copy-clue-card').addEventListener('click', () => {
+  const c = state.currentCard;
+  if (!c) return;
+  const txt = `${c.word}${state.variant === 'taboo' ? `\nForbidden: ${(c.forbidden || []).join(', ')}` : ''}`;
+  copyText(txt, 'Card copied!');
+});
+
+// Close modals on backdrop click
+['modal-clue', 'modal-rules', 'modal-admin'].forEach(id => {
+  $(id).addEventListener('click', e => { if (e.target.id === id) $(id).classList.remove('open'); });
+});
+
+// Global Keyboard Shortcuts
+document.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+    if (tag !== 'input' && tag !== 'textarea' && $('screen-game').classList.contains('active')) {
+      e.preventDefault(); undoLastAction(); return;
+    }
+  }
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+  if ($('screen-prep').classList.contains('active')) {
+    if (e.code === 'Space') { e.preventDefault(); startActiveTurn(); }
+    return;
+  }
+
+  if (document.querySelector('.modal-backdrop.open')) return;
+
+  if ($('screen-game').classList.contains('active')) {
+    if ($('cp-holder-prompt').classList.contains('show')) return;
+    const k = e.key.toLowerCase();
+    if (e.code === 'Space') { e.preventDefault(); togglePauseTurn(); }
+    else if (e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); handleGotIt(); }
+    else if (k === 's' || e.key === 'ArrowDown') { e.preventDefault(); handleSkip(); }
+    else if (k === 'b' || k === 'x') { e.preventDefault(); handleTabooBuzz(); }
+  }
+});
+
+window.addEventListener('resize', fitTitleToOval);
+
+// Init
+loadSettings();
+populatePackDropdowns();
+applyTitleAndSettingsUI();
+renderAdminCustomList();
+renderPrintDeck();
+window.addEventListener('beforeunload', e => {
+  if (state.teams.some(t => t.score)) { e.preventDefault(); e.returnValue = ''; }
+});
+</script>
+</body>
+</html>
