@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>$100,000 Pyramid</title>
+<script src="judge-qr.js"></script>
 <style>
   :root {
     --bg-deep: #041d29;
@@ -837,6 +838,7 @@
       <button class="pill-btn" id="btnHome" type="button">Home</button>
       <button class="pill-btn" id="btnEditCats" type="button">Custom Categories</button>
       <button class="pill-btn" id="btnSound" type="button">Sound: On</button>
+      <button class="pill-btn" id="btnJudgeKey" type="button">Judge Key</button>
       <button class="pill-btn gold" id="btnJumpWC" type="button">Winner's Circle</button>
     </div>
   </header>
@@ -925,6 +927,7 @@
       <p class="ready-sub" id="readySub">When you press Start, the first of 7 words will appear and the 60-second clock begins immediately. No saying the word itself or rhyming!</p>
       <div class="cta-row">
         <button class="btn btn-gold" id="btnBeginRound" type="button" style="font-size:1.15rem; padding:16px 32px;">Start 60-Second Round</button>
+        <button class="btn btn-ghost" id="btnJudgeKeyReady" type="button">Judge Key</button>
         <button class="btn btn-ghost" id="btnCancelReady" type="button">Back to Board</button>
       </div>
     </div>
@@ -1059,6 +1062,26 @@
   </div>
 </div>
 
+<!-- JUDGE KEY MODAL -->
+<div class="modal-backdrop" id="judgeModal" role="dialog" aria-modal="true" aria-labelledby="judgeModalTitle">
+  <div class="modal" style="max-width:620px;">
+    <div class="modal-head">
+      <h3 id="judgeModalTitle">Judge Key</h3>
+      <button class="pill-btn" id="btnCloseJudge" type="button">Close</button>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;">
+      <div style="flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:8px;background:#fff;padding:12px;border-radius:12px;color:#071e36;margin:0 auto;">
+        <div id="judge-qr-box" style="width:220px;height:220px;display:flex;align-items:center;justify-content:center;"></div>
+        <div style="font-size:0.74rem;font-weight:700;text-align:center;max-width:220px;line-height:1.25;">Scan, then tap the link.</div>
+      </div>
+      <div style="flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:10px;">
+        <button class="pill-btn" id="btnToggleJudgeKey" type="button">Show Key on This Screen</button>
+        <div id="judge-inline-key" style="display:none;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.2);border-radius:10px;padding:10px 12px;font-size:0.95rem;line-height:1.45;white-space:pre-wrap;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1082,14 +1105,14 @@
     { title: "Dog Owner Life", sub: "Good boy!", words: ["Leash", "Tennis Ball", "Squeaky Toy", "Belly Rub", "Kibble", "Dog Park", "Paw Print"] },
     { title: "Rainy Day", sub: "Cozy indoors", words: ["Umbrella", "Puddle", "Raincoat", "Board Game", "Jigsaw Puzzle", "Thunder", "Blanket Fort"] },
     { title: "Grocery Store", sub: "Aisle by aisle", words: ["Shopping Cart", "Checkout", "Coupon", "Produce", "Receipt", "Free Sample", "Paper Bag"] },
-    { title: "On the Playground", sub: "Recess fun", words: ["Swing", "Slide", "Monkey Bars", "Seesaw", "Sandbox", "Jump Rope", "Hopscotch"] },
-    { title: "At the Zoo", sub: "Kids' favorites", words: ["Lion", "Monkey", "Elephant", "Giraffe", "Penguin", "Kangaroo", "Zebra"] },
-    { title: "Superheroes & Magic", sub: "Pow & zap!", words: ["Cape", "Mask", "Wand", "Dragon", "Castle", "Superpower", "Sidekick"] },
-    { title: "Sleepover Night", sub: "Stay up late", words: ["Pillow Fight", "Pajamas", "Sleeping Bag", "Flashlight", "Popcorn", "Fort", "Giggles"] },
-    { title: "Lunchbox Favorites", sub: "Yum!", words: ["Apple", "Juice Box", "Sandwich", "Pretzels", "String Cheese", "Cookie", "Napkin"] },
-    { title: "Cartoon Pets", sub: "Silly critters", words: ["Puppy", "Kitten", "Goldfish", "Hamster", "Bunny", "Turtle", "Parrot"] },
-    { title: "Birthday Party", sub: "Celebrate!", words: ["Balloons", "Cake", "Candles", "Presents", "Pinata", "Party Hat", "Confetti"] },
-    { title: "In Your Backpack", sub: "School gear", words: ["Crayons", "Scissors", "Glue Stick", "Notebook", "Eraser", "Ruler", "Folder"] }
+    { title: "On the Playground", sub: "Recess fun", kids: true, words: ["Swing", "Slide", "Monkey Bars", "Seesaw", "Sandbox", "Jump Rope", "Hopscotch"] },
+    { title: "At the Zoo", sub: "Kids' favorites", kids: true, words: ["Lion", "Monkey", "Elephant", "Giraffe", "Penguin", "Kangaroo", "Zebra"] },
+    { title: "Superheroes & Magic", sub: "Pow & zap!", kids: true, words: ["Cape", "Mask", "Wand", "Dragon", "Castle", "Superpower", "Sidekick"] },
+    { title: "Sleepover Night", sub: "Stay up late", kids: true, words: ["Pillow Fight", "Pajamas", "Sleeping Bag", "Flashlight", "Popcorn", "Fort", "Giggles"] },
+    { title: "Lunchbox Favorites", sub: "Yum!", kids: true, words: ["Apple", "Juice Box", "Sandwich", "Pretzels", "String Cheese", "Cookie", "Napkin"] },
+    { title: "Cartoon Pets", sub: "Silly critters", kids: true, words: ["Puppy", "Kitten", "Goldfish", "Hamster", "Bunny", "Turtle", "Parrot"] },
+    { title: "Birthday Party", sub: "Celebrate!", kids: true, words: ["Balloons", "Cake", "Candles", "Presents", "Pinata", "Party Hat", "Confetti"] },
+    { title: "In Your Backpack", sub: "School gear", kids: true, words: ["Crayons", "Scissors", "Glue Stick", "Notebook", "Eraser", "Ruler", "Folder"] }
   ];
 
   // Classic Winner's Circle: 6 categories, ordered Bottom-Left -> Bottom-Right -> Middle-Left -> Middle-Right -> Top
@@ -1340,8 +1363,7 @@
 
   // Board setup
   function pickBoardCategories() {
-    // The kids categories are the last 8 built-ins
-    const source = state.wcPackPref === "3" ? BUILTIN_CATEGORIES.slice(-8) : allCategories();
+    const source = state.wcPackPref === "3" ? BUILTIN_CATEGORIES.filter((c) => c.kids) : allCategories();
     const pool = shuffle(source).slice(0, 6);
     const bonusIdx = Math.floor(Math.random() * pool.length);
     state.boardCats = pool.map((c, idx) => ({
@@ -1904,8 +1926,86 @@
     showView("viewHome");
   });
   $("btnNewWCPack").addEventListener("click", () => {
-    state.wcPackPref = "random";
+    if (state.wcPackPref !== "3") state.wcPackPref = "random";
     openWCReady(state.wcPracticeOnly);
+  });
+
+  let judgeResumePlay = false;
+  let judgeResumeWC = false;
+
+  function judgePayload() {
+    const wcView = state.view === "wc" || state.view === "readyWC" || state.view === "wcSummary";
+    if (wcView && state.wcBoxes && state.wcBoxes.length) {
+      return {
+        title: "Winner's Circle",
+        lines: state.wcBoxes.map((b) => `$${b.val} ${b.title} — ${b.hint}`)
+      };
+    }
+    const cat = (state.activeCatIdx != null) ? state.boardCats[state.activeCatIdx] : null;
+    if (cat && (state.view === "readyMain" || state.view === "play" || state.view === "summary")) {
+      return { title: cat.title, lines: cat.words.slice(0, 7) };
+    }
+    if (state.boardCats && state.boardCats.length) {
+      const lines = [];
+      state.boardCats.forEach((c) => {
+        lines.push(c.title);
+        (c.words || []).forEach((w) => lines.push(w));
+      });
+      const svg = (typeof JudgeQR !== "undefined") ? JudgeQR.svg("Pyramid Board", lines, 212) : null;
+      if (svg) return { title: "Pyramid Board", lines: lines, svg: svg };
+    }
+    return { title: "Pyramid Board", lines: ["Pick a category to show its words."] };
+  }
+
+  function renderJudgeModal() {
+    const payload = judgePayload();
+    const svg = payload.svg || ((typeof JudgeQR !== "undefined") ? JudgeQR.svg(payload.title, payload.lines, 212) : null);
+    $("judge-qr-box").innerHTML = svg || '<div style="color:#900;text-align:center;padding:12px;">QR unavailable</div>';
+    $("judge-inline-key").textContent = payload.title + "\n" + payload.lines.join("\n");
+    $("judge-inline-key").style.display = "none";
+    $("btnToggleJudgeKey").textContent = "Show Key on This Screen";
+  }
+
+  function openJudgeKey() {
+    judgeResumePlay = false;
+    judgeResumeWC = false;
+    if (state.playActive && !state.playPaused) {
+      state.playPaused = true;
+      judgeResumePlay = true;
+      $("btnPausePlay").textContent = "Resume Timer";
+    }
+    if (state.wcActive && !state.wcPaused) {
+      state.wcPaused = true;
+      judgeResumeWC = true;
+      $("btnWCPause").textContent = "Resume Timer";
+    }
+    renderJudgeModal();
+    $("judgeModal").classList.add("open");
+  }
+
+  function closeJudgeKey() {
+    $("judgeModal").classList.remove("open");
+    if (judgeResumePlay) {
+      state.playPaused = false;
+      judgeResumePlay = false;
+      $("btnPausePlay").textContent = "Pause Timer";
+    }
+    if (judgeResumeWC) {
+      state.wcPaused = false;
+      judgeResumeWC = false;
+      $("btnWCPause").textContent = "Pause Timer";
+    }
+  }
+
+  $("btnJudgeKey").addEventListener("click", openJudgeKey);
+  $("btnJudgeKeyReady").addEventListener("click", openJudgeKey);
+  $("btnCloseJudge").addEventListener("click", closeJudgeKey);
+  $("judgeModal").addEventListener("click", (e) => { if (e.target.id === "judgeModal") closeJudgeKey(); });
+  $("btnToggleJudgeKey").addEventListener("click", () => {
+    const key = $("judge-inline-key");
+    const hidden = key.style.display === "none";
+    key.style.display = hidden ? "block" : "none";
+    $("btnToggleJudgeKey").textContent = hidden ? "Hide Key on This Screen" : "Show Key on This Screen";
   });
 
   // Keyboard shortcuts (Space = Pass, Enter = Got It, X = Buzz in WC)

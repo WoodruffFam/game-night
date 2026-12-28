@@ -6587,7 +6587,7 @@ $('btn-fj-action').addEventListener('click', () => {
 $('btn-fj-finish').addEventListener('click', openGameOver);
 
 // Game over buttons
-$('btn-over-new').addEventListener('click', () => startNewGame(true));
+$('btn-over-new').addEventListener('click', () => startNewGame(state.packId !== 'kids_5_12'));
 $('btn-over-board').addEventListener('click', () => showScreen('screen-board'));
 $('btn-over-home').addEventListener('click', () => { showScreen('screen-title'); requestAnimationFrame(fitTitleToBox); });
 

@@ -2258,6 +2258,12 @@ function launchGame(mode, cat, resetScores = true) {
   const targetCount = mode === 'party8' ? 8 : (mode === 'party12' ? 12 : catPool.length);
   const { picked } = drawFromPool(catPool, Math.min(targetCount, catPool.length), state.usedMainIds);
   state.deck = picked;
+  // Pre-draw Fast Money from the chosen category, same as TV mode
+  const allFast = getAllFastMoneyQuestions();
+  const fastPool = allFast.filter(q => cat === 'all' || q.setName === cat);
+  const fmDraw = drawFromPool(fastPool, 5, state.usedFastIds, allFast);
+  state.fmQuestions = fmDraw.picked;
+  state.fmData = state.fmQuestions.map(() => ({ p1:'', s1:0, p1MatchIdx:-1, p1Checked:false, p2:'', s2:0, p2MatchIdx:-1, p2Checked:false, p2Dup:false }));
   syncTvRulesButton();
   loadQuestion(0, false);
   openFaceoffPrep();
@@ -3278,6 +3284,13 @@ if ($('title-category-select')) {
 }
 $('btn-open-fast-title').addEventListener('click', () => {
   ensureAudio();
+  const cat = ($('title-category-select') && $('title-category-select').value) || 'Christmas';
+  state.activeCategory = cat;
+  const allFast = getAllFastMoneyQuestions();
+  const fastPool = allFast.filter(q => cat === 'all' || q.setName === cat);
+  const fmDraw = drawFromPool(fastPool, 5, state.usedFastIds, allFast);
+  state.fmQuestions = fmDraw.picked;
+  state.fmData = state.fmQuestions.map(() => ({ p1:'', s1:0, p1MatchIdx:-1, p1Checked:false, p2:'', s2:0, p2MatchIdx:-1, p2Checked:false, p2Dup:false }));
   openFastMoneyForWinner();
 });
 $('btn-open-rules').addEventListener('click', () => $('modal-rules').classList.add('open'));
@@ -3567,8 +3580,11 @@ function applyAdminSettingsFromModal() {
   state.t1Name = $('admin-t1-input').value.trim() || 'Team 1';
   state.t2Name = $('admin-t2-input').value.trim() || 'Team 2';
   applyTitleAndNames();
+  const defaultFastIds = FAST_MONEY_QUESTIONS.slice(0, 5).map(q => q.id);
+  const untouchedDefault = state.selectedFastIds.size === defaultFastIds.length && defaultFastIds.every(id => state.selectedFastIds.has(id));
+  const keepKidsFastMoney = state.activeCategory === 'Kids (5–12)' && untouchedDefault;
   const chosenFast = getAllFastMoneyQuestions().filter(q => state.selectedFastIds.has(q.id));
-  if (chosenFast.length > 0) {
+  if (!keepKidsFastMoney && chosenFast.length > 0) {
     state.fmQuestions = chosenFast.slice(0, 5);
     state.fmData = state.fmQuestions.map(() => ({ p1:'', s1:0, p1MatchIdx:-1, p1Checked:false, p2:'', s2:0, p2MatchIdx:-1, p2Checked:false, p2Dup:false }));
   }
