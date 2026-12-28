@@ -2487,7 +2487,9 @@ function escapeHtml(s) {
 
 // --- FAST MONEY ---
 function pickFiveFastMoney() {
-  const pool = [...getAllFastMoneyQuestions()];
+  const all = getAllFastMoneyQuestions();
+  const inCat = all.filter(q => q.setName === state.activeCategory);
+  const pool = [...(inCat.length >= 5 ? inCat : all)];
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];

@@ -1115,6 +1115,18 @@ function getPool(packName, wantVariant, bonusOnly = false) {
 }
 
 function drawPrompt(bonusOnly = false) {
+  if (state.pack !== 'All Categories') {
+    // Stay in the chosen pack, repeating its prompts when they run out
+    let own = getPool(state.pack, state.variant, bonusOnly);
+    if (!own.length) own = getPool(state.pack, state.variant, false);
+    if (own.length) {
+      let fresh = own.filter(x => !state.usedIds.has(x.id));
+      if (!fresh.length) { own.forEach(x => state.usedIds.delete(x.id)); fresh = own; showToast('Pack finished. Reshuffling!'); }
+      const pick = fresh[Math.floor(Math.random() * fresh.length)];
+      state.usedIds.add(pick.id);
+      return pick;
+    }
+  }
   let pool = getPool(state.pack, state.variant, bonusOnly).filter(x => !state.usedIds.has(x.id));
   if (!pool.length) pool = getPool('All Categories', state.variant, bonusOnly).filter(x => !state.usedIds.has(x.id));
   if (!pool.length) pool = getPool(state.pack, state.variant, false).filter(x => !state.usedIds.has(x.id));

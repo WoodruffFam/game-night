@@ -2276,6 +2276,14 @@ function pickUnusedPuzzle(pack, roundType = 'regular') {
   if (!pool.length) {
     pool = all.filter(p => (pack === 'All Categories' || p.set === pack) && !state.usedIds.has(p.id));
   }
+  if (!pool.length && pack !== 'All Categories') {
+    // Stay in the chosen pack: recycle it, holding back the last 5 puzzles used
+    const recent = new Set([...state.usedIds].slice(-5));
+    all.filter(p => p.set === pack && !recent.has(p.id)).forEach(p => state.usedIds.delete(p.id));
+    const free = all.filter(p => p.set === pack && !state.usedIds.has(p.id));
+    const typed = free.filter(p => p.roundType === roundType);
+    pool = typed.length ? typed : free;
+  }
   if (!pool.length) {
     pool = all.filter(p => !state.usedIds.has(p.id));
   }

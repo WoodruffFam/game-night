@@ -886,7 +886,7 @@
             <option value="0">Pack 1: Classic Mix</option>
             <option value="1">Pack 2: Everyday Life</option>
             <option value="2">Pack 3: Fun &amp; Wordplay</option>
-            <option value="3">Kids (5–12) Pyramid</option>
+            <option value="3">Kids (5–12): board + Winner's Circle</option>
           </select>
         </div>
       </div>
@@ -1340,7 +1340,9 @@
 
   // Board setup
   function pickBoardCategories() {
-    const pool = shuffle(allCategories()).slice(0, 6);
+    // The kids categories are the last 8 built-ins
+    const source = state.wcPackPref === "3" ? BUILTIN_CATEGORIES.slice(-8) : allCategories();
+    const pool = shuffle(source).slice(0, 6);
     const bonusIdx = Math.floor(Math.random() * pool.length);
     state.boardCats = pool.map((c, idx) => ({
       title: c.title,
