@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minute to Win It</title>
+<style>
+  :root {
+    --panel: rgba(7, 30, 54, 0.92);
+    --border: rgba(255, 255, 255, 0.16);
+    --gold: #ffc20e;
+    --green: #10b981;
+    --orange: #f97316;
+    --red: #ef4444;
+    --muted: #b5d1de;
+    --white: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 50% 6%, #0d697f 0%, #063547 46%, #02121d 100%);
+    color: var(--white);
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(circle at 14% 20%, rgba(249,115,22,0.16) 0%, transparent 30%),
+      radial-gradient(circle at 86% 24%, rgba(255,194,14,0.14) 0%, transparent 30%),
+      radial-gradient(circle at 50% 95%, rgba(16,185,129,0.16) 0%, transparent 36%);
+    z-index: 0;
+  }
+  .app { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; padding: 16px 18px 36px; min-height: 100vh; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .brand { font-weight: 900; font-size: 1.05rem; color: var(--gold); letter-spacing: 0.04em; text-transform: uppercase; }
+  .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill-btn {
+    background: rgba(7, 30, 54, 0.85); border: 1px solid rgba(255,255,255,0.22);
+    color: var(--white); font-size: 0.82rem; font-weight: 700; padding: 7px 13px; border-radius: 999px; cursor: pointer;
+  }
+  .pill-btn:hover { border-color: var(--gold); }
+  .pill-btn.active { background: rgba(255,194,14,0.2); border-color: var(--gold); color: var(--gold); }
+
+  .scoreboard { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .score-card {
+    background: var(--panel); border: 2px solid var(--border); border-radius: 16px;
+    padding: 10px 16px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .score-name { font-weight: 800; font-size: 0.96rem; color: var(--muted); }
+  .score-val { font-size: 1.9rem; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--gold); }
+
+  .view { display: none; flex: 1; flex-direction: column; }
+  .view.active { display: flex; }
+
+  .hero { text-align: center; padding: 14px 12px 20px; }
+  .hero-badge {
+    display: inline-block; background: rgba(249,115,22,0.18); border: 1px solid rgba(249,115,22,0.55);
+    color: #fed7aa; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em;
+    text-transform: uppercase; padding: 5px 14px; border-radius: 999px; margin-bottom: 10px;
+  }
+  .hero h1 { font-size: clamp(2.1rem, 5.5vw, 3.8rem); font-weight: 900; margin-bottom: 8px; }
+  .hero h1 span { color: var(--gold); }
+  .hero p { color: var(--muted); max-width: 620px; margin: 0 auto; line-height: 1.45; }
+
+  .card {
+    background: var(--panel); border: 2px solid var(--border); border-radius: 22px;
+    padding: 24px; max-width: 720px; width: 100%; margin: 0 auto; box-shadow: 0 18px 42px rgba(0,0,0,0.4);
+  }
+  .setup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .field label { display: block; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .field input, .field select {
+    width: 100%; background: rgba(4,20,36,0.9); border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 12px; padding: 11px 13px; color: var(--white); font-size: 0.95rem; font-weight: 600;
+  }
+  .cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    border: none; border-radius: 14px; padding: 13px 24px; font-size: 1rem; font-weight: 900;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-gold { background: linear-gradient(180deg, #ffd447, #f5a600); color: #141414; box-shadow: 0 8px 22px rgba(255,194,14,0.32); }
+  .btn-green { background: linear-gradient(180deg, #34d399, #059669); color: #022116; }
+  .btn-ghost { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.24); color: var(--white); }
+
+  .timer-wrap {
+    background: var(--panel); border: 2px solid var(--border); border-radius: 20px;
+    padding: 14px 20px; margin-bottom: 16px; text-align: center;
+  }
+  .timer-big {
+    font-size: clamp(3.8rem, 11vw, 6.4rem); font-weight: 900; line-height: 0.95;
+    font-variant-numeric: tabular-nums; color: var(--gold); margin-bottom: 8px;
+  }
+  .timer-big.warn { color: #fb923c; }
+  .timer-big.danger { color: #f87171; animation: pulse 0.5s ease-in-out infinite alternate; }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.07); } }
+  .progress-track { width: 100%; height: 12px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #10b981, #ffc20e); transition: width 0.2s linear; }
+
+  .stage {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: linear-gradient(160deg, rgba(10,40,72,0.96), rgba(4,20,38,0.98));
+    border: 3px solid rgba(255,194,14,0.72); border-radius: 26px;
+    padding: clamp(24px, 5vw, 44px) 22px; text-align: center;
+    box-shadow: 0 18px 44px rgba(0,0,0,0.45); margin-bottom: 16px;
+  }
+  .prop-pill {
+    display: inline-block; padding: 5px 14px; border-radius: 999px; font-size: 0.78rem;
+    font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 12px;
+    background: rgba(16,185,129,0.18); border: 1px solid rgba(52,211,153,0.55); color: #a7f3d0;
+  }
+  .prop-pill.props { background: rgba(249,115,22,0.18); border-color: rgba(251,146,60,0.55); color: #fed7aa; }
+  .chal-emoji { font-size: 3.8rem; margin-bottom: 8px; }
+  .chal-title { font-size: clamp(1.8rem, 4.8vw, 3rem); font-weight: 900; margin-bottom: 10px; line-height: 1.1; }
+  .chal-desc { color: #d6e7f0; font-size: clamp(1rem, 2.2vw, 1.25rem); max-width: 600px; line-height: 1.45; margin-bottom: 10px; }
+  .chal-props { color: var(--gold); font-size: 0.92rem; font-weight: 800; }
+
+  .controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">⏱️ Minute to Win It</div>
+    <div class="top-actions">
+      <button class="pill-btn" id="btnHome" type="button">Home</button>
+      <button class="pill-btn" id="btnNoProps" type="button">No Props Only: Off</button>
+      <button class="pill-btn" id="btnSound" type="button">Sound: On</button>
+    </div>
+  </header>
+
+  <section class="scoreboard" id="scoreboard" style="display:none;">
+    <div class="score-card"><span class="score-name" id="sn0">Team 1</span><span class="score-val" id="sv0">0</span></div>
+    <div class="score-card"><span class="score-name" id="sn1">Team 2</span><span class="score-val" id="sv1">0</span></div>
+  </section>
+
+  <!-- HOME -->
+  <main class="view active" id="viewHome">
+    <div class="hero">
+      <div class="hero-badge">60-Second Silly Challenges</div>
+      <h1>Minute to <span>Win It!</span></h1>
+      <p>Physical and goofy challenges where a 6-year-old can beat Grandpa. Toggle <strong>No Props Only</strong> anytime if you just want to play immediately!</p>
+    </div>
+    <div class="card">
+      <div class="setup-grid">
+        <div class="field">
+          <label for="t0Name">Team 1 Name</label>
+          <input id="t0Name" type="text" value="Team 1" maxlength="20">
+        </div>
+        <div class="field">
+          <label for="t1Name">Team 2 Name</label>
+          <input id="t1Name" type="text" value="Team 2" maxlength="20">
+        </div>
+        <div class="field">
+          <label for="propMode">Prop Filter</label>
+          <select id="propMode">
+            <option value="all" selected>All Challenges (No Props + Household)</option>
+            <option value="none">No Props Needed Only</option>
+          </select>
+        </div>
+      </div>
+      <div class="cta-row">
+        <button class="btn btn-gold" id="btnStart" type="button">Start Challenges →</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- PLAY -->
+  <section class="view" id="viewPlay">
+    <div class="timer-wrap">
+      <div class="timer-big" id="timerNum">60</div>
+      <div class="progress-track"><div class="progress-fill" id="progressBar"></div></div>
+    </div>
+
+    <div class="stage">
+      <span class="prop-pill" id="propPill">No Props Needed</span>
+      <div class="chal-emoji" id="chalEmoji">🦩</div>
+      <div class="chal-title" id="chalTitle">Flamingo Freeze</div>
+      <div class="chal-desc" id="chalDesc">Stand on one foot with hands on your head. Don't put the other foot down until time is up!</div>
+      <div class="chal-props" id="chalProps">Props: None</div>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-gold" id="btnTimer" type="button">Start 60s Clock (Space)</button>
+      <button class="btn btn-ghost" id="btnResetTimer" type="button">Reset Clock</button>
+      <button class="btn btn-ghost" id="btnSkip" type="button">New Challenge →</button>
+    </div>
+    <div class="controls">
+      <button class="btn btn-green" id="btnPt0" type="button">+1 Team 1</button>
+      <button class="btn btn-green" id="btnPt1" type="button">+1 Team 2</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const CHALLENGES = [
+    // No Props Needed
+    { e:"🦩", t:"Flamingo Freeze", d:"Stand on one foot with both hands on your head. First person to keep it up for 60 seconds wins!", p:"None", noProps:true },
+    { e:"😄", t:"Don't Laugh Challenge", d:"Stare straight at an opponent while they make silly faces. Zero giggling allowed!", p:"None", noProps:true },
+    { e:"👏", t:"Clap Catch", d:"Clap your hands behind your back, then in front, as many times as you can in 60 seconds.", p:"None", noProps:true },
+    { e:"🐸", t:"Bunny Hop Relay", d:"Hop across the living room and back like a bunny without switching feet.", p:"None", noProps:true },
+    { e:"🐢", t:"Slow-Motion Race", d:"Race across the room—but the SLOWEST person who never stops moving wins!", p:"None", noProps:true },
+    { e:"🗣️", t:"Alphabet Shout", d:"Take turns naming animals from A to Z before the minute runs out.", p:"None", noProps:true },
+    { e:"👃", t:"Vowel Nose Spell", d:"Spell your first and last name out loud while touching your nose on every vowel!", p:"None", noProps:true },
+    { e:"🧘", t:"Statue Pose", d:"Strike your silliest superhero pose and hold completely still without wobbling!", p:"None", noProps:true },
+    // Quick Household Props
+    { e:"🍪", t:"Cookie Face", d:"Put a cookie on your forehead and move it into your mouth using ONLY your face muscles—no hands!", p:"1 cookie per player", noProps:false },
+    { e:"🥤", t:"Cup Stack Tower", d:"Stack 10 plastic cups into a 4-3-2-1 pyramid, then collapse them back into one neat stack.", p:"10 plastic cups", noProps:false },
+    { e:"🥄", t:"Cotton Ball Scoop", d:"Move as many cotton balls as you can from one bowl to another using a spoon held in your hand (or mouth!).", p:"Spoon, 2 bowls, cotton balls", noProps:false },
+    { e:"🧻", t:"Toilet Paper Mummy", d:"Wrap your teammate from shoulders to knees like a mummy using one roll of TP!", p:"1 roll of toilet paper", noProps:false },
+    { e:"🧦", t:"Sock Toss", d:"Toss rolled-up socks into a laundry basket from 6 feet away. Most baskets in 60s wins!", p:"5 sock pairs, basket", noProps:false },
+    { e:"📖", t:"Head Book Walk", d:"Balance a soft book on your head and walk to the kitchen and back without dropping it.", p:"1 paperback book", noProps:false },
+    { e:"🎈", t:"Keepy Uppy", d:"Keep a balloon in the air using ONLY your elbows, knees, or head—no hands!", p:"1 balloon", noProps:false },
+    { e:"🪙", t:"Penny Tower", d:"Build the tallest single tower of coins using only ONE hand.", p:"15–20 coins", noProps:false }
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  let audioCtx = null, soundOn = true;
+  function tone(f, d, t="triangle", v=0.16, delay=0) {
+    if (!soundOn) return;
+    if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+    if (!audioCtx) return;
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    const now = audioCtx.currentTime + delay, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = t; o.frequency.setValueAtTime(f, now);
+    g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(v, now + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+    o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + d + 0.02);
+  }
+  const sfxTick = (u) => tone(u?960:720,0.05,"square",u?0.09:0.04,0);
+  const sfxBuzz = () => tone(140,0.4,"sawtooth",0.2,0);
+  const sfxWin = () => { tone(523,0.12,"triangle",0.18,0); tone(659,0.12,"triangle",0.18,0.08); tone(784,0.22,"triangle",0.2,0.16); };
+
+  function shuffle(a) {
+    const x = a.slice();
+    for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; }
+    return x;
+  }
+
+  const state = {
+    teams: ["Team 1", "Team 2"],
+    scores: [0, 0],
+    noPropsOnly: false,
+    pool: [],
+    cur: null,
+    timeLeft: 60,
+    running: false,
+    interval: null,
+    dirty: false
+  };
+
+  function refillPool() {
+    const base = state.noPropsOnly ? CHALLENGES.filter((c) => c.noProps) : CHALLENGES;
+    state.pool = shuffle(base);
+  }
+  function draw() {
+    if (!state.pool.length) refillPool();
+    state.cur = state.pool.pop();
+    resetTimer();
+    render();
+  }
+  function render() {
+    $("sn0").textContent = state.teams[0]; $("sv0").textContent = state.scores[0];
+    $("sn1").textContent = state.teams[1]; $("sv1").textContent = state.scores[1];
+    $("btnPt0").textContent = `+1 ${state.teams[0]}`;
+    $("btnPt1").textContent = `+1 ${state.teams[1]}`;
+    $("btnNoProps").textContent = `No Props Only: ${state.noPropsOnly ? "On" : "Off"}`;
+    $("btnNoProps").classList.toggle("active", state.noPropsOnly);
+    if (!state.cur) return;
+    $("chalEmoji").textContent = state.cur.e;
+    $("chalTitle").textContent = state.cur.t;
+    $("chalDesc").textContent = state.cur.d;
+    $("chalProps").textContent = `Props: ${state.cur.p}`;
+    $("propPill").textContent = state.cur.noProps ? "No Props Needed" : "Household Props";
+    $("propPill").classList.toggle("props", !state.cur.noProps);
+    renderTimer();
+  }
+  function renderTimer() {
+    const el = $("timerNum");
+    el.textContent = Math.max(0, state.timeLeft);
+    el.classList.toggle("warn", state.timeLeft <= 15 && state.timeLeft > 5);
+    el.classList.toggle("danger", state.timeLeft <= 5 && state.timeLeft > 0);
+    $("progressBar").style.width = `${(Math.max(0, state.timeLeft) / 60) * 100}%`;
+    $("btnTimer").textContent = state.running ? "Pause Clock (Space)" : (state.timeLeft < 60 && state.timeLeft > 0 ? "Resume Clock (Space)" : "Start 60s Clock (Space)");
+  }
+  function resetTimer() {
+    if (state.interval) { clearInterval(state.interval); state.interval = null; }
+    state.running = false; state.timeLeft = 60; renderTimer();
+  }
+  function toggleTimer() {
+    if (state.running) { clearInterval(state.interval); state.interval = null; state.running = false; renderTimer(); return; }
+    if (state.timeLeft <= 0) state.timeLeft = 60;
+    state.running = true; renderTimer();
+    state.interval = setInterval(() => {
+      if (!state.running) return;
+      state.timeLeft -= 1;
+      if (state.timeLeft <= 10 && state.timeLeft > 0) sfxTick(state.timeLeft <= 5);
+      renderTimer();
+      if (state.timeLeft <= 0) { sfxBuzz(); clearInterval(state.interval); state.interval = null; state.running = false; renderTimer(); }
+    }, 1000);
+  }
+  function showView(id) {
+    document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+    $(id).classList.add("active");
+    $("scoreboard").style.display = id === "viewHome" ? "none" : "grid";
+  }
+
+  $("btnStart").addEventListener("click", () => {
+    state.teams = [($("t0Name").value || "Team 1").trim(), ($("t1Name").value || "Team 2").trim()];
+    state.noPropsOnly = $("propMode").value === "none";
+    state.scores = [0, 0]; state.dirty = false;
+    refillPool(); draw(); showView("viewPlay");
+  });
+  $("btnHome").addEventListener("click", () => { resetTimer(); showView("viewHome"); });
+  $("btnSound").addEventListener("click", () => { soundOn = !soundOn; $("btnSound").textContent = soundOn ? "Sound: On" : "Sound: Off"; });
+  $("btnNoProps").addEventListener("click", () => { state.noPropsOnly = !state.noPropsOnly; refillPool(); if ($("viewPlay").classList.contains("active")) draw(); else render(); });
+  $("btnTimer").addEventListener("click", toggleTimer);
+  $("btnResetTimer").addEventListener("click", resetTimer);
+  $("btnSkip").addEventListener("click", draw);
+  $("btnPt0").addEventListener("click", () => { state.scores[0] += 1; state.dirty = true; sfxWin(); draw(); });
+  $("btnPt1").addEventListener("click", () => { state.scores[1] += 1; state.dirty = true; sfxWin(); draw(); });
+
+  document.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "SELECT") return;
+    if (!$("viewPlay").classList.contains("active")) return;
+    if (e.code === "Space") { e.preventDefault(); toggleTimer(); }
+  });
+
+  window.addEventListener("beforeunload", (e) => {
+    if (state.dirty && (state.scores[0] > 0 || state.scores[1] > 0)) { e.preventDefault(); e.returnValue = ""; }
+  });
+})();
+</script>
+</body>
+</html>

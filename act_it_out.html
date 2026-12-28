@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Act It Out — Charades</title>
+<script src="judge-qr.js"></script>
+<style>
+  :root {
+    --bg-deep: #041d29;
+    --panel: rgba(7, 30, 54, 0.92);
+    --border: rgba(255, 255, 255, 0.16);
+    --gold: #ffc20e;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --pink: #ec4899;
+    --cyan: #38bdf8;
+    --muted: #b5d1de;
+    --white: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 50% 6%, #0d697f 0%, #063547 46%, #02121d 100%);
+    color: var(--white);
+    overflow-x: hidden;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 14% 18%, rgba(236, 72, 153, 0.16) 0%, transparent 30%),
+      radial-gradient(circle at 86% 20%, rgba(255, 194, 14, 0.14) 0%, transparent 30%),
+      radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.16) 0%, transparent 36%);
+    z-index: 0;
+  }
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 16px 18px 36px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
+  }
+  .brand { font-weight: 900; font-size: 1.05rem; color: var(--gold); letter-spacing: 0.04em; text-transform: uppercase; }
+  .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill-btn {
+    background: rgba(7, 30, 54, 0.85); border: 1px solid rgba(255, 255, 255, 0.22);
+    color: var(--white); font-size: 0.82rem; font-weight: 700; padding: 7px 13px;
+    border-radius: 999px; cursor: pointer;
+  }
+  .pill-btn:hover:not(:disabled) { border-color: var(--gold); background: rgba(14, 52, 92, 0.95); }
+  .pill-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .pill-btn.gold { border-color: rgba(255, 194, 14, 0.65); color: var(--gold); }
+
+  .scoreboard {
+    display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px;
+    align-items: center; margin-bottom: 16px;
+  }
+  .score-card {
+    background: var(--panel); border: 2px solid var(--border); border-radius: 16px;
+    padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .score-card.active { border-color: var(--gold); box-shadow: 0 0 22px rgba(255, 194, 14, 0.28); }
+  .score-name { font-weight: 800; font-size: 0.95rem; color: var(--muted); }
+  .score-card.active .score-name { color: var(--gold); }
+  .score-meta { display: block; font-size: 0.72rem; color: var(--cyan); font-weight: 700; }
+  .score-val { font-size: clamp(1.5rem, 3.2vw, 2.2rem); font-weight: 900; font-variant-numeric: tabular-nums; }
+  .round-pill {
+    background: linear-gradient(135deg, #db2777, #9333ea); border: 1px solid rgba(255,255,255,0.28);
+    border-radius: 999px; padding: 7px 14px; font-size: 0.78rem; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.08em; text-align: center; white-space: nowrap;
+  }
+
+  .view { display: none; flex: 1; flex-direction: column; }
+  .view.active { display: flex; }
+
+  .hero { text-align: center; padding: 14px 12px 20px; }
+  .hero-badge {
+    display: inline-block; background: rgba(255, 194, 14, 0.16); border: 1px solid rgba(255, 194, 14, 0.55);
+    color: var(--gold); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em;
+    text-transform: uppercase; padding: 5px 14px; border-radius: 999px; margin-bottom: 10px;
+  }
+  .hero h1 { font-size: clamp(2.1rem, 5.5vw, 3.8rem); font-weight: 900; line-height: 1.06; margin-bottom: 8px; }
+  .hero h1 span { color: var(--gold); }
+  .hero p { color: var(--muted); font-size: clamp(0.95rem, 2vw, 1.1rem); max-width: 620px; margin: 0 auto; line-height: 1.45; }
+
+  .card {
+    background: var(--panel); border: 2px solid var(--border); border-radius: 22px;
+    padding: 24px; max-width: 740px; width: 100%; margin: 0 auto;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.4);
+  }
+  .setup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .field label {
+    display: block; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 6px;
+  }
+  .field input, .field select {
+    width: 100%; background: rgba(4, 20, 36, 0.9); border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 12px; padding: 11px 13px; color: var(--white); font-size: 0.95rem; font-weight: 600;
+  }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--gold); }
+
+  .tip-strip {
+    background: rgba(255, 194, 14, 0.1); border: 1px solid rgba(255, 194, 14, 0.35);
+    border-radius: 14px; padding: 11px 14px; font-size: 0.87rem; color: #ffe8a3;
+    line-height: 1.45; margin-bottom: 18px; text-align: center;
+  }
+  .cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    border: none; border-radius: 14px; padding: 13px 24px; font-size: 1rem; font-weight: 900;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: transform 0.12s ease, filter 0.15s ease;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.06); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-gold { background: linear-gradient(180deg, #ffd447, #f5a600); color: #141414; box-shadow: 0 8px 22px rgba(255,194,14,0.34); }
+  .btn-green { background: linear-gradient(180deg, #34d399, #059669); color: #022116; }
+  .btn-amber { background: linear-gradient(180deg, #fbbf24, #d97706); color: #1c1200; }
+  .btn-ghost { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.24); color: var(--white); }
+
+  /* Play Stage */
+  .timer-wrap {
+    background: var(--panel); border: 2px solid var(--border); border-radius: 20px;
+    padding: 12px 18px; margin-bottom: 16px;
+  }
+  .timer-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+  .chip {
+    font-size: 0.82rem; font-weight: 800; color: var(--gold); text-transform: uppercase;
+    letter-spacing: 0.06em; background: rgba(255,194,14,0.12); border: 1px solid rgba(255,194,14,0.45);
+    padding: 5px 12px; border-radius: 999px;
+  }
+  .timer-big {
+    font-size: clamp(2.8rem, 8vw, 4.8rem); font-weight: 900; line-height: 1;
+    font-variant-numeric: tabular-nums; color: var(--gold);
+  }
+  .timer-big.warn { color: #fb923c; }
+  .timer-big.danger { color: #f87171; animation: pulse 0.55s ease-in-out infinite alternate; }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.08); } }
+  .progress-track { width: 100%; height: 10px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #10b981, #ffc20e); transition: width 0.2s linear; }
+
+  .stage {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: linear-gradient(160deg, rgba(10,40,72,0.96), rgba(4,20,38,0.98));
+    border: 3px solid rgba(255,194,14,0.72); border-radius: 26px;
+    padding: clamp(24px, 5vw, 44px) 20px; text-align: center;
+    box-shadow: 0 18px 44px rgba(0,0,0,0.45); margin-bottom: 16px; min-height: 290px;
+  }
+  .emoji-big { font-size: clamp(4.8rem, 15vw, 8.8rem); line-height: 1.05; margin-bottom: 12px; filter: drop-shadow(0 8px 18px rgba(0,0,0,0.4)); }
+  .prompt-word {
+    font-size: clamp(2rem, 6vw, 3.8rem); font-weight: 900; text-transform: uppercase;
+    letter-spacing: 0.01em; margin-bottom: 8px;
+  }
+  .prompt-meta { color: var(--muted); font-size: 0.92rem; font-weight: 700; margin-bottom: 14px; }
+  .secret-cover {
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .secret-cover p { color: var(--muted); max-width: 460px; line-height: 1.45; }
+
+  .action-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px; }
+  .big-action {
+    border: none; border-radius: 20px; padding: 18px 16px; font-size: clamp(1.2rem, 3vw, 1.6rem);
+    font-weight: 900; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .big-action small { font-size: 0.76rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+  .sub-controls { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(2,10,18,0.8); display: none;
+    align-items: center; justify-content: center; padding: 18px; z-index: 50; backdrop-filter: blur(5px);
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #072238; border: 2px solid rgba(255,194,14,0.55); border-radius: 20px;
+    max-width: 420px; width: 100%; padding: 22px; text-align: center;
+  }
+  .modal h3 { color: var(--gold); font-size: 1.2rem; margin-bottom: 8px; }
+  #qrBox { background: #fff; border-radius: 14px; padding: 14px; margin: 14px auto; display: inline-flex; min-width: 210px; min-height: 210px; align-items: center; justify-content: center; color: #111; font-weight: 700; }
+  #qrBox svg { width: 200px; height: 200px; }
+
+  @media (max-width: 640px) {
+    .scoreboard { grid-template-columns: 1fr 1fr; }
+    .round-pill { grid-column: 1 / -1; order: -1; }
+    .action-bar { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">🎭 Act It Out</div>
+    <div class="top-actions">
+      <button class="pill-btn" id="btnHome" type="button">Home</button>
+      <button class="pill-btn" id="btnReadAloud" type="button">🔊 Read Aloud</button>
+      <button class="pill-btn gold" id="btnQR" type="button">Judge Key / QR</button>
+      <button class="pill-btn" id="btnSound" type="button">Sound: On</button>
+    </div>
+  </header>
+
+  <section class="scoreboard" id="scoreboard" style="display:none;">
+    <div class="score-card" id="scoreCard0">
+      <div><span class="score-name" id="scoreName0">Team 1</span><span class="score-meta" id="scoreLevel0">Sprouts</span></div>
+      <span class="score-val" id="scoreVal0">0</span>
+    </div>
+    <div class="round-pill" id="roundPill">Turn 1</div>
+    <div class="score-card" id="scoreCard1">
+      <div><span class="score-name" id="scoreName1">Team 2</span><span class="score-meta" id="scoreLevel1">Explorers</span></div>
+      <span class="score-val" id="scoreVal1">0</span>
+    </div>
+  </section>
+
+  <!-- HOME -->
+  <main class="view active" id="viewHome">
+    <div class="hero">
+      <div class="hero-badge">Charades • Zero Reading Needed</div>
+      <h1><span>Act It Out!</span></h1>
+      <p>One giant emoji and one word per card—great for pre-readers, grandparents, and mixed-age Family Mix nights. Show it on the screen or send it to a phone with Judge Key / QR!</p>
+    </div>
+    <div class="card">
+      <div class="setup-grid">
+        <div class="field">
+          <label for="team0Name">Team 1 Name</label>
+          <input id="team0Name" type="text" value="Team 1" maxlength="20">
+        </div>
+        <div class="field">
+          <label for="team0Level">Team 1 Level (Family Mix)</label>
+          <select id="team0Level">
+            <option value="sprouts" selected>Sprouts (Ages 5–7)</option>
+            <option value="explorers">Explorers (Ages 8–10)</option>
+            <option value="challengers">Challengers (Ages 11–12)</option>
+            <option value="adult">Adult / All Ages</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="team1Name">Team 2 Name</label>
+          <input id="team1Name" type="text" value="Team 2" maxlength="20">
+        </div>
+        <div class="field">
+          <label for="team1Level">Team 2 Level (Family Mix)</label>
+          <select id="team1Level">
+            <option value="sprouts">Sprouts (Ages 5–7)</option>
+            <option value="explorers" selected>Explorers (Ages 8–10)</option>
+            <option value="challengers">Challengers (Ages 11–12)</option>
+            <option value="adult">Adult / All Ages</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="timerSelect">Turn Timer</label>
+          <select id="timerSelect">
+            <option value="0">No Timer (Relaxed)</option>
+            <option value="45">45 seconds</option>
+            <option value="60" selected>60 seconds</option>
+            <option value="90">90 seconds</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="peekMode">Card Display</label>
+          <select id="peekMode">
+            <option value="cover" selected>Tap to Reveal (Hide from guessers)</option>
+            <option value="show">Always Show (Actor faces screen)</option>
+          </select>
+        </div>
+      </div>
+      <div class="tip-strip">
+        <strong>No talking, no sound effects—just act!</strong> Sprouts get big picture clues + a Read Aloud button. Use <strong>Enter</strong> = Got It &nbsp;•&nbsp; <strong>Space</strong> = Pass.
+      </div>
+      <div class="cta-row">
+        <button class="btn btn-gold" id="btnStart" type="button">Start Acting →</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- PLAY -->
+  <section class="view" id="viewPlay">
+    <div class="timer-wrap">
+      <div class="timer-row">
+        <span class="chip" id="turnChip">Team 1 • Sprouts</span>
+        <div class="timer-big" id="timerDisplay">60</div>
+        <span class="chip" id="turnGotChip">0 Got It</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressBar"></div></div>
+    </div>
+
+    <div class="stage" id="stage">
+      <div id="coverBox" class="secret-cover" style="display:none;">
+        <div style="font-size:3.2rem;">🤫</div>
+        <h2 style="font-size:1.5rem; font-weight:900;">Ready, Actor?</h2>
+        <p>Make sure your team is looking away (or scan <strong>Judge Key / QR</strong> to view it on your phone), then tap Reveal!</p>
+        <button class="btn btn-gold" id="btnRevealCard" type="button">Reveal Card</button>
+      </div>
+      <div id="cardBox">
+        <div class="emoji-big" id="cardEmoji">🐸</div>
+        <div class="prompt-word" id="cardWord">FROG</div>
+        <div class="prompt-meta" id="cardMeta">Animal • Sprouts</div>
+        <button class="pill-btn" id="btnHearWord" type="button">🔊 Hear It</button>
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <button class="big-action btn-amber" id="btnPass" type="button">
+        <span>PASS</span>
+        <small>Space</small>
+      </button>
+      <button class="big-action btn-green" id="btnGotIt" type="button">
+        <span>GOT IT!</span>
+        <small>Enter</small>
+      </button>
+    </div>
+
+    <div class="sub-controls">
+      <button class="pill-btn" id="btnStartTimer" type="button">Start Timer</button>
+      <button class="pill-btn" id="btnUndo" type="button" disabled>Undo</button>
+      <button class="pill-btn" id="btnNextTeam" type="button">Switch Team →</button>
+    </div>
+  </section>
+</div>
+
+<!-- QR MODAL -->
+<div class="modal-backdrop" id="qrModal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <h3>Judge / Actor Phone Key</h3>
+    <p id="qrHint" style="color:var(--muted); font-size:0.86rem;">Scan, then tap the link.</p>
+    <div id="qrBox">No QR helper loaded</div>
+    <p id="qrFallback" style="color:#d6e7f0; font-size:0.84rem; margin-bottom:12px;"></p>
+    <button class="btn btn-gold" id="btnCloseQR" type="button">Close</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const DECK = {
+    sprouts: [
+      { e:"🐸", w:"FROG", c:"Animal" }, { e:"🐶", w:"DOG", c:"Animal" }, { e:"🐱", w:"CAT", c:"Animal" },
+      { e:"🦁", w:"LION", c:"Animal" }, { e:"🐘", w:"ELEPHANT", c:"Animal" }, { e:"🐵", w:"MONKEY", c:"Animal" },
+      { e:"🐧", w:"PENGUIN", c:"Animal" }, { e:"🦆", w:"DUCK", c:"Animal" }, { e:"🐇", w:"BUNNY", c:"Animal" },
+      { e:"🐍", w:"SNAKE", c:"Animal" }, { e:"🦷", w:"BRUSH TEETH", c:"Action" }, { e:"😴", w:"SLEEPING", c:"Action" },
+      { e:"🏊", w:"SWIMMING", c:"Action" }, { e:"🏃", w:"RUNNING", c:"Action" }, { e:"🍕", w:"EAT PIZZA", c:"Food" },
+      { e:"🍦", w:"ICE CREAM", c:"Food" }, { e:"🍌", w:"PEEL A BANANA", c:"Food" }, { e:"🚗", w:"DRIVE A CAR", c:"Thing" },
+      { e:"✈️", w:"AIRPLANE", c:"Thing" }, { e:"🎸", w:"GUITAR", c:"Music" }, { e:"🥁", w:"DRUMS", c:"Music" },
+      { e:"🦖", w:"DINOSAUR", c:"Animal" }, { e:"🦋", w:"BUTTERFLY", c:"Animal" }, { e:"👑", w:"KING / QUEEN", c:"Role" }
+    ],
+    explorers: [
+      { e:"🤸", w:"CARTWHEEL", c:"Action" }, { e:"🎣", w:"FISHING", c:"Outdoor" }, { e:"⛷️", w:"SKIING", c:"Sports" },
+      { e:"🏀", w:"SLAM DUNK", c:"Sports" }, { e:"🎳", w:"BOWLING", c:"Sports" }, { e:"🧙", w:"WIZARD", c:"Character" },
+      { e:"🏴‍☠️", w:"PIRATE", c:"Character" }, { e:"🤖", w:"ROBOT", c:"Character" }, { e:"🚀", w:"ASTRONAUT", c:"Space" },
+      { e:"🍿", w:"POPCORN POPPING", c:"Food" }, { e:"🥞", w:"FLIP PANCAKES", c:"Food" }, { e:"🏕️", w:"PITCH A TENT", c:"Outdoor" },
+      { e:"🧼", w:"WASHING DISHES", c:"Chore" }, { e:"🧹", w:"SWEEPING", c:"Chore" }, { e:"📸", w:"TAKE A SELFIE", c:"Fun" },
+      { e:"🎢", w:"ROLLER COASTER", c:"Fun" }, { e:"🦘", w:"KANGAROO", c:"Animal" }, { e:"🦩", w:"FLAMINGO", c:"Animal" },
+      { e:"🦸", w:"SUPERHERO", c:"Character" }, { e:"🎸", w:"ROCK STAR", c:"Music" }
+    ],
+    challengers: [
+      { e:"🧑‍🍳", w:"PIZZA CHEF", c:"Job" }, { e:"🕵️", w:"DETECTIVE", c:"Job" }, { e:"🧗", w:"ROCK CLIMBING", c:"Sports" },
+      { e:"🛹", w:"SKATEBOARD TRICK", c:"Sports" }, { e:"🎻", w:"VIOLINIST", c:"Music" }, { e:"🏄", w:"SURFING", c:"Sports" },
+      { e:"🎪", w:"JUGGLING", c:"Circus" }, { e:"🪄", w:"MAGIC TRICK", c:"Fun" }, { e:"📸", w:"PAPARAZZI", c:"Fun" },
+      { e:"🧟", w:"ZOMBIE WALK", c:"Character" }, { e:"🧳", w:"PACKING A SUITCASE", c:"Travel" }, { e:"🚦", w:"CROSSING GUARD", c:"Job" },
+      { e:"🦷", w:"DENTIST VISIT", c:"Scenario" }, { e:"🎮", w:"VIDEO GAME BOSS", c:"Fun" }, { e:"☔", w:"WINDY UMBRELLA", c:"Weather" },
+      { e:"🎭", w:"OPERA SINGER", c:"Music" }
+    ],
+    adult: [
+      { e:"☕", w:"MORNING COFFEE", c:"Life" }, { e:"🛒", w:"SQUEAKY CART", c:"Errand" }, { e:"📞", w:"ON HOLD FOREVER", c:"Life" },
+      { e:"🪑", w:"ASSEMBLING IKEA", c:"Chore" }, { e:"💻", w:"MUTED ON ZOOM", c:"Work" }, { e:"🚗", w:"PARALLEL PARKING", c:"Driving" },
+      { e:"🍳", w:"BURNT TOAST", c:"Kitchen" }, { e:"🦟", w:"SWATTING A FLY", c:"Summer" }, { e:"🎁", w:"WRAPPING A PRESENT", c:"Holiday" },
+      { e:"🐕", w:"WALKING TWO DOGS", c:"Pets" }, { e:"🏋️", w:"HEAVY DEADLIFT", c:"Gym" }, { e:"🧊", w:"SLIPPING ON ICE", c:"Winter" }
+    ]
+  };
+
+  const LEVEL_LABEL = { sprouts:"Sprouts (5–7)", explorers:"Explorers (8–10)", challengers:"Challengers (11–12)", adult:"Adult" };
+  const $ = (id) => document.getElementById(id);
+
+  let audioCtx = null, soundOn = true;
+  function ensureAudio() {
+    if (!soundOn) return null;
+    if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  function tone(f, d, t="triangle", v=0.16, delay=0) {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const now = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = t; o.frequency.setValueAtTime(f, now);
+    g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(v, now + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+    o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + d + 0.02);
+  }
+  const sfxGot = () => { tone(660,0.12,"triangle",0.18,0); tone(880,0.18,"triangle",0.2,0.08); };
+  const sfxPass = () => { tone(300,0.12,"sine",0.12,0); };
+  const sfxBuzz = () => { tone(140,0.36,"sawtooth",0.18,0); };
+  const sfxTick = (u) => { tone(u?960:720,0.05,"square",u?0.08:0.04,0); };
+
+  function shuffle(a) {
+    const x = a.slice();
+    for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; }
+    return x;
+  }
+
+  const state = {
+    teams: ["Team 1", "Team 2"],
+    levels: ["sprouts", "explorers"],
+    scores: [0, 0],
+    turnGot: 0,
+    activeTeam: 0,
+    turnNum: 1,
+    timerMax: 60,
+    timeLeft: 60,
+    timerRunning: false,
+    interval: null,
+    peekMode: "cover",
+    revealed: false,
+    pools: { sprouts: [], explorers: [], challengers: [], adult: [] },
+    currentCard: null,
+    undoStack: [],
+    dirty: false
+  };
+
+  function refillPool(lvl) {
+    state.pools[lvl] = shuffle(DECK[lvl]);
+  }
+  function drawCard() {
+    const lvl = state.levels[state.activeTeam];
+    if (!state.pools[lvl].length) refillPool(lvl);
+    state.currentCard = state.pools[lvl].pop();
+    state.revealed = state.peekMode === "show";
+    renderCard();
+  }
+
+  function speakCard() {
+    if (!state.currentCard || !("speechSynthesis" in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(state.currentCard.w.toLowerCase());
+      u.rate = 0.92;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  function renderScoreboard() {
+    $("scoreName0").textContent = state.teams[0];
+    $("scoreName1").textContent = state.teams[1];
+    $("scoreLevel0").textContent = LEVEL_LABEL[state.levels[0]];
+    $("scoreLevel1").textContent = LEVEL_LABEL[state.levels[1]];
+    $("scoreVal0").textContent = state.scores[0];
+    $("scoreVal1").textContent = state.scores[1];
+    $("scoreCard0").classList.toggle("active", state.activeTeam === 0);
+    $("scoreCard1").classList.toggle("active", state.activeTeam === 1);
+    $("roundPill").textContent = `Turn ${state.turnNum}`;
+    $("turnChip").textContent = `${state.teams[state.activeTeam]} • ${LEVEL_LABEL[state.levels[state.activeTeam]]}`;
+    $("turnGotChip").textContent = `${state.turnGot} Got It`;
+  }
+
+  function renderCard() {
+    if (!state.currentCard) return;
+    const lvl = state.levels[state.activeTeam];
+    $("cardEmoji").textContent = state.currentCard.e;
+    $("cardWord").textContent = state.currentCard.w;
+    $("cardMeta").textContent = `${state.currentCard.c} • ${LEVEL_LABEL[lvl]}`;
+    $("coverBox").style.display = state.revealed ? "none" : "flex";
+    $("cardBox").style.display = state.revealed ? "block" : "none";
+    $("btnUndo").disabled = state.undoStack.length === 0;
+  }
+
+  function renderTimer() {
+    const el = $("timerDisplay");
+    const bar = $("progressBar");
+    if (state.timerMax === 0) {
+      el.textContent = "∞";
+      el.classList.remove("warn", "danger");
+      bar.style.width = "100%";
+      $("btnStartTimer").style.display = "none";
+      return;
+    }
+    $("btnStartTimer").style.display = "inline-block";
+    el.textContent = Math.max(0, state.timeLeft);
+    el.classList.toggle("warn", state.timeLeft <= 15 && state.timeLeft > 5);
+    el.classList.toggle("danger", state.timeLeft <= 5 && state.timeLeft > 0);
+    bar.style.width = `${(Math.max(0, state.timeLeft) / state.timerMax) * 100}%`;
+    $("btnStartTimer").textContent = state.timerRunning ? "Pause Timer" : (state.timeLeft < state.timerMax ? "Resume Timer" : "Start Timer");
+  }
+
+  function stopTimer() {
+    if (state.interval) { clearInterval(state.interval); state.interval = null; }
+    state.timerRunning = false;
+    renderTimer();
+  }
+
+  function toggleTimer() {
+    if (state.timerMax === 0) return;
+    ensureAudio();
+    if (state.timerRunning) { stopTimer(); return; }
+    if (state.timeLeft <= 0) state.timeLeft = state.timerMax;
+    state.timerRunning = true;
+    renderTimer();
+    state.interval = setInterval(() => {
+      if (!state.timerRunning) return;
+      state.timeLeft -= 1;
+      if (state.timeLeft <= 10 && state.timeLeft > 0) sfxTick(state.timeLeft <= 5);
+      renderTimer();
+      if (state.timeLeft <= 0) {
+        sfxBuzz();
+        stopTimer();
+      }
+    }, 1000);
+  }
+
+  function handleAction(type) {
+    if (!state.currentCard) return;
+    ensureAudio();
+    state.dirty = true;
+    state.undoStack.push({
+      scores: state.scores.slice(),
+      turnGot: state.turnGot,
+      card: state.currentCard
+    });
+    if (type === "got") {
+      state.scores[state.activeTeam] += 1;
+      state.turnGot += 1;
+      sfxGot();
+    } else {
+      sfxPass();
+    }
+    drawCard();
+    renderScoreboard();
+  }
+
+  function undo() {
+    if (!state.undoStack.length) return;
+    const prev = state.undoStack.pop();
+    state.scores = prev.scores;
+    state.turnGot = prev.turnGot;
+    state.currentCard = prev.card;
+    state.revealed = true;
+    renderScoreboard();
+    renderCard();
+  }
+
+  function switchTeam() {
+    stopTimer();
+    state.activeTeam = state.activeTeam === 0 ? 1 : 0;
+    state.turnNum += 1;
+    state.turnGot = 0;
+    state.timeLeft = state.timerMax;
+    state.undoStack = [];
+    drawCard();
+    renderScoreboard();
+    renderTimer();
+  }
+
+  function openQR() {
+    if (!state.currentCard) return;
+    const c = state.currentCard;
+    const qrTitle = `Act It Out (${LEVEL_LABEL[state.levels[state.activeTeam]]})`;
+    const qrLines = [`${c.e}  ${c.w}`, `Category: ${c.c}`, "Act it out — no talking!"];
+    const box = $("qrBox");
+    box.innerHTML = "";
+    if (typeof JudgeQR !== "undefined" && JudgeQR.svg) {
+      box.innerHTML = JudgeQR.svg(qrTitle, qrLines, 200);
+      $("qrHint").textContent = "Scan, then tap the link.";
+      $("qrFallback").textContent = "";
+    } else {
+      box.textContent = `${c.e} ${c.w}`;
+      $("qrHint").textContent = "Preview mode (upload with judge-qr.js for phone QR).";
+      $("qrFallback").textContent = `Current card: ${c.e} ${c.w} (${c.c})`;
+    }
+    $("qrModal").classList.add("open");
+  }
+
+  function showView(id) {
+    document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+    $(id).classList.add("active");
+    $("scoreboard").style.display = id === "viewHome" ? "none" : "grid";
+  }
+
+  $("btnStart").addEventListener("click", () => {
+    ensureAudio();
+    state.teams = [($("team0Name").value || "Team 1").trim(), ($("team1Name").value || "Team 2").trim()];
+    state.levels = [$("team0Level").value, $("team1Level").value];
+    state.timerMax = parseInt($("timerSelect").value, 10) || 0;
+    state.timeLeft = state.timerMax;
+    state.peekMode = $("peekMode").value;
+    state.scores = [0, 0]; state.turnGot = 0; state.activeTeam = 0; state.turnNum = 1; state.undoStack = [];
+    ["sprouts","explorers","challengers","adult"].forEach(refillPool);
+    drawCard(); renderScoreboard(); renderTimer(); showView("viewPlay");
+  });
+
+  $("btnHome").addEventListener("click", () => { stopTimer(); showView("viewHome"); });
+  $("btnSound").addEventListener("click", () => { soundOn = !soundOn; $("btnSound").textContent = soundOn ? "Sound: On" : "Sound: Off"; });
+  $("btnReadAloud").addEventListener("click", speakCard);
+  $("btnHearWord").addEventListener("click", speakCard);
+  $("btnRevealCard").addEventListener("click", () => { state.revealed = true; renderCard(); });
+  $("btnPass").addEventListener("click", () => handleAction("pass"));
+  $("btnGotIt").addEventListener("click", () => handleAction("got"));
+  $("btnStartTimer").addEventListener("click", toggleTimer);
+  $("btnUndo").addEventListener("click", undo);
+  $("btnNextTeam").addEventListener("click", switchTeam);
+  $("btnQR").addEventListener("click", openQR);
+  $("btnCloseQR").addEventListener("click", () => $("qrModal").classList.remove("open"));
+  $("qrModal").addEventListener("click", (e) => { if (e.target === $("qrModal")) $("qrModal").classList.remove("open"); });
+
+  document.addEventListener("keydown", (e) => {
+    if (document.querySelector(".modal-backdrop.open")) return;
+    const tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+    if (!$("viewPlay").classList.contains("active")) return;
+    if (e.code === "Space") { e.preventDefault(); handleAction("pass"); }
+    else if (e.code === "Enter") { e.preventDefault(); handleAction("got"); }
+  });
+
+  window.addEventListener("beforeunload", (e) => {
+    if (state.dirty && (state.scores[0] > 0 || state.scores[1] > 0)) { e.preventDefault(); e.returnValue = ""; }
+  });
+})();
+</script>
+</body>
+</html>

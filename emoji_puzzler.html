@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Emoji Puzzler</title>
+<script src="judge-qr.js"></script>
+<style>
+  :root {
+    --panel: rgba(7, 30, 54, 0.92);
+    --border: rgba(255, 255, 255, 0.16);
+    --gold: #ffc20e;
+    --green: #10b981;
+    --cyan: #38bdf8;
+    --muted: #b5d1de;
+    --white: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 50% 6%, #0d697f 0%, #063547 46%, #02121d 100%);
+    color: var(--white);
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(circle at 18% 18%, rgba(255,194,14,0.16) 0%, transparent 30%),
+      radial-gradient(circle at 82% 24%, rgba(56,189,248,0.16) 0%, transparent 32%),
+      radial-gradient(circle at 50% 94%, rgba(168,85,247,0.16) 0%, transparent 35%);
+    z-index: 0;
+  }
+  .app { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; padding: 16px 18px 36px; min-height: 100vh; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .brand { font-weight: 900; font-size: 1.05rem; color: var(--gold); letter-spacing: 0.04em; text-transform: uppercase; }
+  .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill-btn {
+    background: rgba(7, 30, 54, 0.85); border: 1px solid rgba(255,255,255,0.22);
+    color: var(--white); font-size: 0.82rem; font-weight: 700; padding: 7px 13px; border-radius: 999px; cursor: pointer;
+  }
+  .pill-btn:hover:not(:disabled) { border-color: var(--gold); }
+  .pill-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .pill-btn.gold { border-color: rgba(255,194,14,0.65); color: var(--gold); }
+
+  .scoreboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .score-card {
+    background: var(--panel); border: 2px solid var(--border); border-radius: 16px;
+    padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .score-card.active { border-color: var(--gold); box-shadow: 0 0 20px rgba(255,194,14,0.25); }
+  .score-name { font-weight: 800; font-size: 0.92rem; color: var(--muted); }
+  .score-card.active .score-name { color: var(--gold); }
+  .score-level { display: block; font-size: 0.7rem; color: var(--cyan); font-weight: 700; }
+  .score-val { font-size: 1.7rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+  .view { display: none; flex: 1; flex-direction: column; }
+  .view.active { display: flex; }
+
+  .hero { text-align: center; padding: 14px 12px 20px; }
+  .hero-badge {
+    display: inline-block; background: rgba(255,194,14,0.16); border: 1px solid rgba(255,194,14,0.55);
+    color: var(--gold); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em;
+    text-transform: uppercase; padding: 5px 14px; border-radius: 999px; margin-bottom: 10px;
+  }
+  .hero h1 { font-size: clamp(2.2rem, 5.6vw, 3.8rem); font-weight: 900; margin-bottom: 8px; }
+  .hero h1 span { color: var(--gold); }
+  .hero p { color: var(--muted); max-width: 620px; margin: 0 auto; line-height: 1.45; }
+
+  .card {
+    background: var(--panel); border: 2px solid var(--border); border-radius: 22px;
+    padding: 24px; max-width: 740px; width: 100%; margin: 0 auto; box-shadow: 0 18px 42px rgba(0,0,0,0.4);
+  }
+  .setup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .field label { display: block; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .field input, .field select {
+    width: 100%; background: rgba(4,20,36,0.9); border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 12px; padding: 11px 13px; color: var(--white); font-size: 0.95rem; font-weight: 600;
+  }
+  .cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    border: none; border-radius: 14px; padding: 13px 22px; font-size: 1rem; font-weight: 900;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-gold { background: linear-gradient(180deg, #ffd447, #f5a600); color: #141414; box-shadow: 0 8px 22px rgba(255,194,14,0.32); }
+  .btn-green { background: linear-gradient(180deg, #34d399, #059669); color: #022116; }
+  .btn-ghost { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.24); color: var(--white); }
+
+  .stage {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: linear-gradient(160deg, rgba(10,40,72,0.96), rgba(4,20,38,0.98));
+    border: 3px solid rgba(255,194,14,0.72); border-radius: 26px;
+    padding: clamp(24px, 5vw, 48px) 20px; text-align: center;
+    box-shadow: 0 18px 44px rgba(0,0,0,0.45); margin-bottom: 16px; min-height: 320px;
+  }
+  .cat-chip {
+    display: inline-block; background: rgba(56,189,248,0.16); border: 1px solid rgba(56,189,248,0.5);
+    color: #bae6fd; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 5px 14px; border-radius: 999px; margin-bottom: 18px;
+  }
+  .emoji-clue {
+    font-size: clamp(3.8rem, 13vw, 7.6rem);
+    letter-spacing: 0.08em;
+    line-height: 1.15;
+    margin-bottom: 16px;
+    filter: drop-shadow(0 8px 18px rgba(0,0,0,0.42));
+  }
+  .hint-line { color: #fde68a; font-size: 1.05rem; font-weight: 700; min-height: 1.4em; margin-bottom: 10px; }
+  .answer-line {
+    font-size: clamp(1.7rem, 4.6vw, 2.8rem); font-weight: 900; color: #34d399;
+    text-transform: uppercase; min-height: 1.3em; margin-bottom: 12px;
+  }
+
+  .award-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(2,10,18,0.8); display: none;
+    align-items: center; justify-content: center; padding: 18px; z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: #072238; border: 2px solid rgba(255,194,14,0.55); border-radius: 20px; max-width: 420px; width: 100%; padding: 22px; text-align: center; }
+  #qrBox { background: #fff; border-radius: 14px; padding: 14px; margin: 14px auto; display: inline-flex; min-width: 200px; min-height: 200px; align-items: center; justify-content: center; color: #111; font-weight: 700; }
+  #qrBox svg { width: 196px; height: 196px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">🦁 Emoji Puzzler</div>
+    <div class="top-actions">
+      <button class="pill-btn" id="btnHome" type="button">Home</button>
+      <button class="pill-btn gold" id="btnQR" type="button">Judge Key / QR</button>
+      <button class="pill-btn" id="btnSound" type="button">Sound: On</button>
+    </div>
+  </header>
+
+  <section class="scoreboard" id="scoreboard" style="display:none;">
+    <div class="score-card" id="sc0">
+      <div><span class="score-name" id="sn0">Team 1</span><span class="score-level" id="sl0">Sprouts</span></div>
+      <span class="score-val" id="sv0">0</span>
+    </div>
+    <div class="score-card" id="sc1">
+      <div><span class="score-name" id="sn1">Team 2</span><span class="score-level" id="sl1">Explorers</span></div>
+      <span class="score-val" id="sv1">0</span>
+    </div>
+  </section>
+
+  <!-- HOME -->
+  <main class="view active" id="viewHome">
+    <div class="hero">
+      <div class="hero-badge">Shout Out the Guess!</div>
+      <h1>Emoji <span>Puzzler</span></h1>
+      <p>Giant emoji puzzles for movies, food, animals, and phrases—made for your living room TV so even young kids can guess right away without reading!</p>
+    </div>
+    <div class="card">
+      <div class="setup-grid">
+        <div class="field">
+          <label for="t0Name">Team 1 Name</label>
+          <input id="t0Name" type="text" value="Team 1" maxlength="20">
+        </div>
+        <div class="field">
+          <label for="t0Level">Team 1 Level (Family Mix)</label>
+          <select id="t0Level">
+            <option value="sprouts" selected>Sprouts (Ages 5–7)</option>
+            <option value="explorers">Explorers (Ages 8–10)</option>
+            <option value="challengers">Challengers (Ages 11–12)</option>
+            <option value="adult">Adult / All Ages</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="t1Name">Team 2 Name</label>
+          <input id="t1Name" type="text" value="Team 2" maxlength="20">
+        </div>
+        <div class="field">
+          <label for="t1Level">Team 2 Level (Family Mix)</label>
+          <select id="t1Level">
+            <option value="sprouts">Sprouts (Ages 5–7)</option>
+            <option value="explorers" selected>Explorers (Ages 8–10)</option>
+            <option value="challengers">Challengers (Ages 11–12)</option>
+            <option value="adult">Adult / All Ages</option>
+          </select>
+        </div>
+      </div>
+      <div class="cta-row">
+        <button class="btn btn-gold" id="btnStart" type="button">Start Emoji Puzzler →</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- PLAY -->
+  <section class="view" id="viewPlay">
+    <div class="stage">
+      <div class="cat-chip" id="catChip">Movie • Sprouts</div>
+      <div class="emoji-clue" id="emojiClue">🦁👑</div>
+      <div class="hint-line" id="hintLine"></div>
+      <div class="answer-line" id="answerLine"></div>
+      <div class="cta-row">
+        <button class="btn btn-ghost" id="btnHint" type="button">Show Hint</button>
+        <button class="btn btn-gold" id="btnReveal" type="button">Reveal Answer (Enter)</button>
+        <button class="btn btn-ghost" id="btnSpeak" type="button">🔊 Read Answer</button>
+      </div>
+    </div>
+
+    <div class="award-row">
+      <button class="btn btn-green" id="btnPt0" type="button">+1 Team 1</button>
+      <button class="btn btn-green" id="btnPt1" type="button">+1 Team 2</button>
+      <button class="btn btn-ghost" id="btnNext" type="button">Next Puzzle (Space) →</button>
+    </div>
+  </section>
+</div>
+
+<div class="modal-backdrop" id="qrModal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <h3 style="color:var(--gold); margin-bottom:8px;">Judge Answer Key</h3>
+    <p id="qrHint" style="color:var(--muted); font-size:0.86rem;">Scan, then tap the link.</p>
+    <div id="qrBox"></div>
+    <p id="qrFallback" style="color:#d6e7f0; font-size:0.84rem; margin-bottom:12px;"></p>
+    <button class="btn btn-gold" id="btnCloseQR" type="button">Close</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const PUZZLES = {
+    sprouts: [
+      { e:"🦁👑", a:"The Lion King", c:"Movie", h:"A baby lion named Simba" },
+      { e:"❄️⛄", a:"Frozen", c:"Movie", h:"Elsa, Anna, and Olaf!" },
+      { e:"🐠🔍", a:"Finding Nemo", c:"Movie", h:"A lost little clownfish" },
+      { e:"🧸🚀", a:"Toy Story", c:"Movie", h:"Woody and Buzz Lightyear" },
+      { e:"🍕🎉", a:"Pizza Party", c:"Fun", h:"Cheese slices and balloons!" },
+      { e:"🍦CONE", a:"Ice Cream Cone", c:"Food", h:"Cold sweet scoop" },
+      { e:"🌧️🌈", a:"Rainbow", c:"Nature", h:"Colors in the sky after rain" },
+      { e:"🍎🏫", a:"Apple for Teacher", c:"School", h:"A red fruit at school" },
+      { e:"🎂🎈", a:"Birthday Party", c:"Celebration", h:"Blow out the candles!" },
+      { e:"🐶🦴", a:"Dog Bone", c:"Animal", h:"A puppy's favorite treat" },
+      { e:"🌙⭐", a:"Goodnight Moon", c:"Book", h:"Bedtime story" },
+      { e:"🕷️🧑", a:"Spider-Man", c:"Superhero", h:"Shoots webs!" },
+      { e:"🍌🐵", a:"Monkey Eating a Banana", c:"Animal", h:"Silly jungle animal" },
+      { e:"🔥🚒", a:"Fire Truck", c:"Vehicle", h:"Red truck with a siren" },
+      { e:"🌞🌻", a:"Sunflower", c:"Nature", h:"Tall yellow flower" }
+    ],
+    explorers: [
+      { e:"⚡👓🧙", a:"Harry Potter", c:"Book / Movie", h:"Boy wizard at Hogwarts" },
+      { e:"🦖🚙", a:"Jurassic Park", c:"Movie", h:"Dinosaurs on an island" },
+      { e:"🏠🎈🎈", a:"Up", c:"Movie", h:"Flying house with balloons" },
+      { e:"🐼🥋", a:"Kung Fu Panda", c:"Movie", h:"Po loves noodles!" },
+      { e:"🥜🧈🍇", a:"Peanut Butter and Jelly", c:"Food", h:"Classic lunchbox sandwich" },
+      { e:"🔥🐶", a:"Hot Dog", c:"Food", h:"Cookout favorite in a bun" },
+      { e:"🧀🍔", a:"Cheeseburger", c:"Food", h:"Grilled patty with cheese" },
+      { e:"⭐⚔️", a:"Star Wars", c:"Movie", h:"Lightsabers in space" },
+      { e:"🧊🚢", a:"Titanic", c:"History / Movie", h:"Big ship hits an iceberg" },
+      { e:"🏰👸👠", a:"Cinderella", c:"Fairy Tale", h:"Lost glass slipper" },
+      { e:"🐀👨‍🍳", a:"Ratatouille", c:"Movie", h:"A mouse who cooks in Paris" },
+      { e:"🌙🚶", a:"Moonwalk", c:"Space / Dance", h:"Walking on the moon" }
+    ],
+    challengers: [
+      { e:"⏰🔁", a:"Groundhog Day", c:"Movie", h:"Same day over and over" },
+      { e:"🕷️🌌", a:"Into the Spider-Verse", c:"Movie", h:"Miles Morales adventure" },
+      { e:"👻🚫", a:"Ghostbusters", c:"Movie", h:"Who you gonna call?" },
+      { e:"🍫🏭", a:"Charlie and the Chocolate Factory", c:"Book / Movie", h:"Willy Wonka's golden ticket" },
+      { e:"🌪️👠", a:"The Wizard of Oz", c:"Movie", h:"Yellow brick road" },
+      { e:"🏹👧🔥", a:"The Hunger Games", c:"Book / Movie", h:"Katniss volunteers" },
+      { e:"🌍🐒", a:"Planet of the Apes", c:"Movie", h:"Apes rule Earth" },
+      { e:"🧊☕", a:"Iced Coffee", c:"Drink", h:"Chilled morning drink" },
+      { e:"🧠💡", a:"Brainstorm", c:"Phrase", h:"Thinking up lots of ideas" },
+      { e:"🦋🗣️", a:"Social Butterfly", c:"Phrase", h:"Loves talking to everyone" }
+    ],
+    adult: [
+      { e:"🕰️🚗⚡", a:"Back to the Future", c:"Movie", h:"88 miles per hour" },
+      { e:"📞🏠👽", a:"E.T.", c:"Movie", h:"Phone home" },
+      { e:"💍🌋", a:"Lord of the Rings", c:"Movie", h:"One ring to rule them all" },
+      { e:"🍽️🙏❤️", a:"Eat Pray Love", c:"Book / Movie", h:"Travel memoir" },
+      { e:"🦈🏖️", a:"Jaws", c:"Movie", h:"Bigger boat" },
+      { e:"🐱😴", a:"Cat Nap", c:"Phrase", h:"Short afternoon snooze" },
+      { e:"🐟💧", a:"Fish Out of Water", c:"Phrase", h:"Feeling out of place" },
+      { e:"🧩🍰", a:"Piece of Cake", c:"Phrase", h:"Super easy!" }
+    ]
+  };
+  // Clean up one display emoji
+  PUZZLES.sprouts[5].e = "🍦🔺";
+
+  const LEVEL_LABEL = { sprouts:"Sprouts (5–7)", explorers:"Explorers (8–10)", challengers:"Challengers (11–12)", adult:"Adult" };
+  const $ = (id) => document.getElementById(id);
+  let audioCtx = null, soundOn = true;
+  function tone(f, d, t="triangle", v=0.16, delay=0) {
+    if (!soundOn) return;
+    if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+    if (!audioCtx) return;
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    const now = audioCtx.currentTime + delay, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = t; o.frequency.setValueAtTime(f, now);
+    g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(v, now + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+    o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + d + 0.02);
+  }
+  const sfxDing = () => { tone(660,0.12,"triangle",0.18,0); tone(880,0.2,"triangle",0.2,0.08); };
+
+  function shuffle(a) {
+    const x = a.slice();
+    for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; }
+    return x;
+  }
+
+  const state = {
+    teams: ["Team 1", "Team 2"],
+    levels: ["sprouts", "explorers"],
+    scores: [0, 0],
+    turn: 0,
+    pools: { sprouts: [], explorers: [], challengers: [], adult: [] },
+    cur: null,
+    hintShown: false,
+    answerShown: false,
+    dirty: false
+  };
+
+  function draw() {
+    const lvl = state.levels[state.turn];
+    if (!state.pools[lvl].length) state.pools[lvl] = shuffle(PUZZLES[lvl]);
+    state.cur = state.pools[lvl].pop();
+    state.hintShown = false;
+    state.answerShown = false;
+    render();
+  }
+
+  function render() {
+    $("sn0").textContent = state.teams[0]; $("sl0").textContent = LEVEL_LABEL[state.levels[0]]; $("sv0").textContent = state.scores[0];
+    $("sn1").textContent = state.teams[1]; $("sl1").textContent = LEVEL_LABEL[state.levels[1]]; $("sv1").textContent = state.scores[1];
+    $("sc0").classList.toggle("active", state.turn === 0);
+    $("sc1").classList.toggle("active", state.turn === 1);
+    $("btnPt0").textContent = `+1 ${state.teams[0]}`;
+    $("btnPt1").textContent = `+1 ${state.teams[1]}`;
+    if (!state.cur) return;
+    const lvl = state.levels[state.turn];
+    $("catChip").textContent = `${state.cur.c} • ${LEVEL_LABEL[lvl]} (${state.teams[state.turn]})`;
+    $("emojiClue").textContent = state.cur.e;
+    $("hintLine").textContent = state.hintShown ? `Hint: ${state.cur.h}` : "";
+    $("answerLine").textContent = state.answerShown ? state.cur.a : "";
+  }
+
+  function showView(id) {
+    document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+    $(id).classList.add("active");
+    $("scoreboard").style.display = id === "viewHome" ? "none" : "grid";
+  }
+
+  $("btnStart").addEventListener("click", () => {
+    state.teams = [($("t0Name").value || "Team 1").trim(), ($("t1Name").value || "Team 2").trim()];
+    state.levels = [$("t0Level").value, $("t1Level").value];
+    state.scores = [0, 0]; state.turn = 0; state.dirty = false;
+    ["sprouts","explorers","challengers","adult"].forEach((k) => { state.pools[k] = shuffle(PUZZLES[k]); });
+    draw(); showView("viewPlay");
+  });
+  $("btnHome").addEventListener("click", () => showView("viewHome"));
+  $("btnSound").addEventListener("click", () => { soundOn = !soundOn; $("btnSound").textContent = soundOn ? "Sound: On" : "Sound: Off"; });
+  $("btnHint").addEventListener("click", () => { state.hintShown = true; render(); });
+  $("btnReveal").addEventListener("click", () => { state.answerShown = true; sfxDing(); render(); });
+  $("btnSpeak").addEventListener("click", () => {
+    if (!state.cur || !("speechSynthesis" in window)) return;
+    try { window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(state.cur.a)); } catch (e) {}
+  });
+  $("btnPt0").addEventListener("click", () => { state.scores[0] += 1; state.dirty = true; sfxDing(); state.turn = 1; draw(); });
+  $("btnPt1").addEventListener("click", () => { state.scores[1] += 1; state.dirty = true; sfxDing(); state.turn = 0; draw(); });
+  $("btnNext").addEventListener("click", () => { state.turn = state.turn === 0 ? 1 : 0; draw(); });
+
+  $("btnQR").addEventListener("click", () => {
+    if (!state.cur) return;
+    const qrTitle = "Emoji Puzzler Key";
+    const qrLines = [state.cur.e, `Answer: ${state.cur.a}`, `Category: ${state.cur.c}`];
+    const box = $("qrBox"); box.innerHTML = "";
+    if (typeof JudgeQR !== "undefined" && JudgeQR.svg) {
+      box.innerHTML = JudgeQR.svg(qrTitle, qrLines, 196); $("qrHint").textContent = "Scan, then tap the link."; $("qrFallback").textContent = "";
+    } else {
+      box.textContent = state.cur.a; $("qrHint").textContent = "Preview mode (upload with judge-qr.js for phone QR)."; $("qrFallback").textContent = state.cur.h;
+    }
+    $("qrModal").classList.add("open");
+  });
+  $("btnCloseQR").addEventListener("click", () => $("qrModal").classList.remove("open"));
+  $("qrModal").addEventListener("click", (e) => { if (e.target === $("qrModal")) $("qrModal").classList.remove("open"); });
+
+  document.addEventListener("keydown", (e) => {
+    if (document.querySelector(".modal-backdrop.open")) return;
+    const tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "SELECT") return;
+    if (!$("viewPlay").classList.contains("active")) return;
+    if (e.code === "Enter") { e.preventDefault(); state.answerShown = true; sfxDing(); render(); }
+    else if (e.code === "Space") { e.preventDefault(); state.turn = state.turn === 0 ? 1 : 0; draw(); }
+  });
+
+  window.addEventListener("beforeunload", (e) => {
+    if (state.dirty && (state.scores[0] > 0 || state.scores[1] > 0)) { e.preventDefault(); e.returnValue = ""; }
+  });
+})();
+</script>
+</body>
+</html>
