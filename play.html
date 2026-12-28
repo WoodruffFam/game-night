@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Game Night — Phone Controller</title>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="room.js"></script>
+<style>
+  :root {
+    --panel: rgba(7, 30, 54, 0.94);
+    --border: rgba(255, 255, 255, 0.16);
+    --gold: #ffc20e;
+    --green: #10b981;
+    --red: #ef4444;
+    --blue: #0ea5e9;
+    --purple: #9333ea;
+    --muted: #b5d1de;
+    --white: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    min-height: 100%;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 50% 0%, #0d697f 0%, #052838 55%, #02121d 100%);
+    color: var(--white);
+  }
+  .wrap {
+    max-width: 520px; margin: 0 auto; padding: 16px 16px 28px;
+    min-height: 100dvh; display: flex; flex-direction: column; gap: 14px;
+  }
+  .head {
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(7, 30, 54, 0.8); border: 1px solid var(--border);
+    border-radius: 14px; padding: 10px 14px; font-size: 0.86rem; font-weight: 800;
+  }
+  .badge { color: var(--gold); letter-spacing: 0.06em; text-transform: uppercase; }
+  .card {
+    background: var(--panel); border: 2px solid var(--border); border-radius: 22px;
+    padding: 20px 18px; display: flex; flex-direction: column; gap: 14px;
+    box-shadow: 0 14px 32px rgba(0,0,0,0.4);
+  }
+  .card.gold { border-color: rgba(255,194,14,0.7); }
+  h1 { font-size: 1.55rem; font-weight: 900; text-align: center; }
+  h1 span { color: var(--gold); }
+  h2 { font-size: 1.25rem; font-weight: 900; line-height: 1.28; text-align: center; }
+  p.sub { color: var(--muted); font-size: 0.92rem; text-align: center; line-height: 1.4; }
+
+  label { display: block; font-size: 0.74rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+  input[type="text"], textarea {
+    width: 100%; background: rgba(3, 16, 28, 0.95); border: 2px solid rgba(255,255,255,0.22);
+    border-radius: 14px; padding: 14px; color: var(--white); font-size: 1.12rem; font-weight: 700;
+    font-family: inherit;
+  }
+  input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--gold); }
+  #codeInput { text-transform: uppercase; letter-spacing: 0.25em; text-align: center; font-size: 1.5rem; }
+
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: rgba(255,194,14,0.1); border: 1px solid rgba(255,194,14,0.4);
+    border-radius: 14px; padding: 12px 14px; cursor: pointer;
+  }
+  .toggle-row strong { display: block; font-size: 0.94rem; color: #ffe8a3; }
+  .toggle-row span { font-size: 0.78rem; color: var(--muted); }
+  .toggle-row input { width: 22px; height: 22px; accent-color: var(--gold); }
+
+  .btn {
+    border: none; border-radius: 16px; padding: 16px; font-size: 1.08rem; font-weight: 900;
+    cursor: pointer; width: 100%; transition: transform 0.08s ease;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-gold { background: linear-gradient(180deg, #ffd447, #f5a600); color: #141414; }
+  .btn-green { background: linear-gradient(180deg, #34d399, #059669); color: #022116; }
+  .btn-ghost { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.22); color: var(--white); }
+
+  .choice-list { display: flex; flex-direction: column; gap: 10px; }
+  .choice-btn {
+    background: linear-gradient(180deg, rgba(16,58,98,0.96), rgba(8,32,58,0.98));
+    border: 2px solid rgba(255,255,255,0.24); border-radius: 16px;
+    padding: 16px 14px; color: var(--white); font-size: 1.08rem; font-weight: 800;
+    text-align: center; cursor: pointer;
+  }
+  .choice-btn:active { border-color: var(--gold); transform: scale(0.98); }
+  .choice-btn.picked { border-color: var(--green); background: rgba(6, 95, 70, 0.92); }
+
+  .buzzer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .buzz-btn {
+    border: none; border-radius: 18px; padding: 26px 10px; font-size: 1.5rem; font-weight: 900;
+    color: #fff; cursor: pointer;
+  }
+  .buzz-a { background: #dc2626; }
+  .buzz-b { background: #2563eb; }
+  .buzz-c { background: #d97706; }
+  .buzz-d { background: #059669; }
+
+  .timer-pill {
+    align-self: center; background: rgba(255,194,14,0.18); border: 1px solid var(--gold);
+    color: var(--gold); border-radius: 999px; padding: 5px 14px; font-weight: 900;
+    font-variant-numeric: tabular-nums; font-size: 1rem;
+  }
+  .err { color: #fecaca; background: rgba(239,68,68,0.18); border: 1px solid rgba(248,113,113,0.5); border-radius: 12px; padding: 10px 12px; font-size: 0.88rem; text-align: center; display: none; }
+  .screen { display: none; flex-direction: column; gap: 14px; }
+  .screen.active { display: flex; }
+  .big-icon { font-size: 3.2rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head" id="topHead" style="display:none;">
+    <span class="badge" id="headRoom">ROOM ----</span>
+    <span id="headPlayer">Player</span>
+    <span id="headScore" style="color:var(--gold);">0 pts</span>
+    <button id="btnLeaveTop" type="button" style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.28);color:#fff;font-size:0.74rem;font-weight:800;padding:4px 10px;border-radius:999px;cursor:pointer;">Leave</button>
+  </div>
+
+  <!-- JOIN SCREEN -->
+  <section class="screen active" id="scrJoin">
+    <div class="card gold">
+      <h1>Game Night <span>Phone</span></h1>
+      <p class="sub">Enter the 4-letter code on the TV and your first name to join!</p>
+      <div>
+        <label for="codeInput">Room Code</label>
+        <input id="codeInput" type="text" maxlength="4" placeholder="FROG" autocomplete="off" autocapitalize="characters">
+      </div>
+      <div>
+        <label for="nameInput">Your Name</label>
+        <input id="nameInput" type="text" maxlength="20" placeholder="e.g., Sam" autocomplete="off">
+      </div>
+      <label class="toggle-row" for="kidToggle">
+        <div>
+          <strong>Kids Assist (Tap-to-Pick)</strong>
+          <span>Ages 5–7: tap silly choices instead of typing</span>
+        </div>
+        <input id="kidToggle" type="checkbox">
+      </label>
+      <div class="err" id="joinErr"></div>
+      <button class="btn btn-gold" id="btnJoin" type="button">Join Game →</button>
+    </div>
+  </section>
+
+  <!-- LOBBY -->
+  <section class="screen" id="scrLobby">
+    <div class="card gold" style="text-align:center;">
+      <div class="big-icon">🎉</div>
+      <h2>You're in!</h2>
+      <p class="sub">Look at the TV while everyone joins. Waiting for the host to start…</p>
+      <button class="btn btn-ghost" id="btnLeave" type="button" style="margin-top:8px;">Leave Room</button>
+    </div>
+  </section>
+
+  <!-- PROMPT / ANSWER -->
+  <section class="screen" id="scrPrompt">
+    <div class="card gold">
+      <div class="timer-pill" id="pTimer" style="display:none;">60s</div>
+      <h2 id="promptText">Prompt goes here</h2>
+
+      <div id="typeBox">
+        <textarea id="answerInput" rows="3" maxlength="120" placeholder="Type your funniest answer…"></textarea>
+        <button class="btn btn-gold" id="btnSubmitAns" type="button" style="margin-top:10px;">Send Answer →</button>
+      </div>
+
+      <div id="kidBox" style="display:none;">
+        <p class="sub" style="margin-bottom:8px;">Tap your favorite silly answer!</p>
+        <div class="choice-list" id="kidChoices"></div>
+      </div>
+
+      <div id="ansSentBox" style="display:none; text-align:center;">
+        <div class="big-icon">✅</div>
+        <h2>Sent!</h2>
+        <p class="sub">Look up at the TV—waiting for everyone else.</p>
+      </div>
+      <div class="err" id="ansErr"></div>
+    </div>
+  </section>
+
+  <!-- VOTE -->
+  <section class="screen" id="scrVote">
+    <div class="card gold">
+      <div class="timer-pill" id="vTimer" style="display:none;">30s</div>
+      <h2 id="voteTitle">Pick the funniest answer!</h2>
+      <div class="choice-list" id="voteList"></div>
+      <div id="voteSentBox" style="display:none; text-align:center;">
+        <div class="big-icon">🗳️</div>
+        <h2>Vote locked in!</h2>
+        <p class="sub">Watch the TV for the big reveal.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BUZZER / MC (Future reuse for YDKJ / Trivia) -->
+  <section class="screen" id="scrBuzzer">
+    <div class="card gold">
+      <h2 id="buzzPrompt">Pick an answer!</h2>
+      <div class="buzzer-grid" id="buzzGrid">
+        <button class="buzz-btn buzz-a" data-c="A" type="button">A</button>
+        <button class="buzz-btn buzz-b" data-c="B" type="button">B</button>
+        <button class="buzz-btn buzz-c" data-c="C" type="button">C</button>
+        <button class="buzz-btn buzz-d" data-c="D" type="button">D</button>
+      </div>
+      <p class="sub" id="buzzStatus"></p>
+    </div>
+  </section>
+
+  <!-- RESULTS / FINAL -->
+  <section class="screen" id="scrWait">
+    <div class="card gold" style="text-align:center;">
+      <div class="big-icon" id="waitIcon">📺</div>
+      <h2 id="waitTitle">Check the TV!</h2>
+      <p class="sub" id="waitSub">Results are up on the big screen.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let unsub = null;
+  let my = { roomCode: "", playerId: "", name: "", kidAssist: false };
+  let curRoom = null;
+  let timerInt = null;
+  let kidRenderKey = "";
+  let voteRenderKey = "";
+
+  function show(id) {
+    document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+    $(id).classList.add("active");
+    $("topHead").style.display = id === "scrJoin" ? "none" : "flex";
+  }
+
+  function showErr(id, msg) {
+    const el = $(id);
+    if (!msg) { el.style.display = "none"; el.textContent = ""; return; }
+    el.textContent = msg; el.style.display = "block";
+  }
+
+  function startLocalTimer(endsAt, elId) {
+    if (timerInt) clearInterval(timerInt);
+    const el = $(elId);
+    if (!endsAt || endsAt <= 0) { el.style.display = "none"; return; }
+    el.style.display = "inline-block";
+    function tick() {
+      const s = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      el.textContent = `${s}s`;
+    }
+    tick();
+    timerInt = setInterval(tick, 500);
+  }
+
+  function subscribe(code) {
+    if (unsub) unsub();
+    unsub = Room.onRoomChange(code, (room) => {
+      if (!room) {
+        if (unsub) { unsub(); unsub = null; }
+        Room.clearSession();
+        kidRenderKey = "";
+        voteRenderKey = "";
+        showErr("joinErr", "The host closed this room.");
+        show("scrJoin");
+        return;
+      }
+      curRoom = room;
+      const pObj = (room.players && room.players[my.playerId]) || null;
+      if (!pObj) {
+        // Re-register if host wiped or session stale
+        show("scrJoin");
+        return;
+      }
+      $("headRoom").textContent = `ROOM ${my.roomCode}`;
+      $("headPlayer").textContent = pObj.name + (pObj.kidAssist ? " ★" : "");
+      $("headScore").textContent = `${pObj.score || 0} pts`;
+      renderPhase(room);
+    });
+  }
+
+  function renderPhase(room) {
+    const rKey = `r${room.round || 1}`;
+    const myAns = room.answers && room.answers[rKey] && room.answers[rKey][my.playerId];
+    const myVote = room.votes && room.votes[rKey] && room.votes[rKey][my.playerId];
+
+    if (room.phase === "LOBBY") {
+      show("scrLobby");
+      return;
+    }
+
+    if (room.phase === "PROMPT") {
+      $("promptText").textContent = (room.prompt && room.prompt.text) || "Write your answer!";
+      startLocalTimer(room.timerEndsAt, "pTimer");
+      showErr("ansErr", "");
+      if (myAns) {
+        $("typeBox").style.display = "none";
+        $("kidBox").style.display = "none";
+        $("ansSentBox").style.display = "block";
+      } else if (my.kidAssist && Array.isArray(room.kidChoices) && room.kidChoices.length) {
+        $("typeBox").style.display = "none";
+        $("ansSentBox").style.display = "none";
+        $("kidBox").style.display = "block";
+        const kidKey = rKey + "|" + room.kidChoices.join("\n");
+        if (kidKey !== kidRenderKey) {
+          kidRenderKey = kidKey;
+          const box = $("kidChoices");
+          box.innerHTML = "";
+          room.kidChoices.forEach((choice) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "choice-btn";
+            b.textContent = choice;
+            b.addEventListener("click", () => sendAnswer(rKey, choice));
+            box.appendChild(b);
+          });
+        }
+      } else {
+        $("kidBox").style.display = "none";
+        $("ansSentBox").style.display = "none";
+        $("typeBox").style.display = "block";
+      }
+      show("scrPrompt");
+      return;
+    }
+
+    if (room.phase === "VOTE") {
+      $("voteTitle").textContent = (room.prompt && room.prompt.text) || "Pick your favorite!";
+      startLocalTimer(room.timerEndsAt, "vTimer");
+      if (myVote) {
+        $("voteList").style.display = "none";
+        $("voteSentBox").style.display = "block";
+      } else {
+        $("voteSentBox").style.display = "none";
+        $("voteList").style.display = "flex";
+        const opts = (room.voteOptions || []).filter((o) => o.playerId !== my.playerId);
+        const voteKey = rKey + "|" + opts.map((o) => o.playerId + ":" + o.text).join("\n");
+        if (voteKey !== voteRenderKey) {
+          voteRenderKey = voteKey;
+          const list = $("voteList");
+          list.innerHTML = "";
+          if (!opts.length) {
+            list.innerHTML = `<p class="sub">No other answers to vote on—watch the TV!</p>`;
+          } else {
+            opts.forEach((o) => {
+              const b = document.createElement("button");
+              b.type = "button";
+              b.className = "choice-btn";
+              b.textContent = o.text;
+              b.addEventListener("click", () => {
+                Room.submitVote(my.roomCode, rKey, my.playerId, o.playerId);
+              });
+              list.appendChild(b);
+            });
+          }
+        }
+      }
+      show("scrVote");
+      return;
+    }
+
+    if (room.phase === "BUZZER") {
+      $("buzzPrompt").textContent = (room.prompt && room.prompt.text) || "Tap A, B, C, or D!";
+      $("buzzStatus").textContent = myAns ? `You picked ${myAns.text}` : "";
+      show("scrBuzzer");
+      return;
+    }
+
+    if (room.phase === "RESULTS") {
+      $("waitIcon").textContent = "🏆";
+      $("waitTitle").textContent = "Round Results!";
+      $("waitSub").textContent = "Look up at the TV to see who won that round.";
+      show("scrWait");
+      return;
+    }
+
+    if (room.phase === "FINAL") {
+      $("waitIcon").textContent = "🎊";
+      $("waitTitle").textContent = "Game Over!";
+      $("waitSub").textContent = "Check the TV for the final podium!";
+      show("scrWait");
+    }
+  }
+
+  function sendAnswer(rKey, text) {
+    showErr("ansErr", "");
+    Room.submitAnswer(my.roomCode, rKey, my.playerId, text)
+      .then(() => { $("answerInput").value = ""; })
+      .catch((err) => showErr("ansErr", err.message));
+  }
+
+  $("btnJoin").addEventListener("click", () => {
+    const code = Room.cleanCode($("codeInput").value);
+    const name = $("nameInput").value.trim();
+    const kidAssist = $("kidToggle").checked;
+    showErr("joinErr", "");
+    $("btnJoin").disabled = true;
+    Room.joinRoom(code, name, { kidAssist })
+      .then((res) => {
+        my = { roomCode: res.code, playerId: res.playerId, name: res.name, kidAssist: res.kidAssist };
+        $("btnJoin").disabled = false;
+        subscribe(res.code);
+      })
+      .catch((err) => {
+        $("btnJoin").disabled = false;
+        showErr("joinErr", err.message || "Could not join room.");
+      });
+  });
+
+  $("btnSubmitAns").addEventListener("click", () => {
+    if (!curRoom) return;
+    sendAnswer(`r${curRoom.round || 1}`, $("answerInput").value);
+  });
+
+  function leaveCurrentRoom() {
+    if (unsub) { unsub(); unsub = null; }
+    if (timerInt) { clearInterval(timerInt); timerInt = null; }
+    if (my.roomCode && my.playerId) {
+      Room.leaveRoom(my.roomCode, my.playerId).catch(() => {});
+    }
+    Room.clearSession();
+    kidRenderKey = "";
+    voteRenderKey = "";
+    my = { roomCode: "", playerId: "", name: "", kidAssist: false };
+    show("scrJoin");
+  }
+  $("btnLeaveTop").addEventListener("click", leaveCurrentRoom);
+  $("btnLeave").addEventListener("click", leaveCurrentRoom);
+
+  document.querySelectorAll(".buzz-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!curRoom) return;
+      sendAnswer(`r${curRoom.round || 1}`, btn.getAttribute("data-c"));
+    });
+  });
+
+  // Auto-fill from QR link (?room=CODE) and auto-reconnect on refresh/rescan
+  const params = new URLSearchParams(window.location.search);
+  const urlCode = Room.cleanCode(params.get("room") || "");
+  const sess = Room.getSession();
+  if (urlCode) $("codeInput").value = urlCode;
+  else if (sess && sess.roomCode) $("codeInput").value = sess.roomCode;
+  if (sess && sess.name) $("nameInput").value = sess.name;
+  if (sess && sess.kidAssist) $("kidToggle").checked = true;
+
+  const targetCode = urlCode || (sess && sess.roomCode) || "";
+  if (sess && sess.playerId && sess.name && targetCode && sess.roomCode === targetCode) {
+    Room.joinRoom(sess.roomCode, sess.name, { kidAssist: sess.kidAssist })
+      .then((res) => {
+        my = { roomCode: res.code, playerId: res.playerId, name: res.name, kidAssist: res.kidAssist };
+        subscribe(res.code);
+      })
+      .catch(() => {
+        Room.clearSession();
+      });
+  }
+})();
+</script>
+</body>
+</html>

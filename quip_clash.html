@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quip Clash — Live Phone Game</title>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="judge-qr.js"></script>
+<script src="room.js"></script>
+<style>
+  :root {
+    --panel: rgba(7, 30, 54, 0.92);
+    --border: rgba(255, 255, 255, 0.16);
+    --gold: #ffc20e;
+    --green: #10b981;
+    --pink: #ec4899;
+    --cyan: #38bdf8;
+    --muted: #b5d1de;
+    --white: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 50% 6%, #0d697f 0%, #063547 46%, #02121d 100%);
+    color: var(--white);
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(circle at 14% 18%, rgba(236,72,153,0.16) 0%, transparent 30%),
+      radial-gradient(circle at 86% 20%, rgba(255,194,14,0.15) 0%, transparent 30%),
+      radial-gradient(circle at 50% 95%, rgba(56,189,248,0.15) 0%, transparent 35%);
+    z-index: 0;
+  }
+  #confettiCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60; }
+  .app { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; padding: 16px 20px 36px; min-height: 100vh; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .brand { font-weight: 900; font-size: 1.05rem; color: var(--gold); letter-spacing: 0.05em; text-transform: uppercase; }
+  .top-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .room-chip {
+    background: rgba(255,194,14,0.16); border: 1px solid var(--gold); color: var(--gold);
+    font-weight: 900; letter-spacing: 0.14em; padding: 6px 14px; border-radius: 999px; font-size: 0.88rem;
+  }
+  .pill-btn {
+    background: rgba(7,30,54,0.85); border: 1px solid rgba(255,255,255,0.22);
+    color: var(--white); font-size: 0.82rem; font-weight: 700; padding: 7px 13px; border-radius: 999px; cursor: pointer; text-decoration: none;
+  }
+  .pill-btn:hover { border-color: var(--gold); }
+
+  .view { display: none; flex: 1; flex-direction: column; }
+  .view.active { display: flex; }
+
+  .hero { text-align: center; padding: 12px 10px 20px; }
+  .hero-badge {
+    display: inline-block; background: rgba(236,72,153,0.18); border: 1px solid rgba(236,72,153,0.55);
+    color: #fbcfe8; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em;
+    text-transform: uppercase; padding: 5px 14px; border-radius: 999px; margin-bottom: 10px;
+  }
+  .hero h1 { font-size: clamp(2.3rem, 5.8vw, 4.2rem); font-weight: 900; margin-bottom: 8px; }
+  .hero h1 span { color: var(--gold); }
+  .hero p { color: var(--muted); max-width: 620px; margin: 0 auto; line-height: 1.45; }
+
+  .card {
+    background: var(--panel); border: 2px solid var(--border); border-radius: 22px;
+    padding: 24px; max-width: 680px; width: 100%; margin: 0 auto; box-shadow: 0 18px 42px rgba(0,0,0,0.4);
+  }
+  .setup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .field label { display: block; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .field select {
+    width: 100%; background: rgba(4,20,36,0.9); border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 12px; padding: 12px; color: var(--white); font-size: 0.96rem; font-weight: 700;
+  }
+
+  .btn {
+    border: none; border-radius: 14px; padding: 14px 26px; font-size: 1.04rem; font-weight: 900;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn-gold { background: linear-gradient(180deg, #ffd447, #f5a600); color: #141414; box-shadow: 0 8px 22px rgba(255,194,14,0.34); }
+  .btn-ghost { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.24); color: var(--white); }
+
+  /* Lobby */
+  .lobby-grid { display: grid; grid-template-columns: 320px 1fr; gap: 18px; align-items: stretch; flex: 1; }
+  .qr-panel {
+    background: var(--panel); border: 2px solid var(--gold); border-radius: 22px;
+    padding: 20px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  }
+  .big-code { font-size: 3.4rem; font-weight: 900; letter-spacing: 0.16em; color: var(--gold); line-height: 1; }
+  .players-panel {
+    background: var(--panel); border: 2px solid var(--border); border-radius: 22px;
+    padding: 22px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .player-chips { display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start; flex: 1; }
+  .pchip {
+    background: linear-gradient(135deg, rgba(14,165,233,0.22), rgba(147,51,234,0.24));
+    border: 2px solid rgba(255,255,255,0.22); border-radius: 999px;
+    padding: 10px 18px; font-weight: 900; font-size: 1.08rem;
+  }
+  .pchip.kid { border-color: var(--gold); color: #ffe8a3; }
+
+  /* Play Stage */
+  .stage-banner {
+    background: var(--panel); border: 3px solid var(--gold); border-radius: 24px;
+    padding: 24px 28px; text-align: center; margin-bottom: 18px;
+    box-shadow: 0 0 36px rgba(255,194,14,0.2);
+  }
+  .timer-big { font-size: clamp(2.8rem, 7vw, 4.4rem); font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; margin-bottom: 6px; }
+  .prompt-big { font-size: clamp(1.55rem, 3.8vw, 2.5rem); font-weight: 900; line-height: 1.18; }
+  .status-line { color: var(--cyan); font-weight: 800; font-size: 1rem; margin-top: 8px; }
+
+  .ans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .ans-card {
+    background: linear-gradient(160deg, rgba(12,48,84,0.96), rgba(5,22,42,0.98));
+    border: 2px solid rgba(255,255,255,0.22); border-radius: 20px; padding: 20px;
+    text-align: center; display: flex; flex-direction: column; gap: 8px; justify-content: center;
+  }
+  .ans-card.winner { border-color: var(--gold); box-shadow: 0 0 28px rgba(255,194,14,0.38); }
+  .ans-text { font-size: clamp(1.25rem, 2.6vw, 1.75rem); font-weight: 900; line-height: 1.2; }
+  .ans-author { color: var(--gold); font-size: 0.9rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+  .ans-votes { color: #6ee7b7; font-size: 0.88rem; font-weight: 800; }
+
+  .scoreboard { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 10px; }
+  .sc-pill {
+    background: rgba(7,30,54,0.9); border: 1px solid rgba(255,255,255,0.2); border-radius: 999px;
+    padding: 8px 16px; font-weight: 800; font-size: 0.96rem;
+  }
+  .sc-pill b { color: var(--gold); }
+
+  .err { color: #fecaca; background: rgba(239,68,68,0.2); border: 1px solid rgba(248,113,113,0.5); border-radius: 12px; padding: 10px 14px; font-size: 0.9rem; margin-top: 10px; display: none; text-align: center; }
+  @media (max-width: 780px) { .lobby-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">💬 Quip Clash</div>
+    <div class="top-actions">
+      <span class="room-chip" id="topRoom" style="display:none;">ROOM ----</span>
+      <button class="pill-btn" id="btnSound" type="button">Sound: On</button>
+      <a class="pill-btn" href="index.html">← Dashboard</a>
+    </div>
+  </header>
+
+  <!-- HOME -->
+  <main class="view active" id="viewHome">
+    <div class="hero">
+      <div class="hero-badge">Live Phone Party Game • Firebase</div>
+      <h1>Quip <span>Clash</span></h1>
+      <p>Everyone joins on their own phone with a 4-letter code, writes (or taps with Kids Assist!) the funniest answer to a prompt, then votes on the TV!</p>
+    </div>
+    <div class="card">
+      <div class="setup-grid">
+        <div class="field">
+          <label for="packSelect">Prompt Pack</label>
+          <select id="packSelect">
+            <option value="family" selected>Family / All Ages (Wholesome)</option>
+            <option value="kids">Kids (5–12) Silly Mix</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="roundsSelect">Rounds</label>
+          <select id="roundsSelect">
+            <option value="3">3 Rounds (Quick)</option>
+            <option value="5" selected>5 Rounds (Classic)</option>
+            <option value="7">7 Rounds (Full Party)</option>
+          </select>
+        </div>
+      </div>
+      <div style="text-align:center;">
+        <button class="btn btn-gold" id="btnCreateRoom" type="button">Open Room &amp; Get QR Code →</button>
+      </div>
+      <div class="err" id="homeErr"></div>
+    </div>
+  </main>
+
+  <!-- LOBBY -->
+  <section class="view" id="viewLobby">
+    <div class="lobby-grid">
+      <div class="qr-panel">
+        <div style="font-size:0.78rem; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:0.1em;">Scan to Join</div>
+        <div id="qrBox"></div>
+        <div class="big-code" id="lobbyCode">----</div>
+        <div style="font-size:0.84rem; color:var(--muted);">or go to <strong>play.html</strong></div>
+      </div>
+      <div class="players-panel">
+        <h2 style="font-size:1.5rem; font-weight:900;">Players Joined (<span id="playerCount">0</span>)</h2>
+        <div class="player-chips" id="playerChips">
+          <span style="color:var(--muted); font-size:0.95rem;">Waiting for players to scan the QR code…</span>
+        </div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <button class="btn btn-gold" id="btnStartGame" type="button" disabled>Start Game (Need 3+ Players) →</button>
+          <button class="btn btn-ghost" id="btnCloseRoom" type="button">Close Room</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROMPT / VOTE / RESULTS -->
+  <section class="view" id="viewPlay">
+    <div class="stage-banner">
+      <div style="font-size:0.8rem; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:0.1em;" id="roundLabel">Round 1 of 5</div>
+      <div class="timer-big" id="timerNum">60</div>
+      <div class="prompt-big" id="promptText">Prompt goes here</div>
+      <div class="status-line" id="statusLine">Waiting for answers…</div>
+    </div>
+
+    <div class="ans-grid" id="ansGrid" style="display:none;"></div>
+
+    <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+      <button class="btn btn-gold" id="btnNextPhase" type="button">Move to Voting →</button>
+    </div>
+
+    <div class="scoreboard" id="scoreStrip"></div>
+  </section>
+
+  <!-- FINAL -->
+  <section class="view" id="viewFinal">
+    <div class="card" style="text-align:center; border-color:var(--gold);">
+      <div class="hero-badge">Final Podium</div>
+      <h2 id="finalWinner" style="font-size:clamp(2rem,5vw,3.2rem); font-weight:900; color:var(--gold); margin-bottom:14px;">Winner!</h2>
+      <div class="ans-grid" id="finalBoard"></div>
+      <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin-top:12px;">
+        <button class="btn btn-gold" id="btnPlayAgain" type="button">Play Again (Same Room)</button>
+        <button class="btn btn-ghost" id="btnEndParty" type="button">End Party &amp; Delete Room</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const PROMPTS = {
+    family: [
+      { t: "The worst flavor of ice cream ever invented", k: ["Broccoli Swirl", "Soggy Sock", "Pickles & Garlic", "Homework Crunch"] },
+      { t: "What dogs are really thinking during a bath", k: ["I am a wet noodle", "Never trust soap!", "Is it over yet?", "Where is my towel?"] },
+      { t: "A secret superpower you'd use just at the dinner table", k: ["Teleport veggies", "Unlimited dessert", "Never spill milk", "Pause bedtime"] },
+      { t: "The funniest excuse for forgetting your homework", k: ["A giraffe ate it", "My dog borrowed it", "It turned invisible", "I left it on Mars"] },
+      { t: "A rejected name for a brand-new roller coaster", k: ["The Gentle Nap", "Snail Speed Express", "Bumpy Grandma", "The Wobbly Spoon"] },
+      { t: "What Grandma secretly keeps in her purse", k: ["1,000 peppermints", "A tiny trampoline", "Emergency cookies", "Magic stickers"] },
+      { t: "The real reason dinosaurs went extinct", k: ["Bad dance moves", "Ran out of pizza", "Too many tickle fights", "Forgot to set an alarm"] },
+      { t: "A terrible gift to bring to a birthday party", k: ["A single potato", "Empty gift wrap", "Extra chores", "One muddy shoe"] },
+      { t: "What your cat does the second you leave the house", k: ["Throws a disco party", "Orders tuna delivery", "Plays video games", "Naps on the table"] },
+      { t: "The worst possible place to get stuck in an elevator", k: ["With a tuba band", "Right before dinner", "With 10 puppies", "Next to your teacher"] }
+    ],
+    kids: [
+      { t: "If a squirrel ran our school, the #1 rule would be…", k: ["Acorns for lunch!", "Climb the walls!", "Recess all day!", "Fluffy tails only!"] },
+      { t: "The silliest thing to put inside a sandwich", k: ["Gummy bears", "Bouncy balls", "Goldfish crackers", "Marshmallows"] },
+      { t: "What a dinosaur would buy at the grocery store", k: ["100 giant watermelons", "A toothbrush", "Big sneakers", "Giant pancakes"] },
+      { t: "The best new holiday kids should invent", k: ["Pajama Day Forever", "Ice Cream Breakfast", "No Chores Day", "Fort Building Day"] },
+      { t: "If your pet could talk, the first thing it would ask for", k: ["More belly rubs!", "Pizza right now!", "A walk to the park!", "My own pillow!"] },
+      { t: "What happens if you press the secret red button on a toaster", k: ["Toast flies to space", "Confetti pops out", "Music plays", "Pancakes appear"] },
+      { t: "The funniest animal to ride to school instead of a bus", k: ["A giant frog", "A speedy ostrich", "A friendly T-Rex", "A roller-skating penguin"] },
+      { t: "A superhero name for someone who loves naps", k: ["Captain Blanket", "Super Snoozer", "Pillow Knight", "Doctor Yawn"] }
+    ]
+  };
+
+  const $ = (id) => document.getElementById(id);
+  let audioCtx = null, soundOn = true;
+  function ensureAudio() {
+    if (!soundOn) return null;
+    if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  function tone(f, d, t="triangle", v=0.16, delay=0) {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const now = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = t; o.frequency.setValueAtTime(f, now);
+    g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(v, now + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+    o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + d + 0.02);
+  }
+  const sfxDing = () => { tone(660,0.12,"triangle",0.18,0); tone(880,0.2,"triangle",0.2,0.08); };
+  const sfxWin = () => { [523,659,784,1046].forEach((n,i)=>tone(n,0.26,"triangle",0.2,i*0.1)); };
+
+  function shuffle(a) {
+    const x = a.slice();
+    for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; }
+    return x;
+  }
+  function esc(s) { return String(s || "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c])); }
+
+  const cc = $("confettiCanvas"), cctx = cc.getContext("2d");
+  let raf = null;
+  function resizeC() { cc.width = window.innerWidth; cc.height = window.innerHeight; }
+  window.addEventListener("resize", resizeC); resizeC();
+  function confetti() {
+    const cols = ["#ffc20e","#ec4899","#38bdf8","#34d399","#ffffff"];
+    const pcs = Array.from({ length: 120 }, () => ({
+      x: Math.random()*cc.width, y: -20 - Math.random()*180, w: 8+Math.random()*7, h: 4+Math.random()*6,
+      vx: -2+Math.random()*4, vy: 2.5+Math.random()*4.2, r: Math.random()*360, vr: -6+Math.random()*12, c: cols[Math.floor(Math.random()*cols.length)]
+    }));
+    const t0 = performance.now(); if (raf) cancelAnimationFrame(raf);
+    function step(now) {
+      cctx.clearRect(0,0,cc.width,cc.height);
+      pcs.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; p.vy+=0.04; cctx.save(); cctx.translate(p.x,p.y); cctx.rotate(p.r*Math.PI/180); cctx.fillStyle=p.c; cctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); cctx.restore(); });
+      if (now - t0 < 4000) raf = requestAnimationFrame(step); else cctx.clearRect(0,0,cc.width,cc.height);
+    }
+    raf = requestAnimationFrame(step);
+  }
+
+  let roomCode = null, unsub = null, latestRoom = null, timerInt = null;
+  let promptDeck = [], totalRounds = 5, currentRound = 0, curPrompt = null;
+  let dirty = false;
+  let phaseBusy = false;
+
+  function showView(id) {
+    document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+    $(id).classList.add("active");
+  }
+
+  function startTimer(endsAt, onDone) {
+    if (timerInt) clearInterval(timerInt);
+    function tick() {
+      const s = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      $("timerNum").textContent = s;
+      if (s <= 0) { clearInterval(timerInt); timerInt = null; if (onDone) onDone(); }
+    }
+    tick();
+    timerInt = setInterval(tick, 400);
+  }
+
+  function renderScores(room) {
+    const players = Object.values(room.players || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
+    $("scoreStrip").innerHTML = players.map((p) => `<div class="sc-pill">${esc(p.name)}: <b>${p.score || 0}</b></div>`).join("");
+  }
+
+  function startPromptRound() {
+    currentRound += 1;
+    if (!promptDeck.length) promptDeck = shuffle(PROMPTS[$("packSelect").value]);
+    curPrompt = promptDeck.pop();
+    const endsAt = Date.now() + 60000;
+    const rKey = `r${currentRound}`;
+    $("roundLabel").textContent = `Round ${currentRound} of ${totalRounds}`;
+    $("promptText").textContent = curPrompt.t;
+    $("ansGrid").style.display = "none";
+    $("btnNextPhase").textContent = "Move to Voting →";
+    $("btnNextPhase").disabled = true;
+    phaseBusy = true;
+    if (latestRoom) latestRoom.phase = "PROMPT";
+    Room.clearRoundInputs(roomCode, rKey).then(() => {
+      return Room.setPhase(roomCode, "PROMPT", {
+        round: currentRound,
+        prompt: { text: curPrompt.t },
+        kidChoices: curPrompt.k,
+        voteOptions: [],
+        timerEndsAt: endsAt
+      });
+    }).finally(() => {
+      phaseBusy = false;
+      $("btnNextPhase").disabled = false;
+    });
+    startTimer(endsAt, () => { if (latestRoom && latestRoom.phase === "PROMPT") moveToVoting(); });
+    showView("viewPlay");
+  }
+
+  function moveToVoting() {
+    if (!latestRoom || latestRoom.phase !== "PROMPT") return;
+    phaseBusy = true; $("btnNextPhase").disabled = true;
+    if (timerInt) { clearInterval(timerInt); timerInt = null; }
+    const rKey = `r${currentRound}`;
+    const ansObj = (latestRoom.answers && latestRoom.answers[rKey]) || {};
+    const options = shuffle(Object.keys(ansObj).map((pid) => ({ playerId: pid, text: ansObj[pid].text })));
+    if (options.length < 2) {
+      if (latestRoom) latestRoom.phase = "RESULTS";
+      Room.setPhase(roomCode, "RESULTS", { timerEndsAt: 0 }).then(() => {
+        $("btnNextPhase").textContent = currentRound < totalRounds ? "Next Round →" : "Show Final Podium →";
+      }).finally(() => {
+        phaseBusy = false;
+        $("btnNextPhase").disabled = false;
+      });
+      revealResults(options, {});
+      return;
+    }
+    const endsAt = Date.now() + 30000;
+    if (latestRoom) latestRoom.phase = "VOTE";
+    Room.setPhase(roomCode, "VOTE", { voteOptions: options, timerEndsAt: endsAt }).then(() => {
+      $("btnNextPhase").textContent = "Reveal Results →";
+    }).finally(() => {
+      phaseBusy = false;
+      $("btnNextPhase").disabled = false;
+    });
+    $("ansGrid").style.display = "grid";
+    $("ansGrid").innerHTML = options.map((o) => `<div class="ans-card"><div class="ans-text">${esc(o.text)}</div></div>`).join("");
+    startTimer(endsAt, () => { if (latestRoom && latestRoom.phase === "VOTE") computeAndReveal(); });
+  }
+
+  function computeAndReveal() {
+    if (!latestRoom || latestRoom.phase !== "VOTE") {
+      phaseBusy = false; $("btnNextPhase").disabled = false; return;
+    }
+    phaseBusy = true; $("btnNextPhase").disabled = true;
+    latestRoom.phase = "RESULTS";
+    if (timerInt) { clearInterval(timerInt); timerInt = null; }
+    const rKey = `r${currentRound}`;
+    const options = latestRoom.voteOptions || [];
+    const votesObj = (latestRoom.votes && latestRoom.votes[rKey]) || {};
+    const tally = {};
+    options.forEach((o) => { tally[o.playerId] = 0; });
+    Object.values(votesObj).forEach((v) => {
+      if (v && v.choiceId && tally[v.choiceId] !== undefined) tally[v.choiceId] += 1;
+    });
+    const maxV = Math.max(0, ...Object.values(tally));
+    const scoreUpdates = {};
+    const players = latestRoom.players || {};
+    Object.keys(players).forEach((pid) => { scoreUpdates[pid] = players[pid].score || 0; });
+    options.forEach((o) => {
+      const v = tally[o.playerId] || 0;
+      const bonus = (maxV > 0 && v === maxV) ? 200 : 0;
+      scoreUpdates[o.playerId] = (scoreUpdates[o.playerId] || 0) + (v * 200) + bonus;
+    });
+    Room.updateScores(roomCode, scoreUpdates).then(() => {
+      return Room.setPhase(roomCode, "RESULTS", { timerEndsAt: 0 });
+    }).then(() => {
+      $("btnNextPhase").textContent = currentRound < totalRounds ? "Next Round →" : "Show Final Podium →";
+    }).finally(() => {
+      phaseBusy = false;
+      $("btnNextPhase").disabled = false;
+    });
+    revealResults(options, tally);
+  }
+
+  function revealResults(options, tally) {
+    sfxDing();
+    const players = (latestRoom && latestRoom.players) || {};
+    const maxV = Math.max(0, ...Object.values(tally));
+    $("ansGrid").style.display = "grid";
+    $("ansGrid").innerHTML = options.length
+      ? options.map((o) => {
+          const v = tally[o.playerId] || 0;
+          const isWin = maxV > 0 && v === maxV;
+          const author = (players[o.playerId] && players[o.playerId].name) || "Player";
+          return `<div class="ans-card${isWin ? " winner" : ""}">
+            <div class="ans-text">${esc(o.text)}</div>
+            <div class="ans-author">${esc(author)}</div>
+            <div class="ans-votes">${v} ${v === 1 ? "vote" : "votes"}${isWin ? " • Round Winner! +200" : ""}</div>
+          </div>`;
+        }).join("")
+      : `<div class="ans-card"><div class="ans-text">No answers submitted this round!</div></div>`;
+    $("statusLine").textContent = currentRound < totalRounds ? "Ready for the next prompt!" : "Final round complete!";
+  }
+
+  function showFinal() {
+    dirty = false;
+    sfxWin(); confetti();
+    const players = Object.values((latestRoom && latestRoom.players) || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
+    $("finalWinner").textContent = players.length ? `🏆 ${players[0].name} Wins!` : "Game Over!";
+    $("finalBoard").innerHTML = players.map((p, i) => `
+      <div class="ans-card${i === 0 ? " winner" : ""}">
+        <div class="ans-author">#${i + 1}</div>
+        <div class="ans-text">${esc(p.name)}</div>
+        <div class="ans-votes">${p.score || 0} pts</div>
+      </div>`).join("");
+    Room.setPhase(roomCode, "FINAL", { timerEndsAt: 0 });
+    showView("viewFinal");
+  }
+
+  function onRoom(room) {
+    if (!room) return;
+    latestRoom = room;
+    const players = Object.values(room.players || {});
+    $("playerCount").textContent = players.length;
+    $("playerChips").innerHTML = players.length
+      ? players.map((p) => `<div class="pchip${p.kidAssist ? " kid" : ""}">${esc(p.name)}${p.kidAssist ? " ★" : ""}</div>`).join("")
+      : `<span style="color:var(--muted);">Waiting for players to scan the QR code…</span>`;
+    $("btnStartGame").disabled = players.length < 3;
+    $("btnStartGame").textContent = players.length < 3 ? "Start Game (Need 3+ Players) →" : `Start Game (${players.length} Players) →`;
+
+    renderScores(room);
+    const rKey = `r${room.round || 1}`;
+    if (room.phase === "PROMPT") {
+      const ansCount = Object.keys((room.answers && room.answers[rKey]) || {}).length;
+      $("statusLine").textContent = `${ansCount} / ${players.length} answers in…`;
+    } else if (room.phase === "VOTE") {
+      const voteCount = Object.keys((room.votes && room.votes[rKey]) || {}).length;
+      $("statusLine").textContent = `${voteCount} / ${players.length} votes in…`;
+    }
+  }
+
+  $("btnCreateRoom").addEventListener("click", () => {
+    ensureAudio();
+    $("homeErr").style.display = "none";
+    $("btnCreateRoom").disabled = true;
+    totalRounds = parseInt($("roundsSelect").value, 10) || 5;
+    promptDeck = shuffle(PROMPTS[$("packSelect").value]);
+    Room.createRoom("quip_clash")
+      .then((res) => {
+        roomCode = res.code;
+        $("lobbyCode").textContent = roomCode;
+        $("topRoom").textContent = `ROOM ${roomCode}`;
+        $("topRoom").style.display = "inline-block";
+        $("qrBox").innerHTML = Room.qrSvg(res.url, 220);
+        if (unsub) unsub();
+        unsub = Room.onRoomChange(roomCode, onRoom);
+        showView("viewLobby");
+      })
+      .catch((err) => {
+        $("btnCreateRoom").disabled = false;
+        $("homeErr").textContent = err.message || "Could not create room.";
+        $("homeErr").style.display = "block";
+      });
+  });
+
+  $("btnStartGame").addEventListener("click", () => {
+    ensureAudio();
+    dirty = true;
+    currentRound = 0;
+    startPromptRound();
+  });
+
+  $("btnNextPhase").addEventListener("click", () => {
+    ensureAudio();
+    if (!latestRoom || phaseBusy) return;
+    phaseBusy = true;
+    $("btnNextPhase").disabled = true;
+    if (latestRoom.phase === "PROMPT") moveToVoting();
+    else if (latestRoom.phase === "VOTE") computeAndReveal();
+    else if (latestRoom.phase === "RESULTS") {
+      if (currentRound < totalRounds) startPromptRound();
+      else { phaseBusy = false; $("btnNextPhase").disabled = false; showFinal(); }
+    } else {
+      phaseBusy = false; $("btnNextPhase").disabled = false;
+    }
+  });
+
+  $("btnPlayAgain").addEventListener("click", () => {
+    ensureAudio();
+    if (phaseBusy) return;
+    phaseBusy = true;
+    $("btnPlayAgain").disabled = true;
+    currentRound = 0;
+    promptDeck = shuffle(PROMPTS[$("packSelect").value]);
+    const resetScores = {};
+    Object.keys((latestRoom && latestRoom.players) || {}).forEach((pid) => { resetScores[pid] = 0; });
+    Room.updateScores(roomCode, resetScores)
+      .then(() => { startPromptRound(); })
+      .finally(() => { $("btnPlayAgain").disabled = false; });
+  });
+
+  function cleanupAndHome() {
+    if (timerInt) clearInterval(timerInt);
+    if (unsub) { unsub(); unsub = null; }
+    if (roomCode) Room.closeRoom(roomCode).catch(() => {});
+    roomCode = null; dirty = false;
+    $("topRoom").style.display = "none";
+    $("btnCreateRoom").disabled = false;
+    showView("viewHome");
+  }
+  $("btnCloseRoom").addEventListener("click", cleanupAndHome);
+  $("btnEndParty").addEventListener("click", cleanupAndHome);
+  $("btnSound").addEventListener("click", () => { soundOn = !soundOn; $("btnSound").textContent = soundOn ? "Sound: On" : "Sound: Off"; });
+
+  window.addEventListener("beforeunload", (e) => {
+    if (dirty && roomCode) { e.preventDefault(); e.returnValue = ""; }
+  });
+})();
+</script>
+</body>
+</html>
