@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Impossible Picture | Family Game Night</title><style>
+:root{--bg:#063547;--deep:#041d29;--panel:rgba(7,30,54,.96);--gold:#ffc20e;--muted:#b5d1de;--green:#10b981;--red:#ef4444}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(ellipse at top,#0d697f 0%,#063547 52%,#02121d 100%);padding:18px}
+button,select,input{font:inherit}button{border:0;border-radius:13px;padding:13px 18px;font-weight:800;cursor:pointer;background:var(--gold);color:#17212b;box-shadow:0 3px 0 #a87800}button.secondary{background:#173f55;color:#fff;box-shadow:0 3px 0 #092536;border:1px solid #326176}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{max-width:1100px;margin:0 auto 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}h1{margin:0;color:var(--gold);font-size:clamp(1.7rem,4vw,2.8rem);font-weight:900;text-shadow:0 2px 0 #654700}header p{margin:5px 0 0;color:var(--muted)}.wrap{max-width:1100px;margin:auto}.panel{background:var(--panel);border:1px solid #24536a;border-radius:20px;padding:clamp(16px,3vw,28px);box-shadow:0 16px 40px #00131c88;margin:14px 0}.setup{max-width:720px;margin:30px auto}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.row>*{flex:1}label{display:block;color:var(--muted);font-size:.9rem;margin:12px 0 6px}input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #477084;background:#092b3b;color:#fff}.muted{color:var(--muted)}.eyebrow{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:900}.scorebar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.score{background:#092b3b;border:1px solid #326176;border-radius:12px;padding:10px 15px;min-width:120px}.score b{color:var(--gold);font-size:1.35rem}.big{font-size:clamp(1.2rem,3vw,2rem);font-weight:850;text-align:center}.center{text-align:center}.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:18px}.scene{background:#0b2a39;border:2px solid #477084;border-radius:16px;margin:18px auto;width:100%}.notice{padding:12px 15px;border-radius:12px;background:#123e53;color:var(--muted);margin:12px 0}.hidden{display:none!important}
+#picture.crowd{display:block;position:relative;overflow:hidden;background:#e9dfc4;border-radius:16px;padding:0;width:100%}
+#picture.crowd button.tile{position:absolute;display:flex;align-items:center;justify-content:center;background:none;border:3px solid transparent;border-radius:50%;box-shadow:none;padding:0;margin:0;min-width:0;min-height:0;line-height:1;cursor:pointer;user-select:none}
+#picture.crowd button.tile:focus-visible{outline:3px solid #1d4ed8;outline-offset:0;z-index:202!important}
+#picture.crowd button.tile.selected{border-color:#1d4ed8;background:rgba(59,130,246,.45);z-index:200!important}
+#picture.crowd button.tile.correct{border-color:#047857;background:rgba(16,185,129,.7);z-index:201!important}
+#picture.crowd button.tile.wrong{border-color:#b91c1c;background:rgba(239,68,68,.6)}
+@media(max-width:600px){body{padding:10px}.row>*{min-width:100%}header{align-items:flex-start}}
+</style></head><body>
+<header><div><h1>The Impossible Picture</h1><p>A hidden-object detective challenge for the whole family.</p></div><button class="secondary" onclick="goHome()">⌂ Home</button></header>
+<main class="wrap">
+<section id="setup" class="panel setup"><div class="eyebrow">Hidden-object detective • teams or cooperative</div><h2>Look closely. What can you find?</h2><p class="muted">Search a busy picture for objects, symbols, and unusual details.</p>
+<label for="style">Play style</label><select id="style" onchange="syncSetupStyle()"><option value="teams">Two-team competition</option><option value="coop">Cooperative family hunt</option></select>
+<div class="row"><div><label for="difficulty">Difficulty</label><select id="difficulty"><option value="easy">Sprouts</option><option value="medium" selected>Explorers</option><option value="hard">Challengers</option><option value="expert">Adult</option></select></div><div><label for="rounds">Rounds</label><select id="rounds"><option>5</option><option selected>8</option><option>10</option></select></div></div>
+<div class="row"><div id="t1wrap"><label for="team1" id="t1label">Team 1</label><input id="team1" value="Team 1"></div><div id="t2wrap"><label for="team2">Team 2</label><input id="team2" value="Team 2"></div></div><div class="actions"><button onclick="start()">Start Detective Hunt</button></div></section>
+<section id="game" class="hidden"><div class="panel"><div class="scorebar"><div class="score"><span id="name1">Team 1</span><br><b id="score1">0</b></div><div class="score" id="score2box"><span id="name2">Team 2</span><br><b id="score2">0</b></div><div class="score">Round<br><b id="round">1</b></div></div>
+<h2 class="center" id="heading">Find the hidden objects!</h2><div id="prompt" class="big"></div><div id="picture" class="scene"></div><div id="message" class="notice center">Tap the objects you find.</div><div class="actions"><button id="checkBtn" onclick="check()">Check Finds</button><button class="secondary" onclick="hint()">Hint</button><button class="secondary" onclick="reveal()">Reveal</button><button class="secondary" onclick="next()">Next Round →</button></div></div></section>
+<section id="end" class="panel hidden center"><h2>Detective results</h2><div id="result" class="big"></div><button onclick="location.reload()">Play Again</button></section>
+</main><script>
+const $=id=>document.getElementById(id);
+const shuffle=a=>{const r=[...a];for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return r};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function setupNames(){return [($('team1')?.value||'Team 1').trim(),($('team2')?.value||'Team 2').trim()]}
+function syncSetupStyle(){const coop=$('style').value==='coop';$('t2wrap').classList.toggle('hidden',coop);$('t1label').textContent=coop?'Team / Family Name':'Team 1';if(coop&&$('team1').value==='Team 1')$('team1').value='Family';if(!coop&&$('team1').value==='Family')$('team1').value='Team 1'}
+
+const pool=[['⭐','Star'],['🍎','Apple'],['🐸','Frog'],['🔑','Key'],['🦋','Butterfly'],['⚽','Ball'],['🌙','Moon'],['🎈','Balloon'],['🍄','Mushroom'],['👑','Crown'],['🐢','Turtle'],['🧁','Cupcake'],['🚀','Rocket'],['🌻','Flower'],['📚','Book'],['🎁','Gift'],['🪁','Kite'],['🐞','Ladybug'],['🍋','Lemon'],['🎩','Hat'],['🧸','Teddy'],['🪶','Feather'],['🐚','Shell'],['🧭','Compass']];
+const extras=['🌵','🍩','🐙','🎨','🪀','🧩','🐝','🍒','🥨','🦕','🛼','🎺','🧦','🪣','🐌','🍪','⛵','🦜','🕶️','🧲','🥁','🐠','🍭','🪆'];
+let teams=[],scores=[0,0],style='teams',round=1,total=8,targets=[],selected=[],turn=0,arr=[],layout=[],checked=false,hintIndex=0,resizeTimer=null;
+const targetCount={easy:3,medium:4,hard:5,expert:6};
+function start(){teams=setupNames();style=$('style').value;total=+$('rounds').value;$('name1').textContent=style==='coop'?teams[0]+' Finds':teams[0];$('name2').textContent=teams[1];$('score2box').classList.toggle('hidden',style==='coop');$('setup').classList.add('hidden');$('game').classList.remove('hidden');newRound()}
+function newRound(){turn=(round-1)%2;checked=false;hintIndex=0;$('checkBtn').disabled=false;const n=targetCount[$('difficulty').value];targets=shuffle(pool).slice(0,n);arr=crowd(targets,{easy:36,medium:54,hard:72,expert:96}[$('difficulty').value]);layout=[];selected=[];$('round').textContent=round;$('heading').textContent=style==='coop'?'Find them together!':teams[turn]+', solve the picture!';$('prompt').textContent='Find: '+targets.map(x=>x[1]).join(' • ');$('message').textContent='Tap each target in the picture. Each correct find earns one point.';draw(true)}
+function toggle(i){if(checked)return;if(!selected.includes(i)&&selected.length>=targets.length){$('message').textContent='You can pick '+targets.length+'. Tap one again to unpick it.';return}if(selected.includes(i))selected=selected.filter(x=>x!==i);else selected.push(i);$('picture').querySelectorAll('.tile').forEach((el,j)=>el.classList.toggle('selected',selected.includes(j)))}
+function check(){if(checked){$('message').textContent='This round has already been scored. Choose Next Round to continue.';return}checked=true;$('checkBtn').disabled=true;const found=selected.filter(i=>targets.some(t=>t[1]===arr[i][1]));if(style==='coop'){scores[0]+=found.length;$('score1').textContent=scores[0]}else{scores[turn]+=found.length;$('score1').textContent=scores[0];$('score2').textContent=scores[1]}$('message').textContent=`You found ${found.length} of ${targets.length}: ${found.map(i=>arr[i][1]).join(', ')||'none yet'}.`;$('picture').querySelectorAll('.tile').forEach((el,i)=>{if(targets.some(t=>t[1]===arr[i][1]))el.classList.add('correct');else if(selected.includes(i))el.classList.add('wrong')})}
+function hint(){const remaining=targets.filter(t=>!selected.some(i=>arr[i][1]===t[1]));if(!remaining.length){$('message').textContent='You found them all!';return}const idx=hintIndex%remaining.length;hintIndex++;const t=remaining[idx];$('message').textContent=`Hint (${idx+1}/${remaining.length}): Look for something starting with "${t[1][0]}".`}
+function reveal(){checked=true;$('checkBtn').disabled=true;$('message').textContent='Targets: '+targets.map(x=>x[1]).join(', ');$('picture').querySelectorAll('.tile').forEach((el,i)=>{if(targets.some(t=>t[1]===arr[i][1]))el.classList.add('correct')})}
+function next(){if(round>=total){$('game').classList.add('hidden');$('end').classList.remove('hidden');$('result').textContent=style==='coop'?`Family found ${scores[0]} objects!`:scores[0]===scores[1]?'It’s a tie!':teams[scores[0]>scores[1]?0:1]+' wins!';return}round++;newRound()}
+
+function crowd(found,totalCount){
+  const names=found.map(t=>t[1]);
+  const clutter=pool.filter(p=>!names.includes(p[1])).concat(extras.map(e=>[e,'clutter']));
+  const items=found.slice();
+  while(items.length<totalCount)items.push(pick(clutter));
+  return shuffle(items);
+}
+function draw(reset){
+  const box=$('picture');box.classList.add('crowd');
+  const w=box.clientWidth||600,h=Math.round(w<600?w*1.3:Math.min(w*.6,innerHeight*.7));
+  box.style.height=h+'px';
+  const cols=Math.ceil(Math.sqrt(arr.length*w/h)),rows=Math.ceil(arr.length/cols),cw=w/cols,ch=h/rows;
+  if(reset||layout.length!==arr.length){
+    const cells=shuffle([...Array(cols*rows).keys()]);
+    layout=arr.map((_,i)=>{
+      const c=cells[i]%cols,r=Math.floor(cells[i]/cols);
+      return {
+        nx:(c+.5+(Math.random()-.5)*.6)/cols,
+        ny:(r+.5+(Math.random()-.5)*.6)/rows,
+        sf:1+Math.random()*.42,
+        rot:Math.random()*70-35,
+        z:Math.floor(Math.random()*100)
+      };
+    });
+    box.innerHTML='';
+    arr.forEach(([e],i)=>{
+      const t=document.createElement('button');t.type='button';t.className='tile';t.textContent=e;t.onclick=()=>toggle(i);
+      box.appendChild(t);
+    });
+  }
+  const tiles=box.querySelectorAll('.tile');
+  const base=Math.min(cw,ch);
+  layout.forEach((p,i)=>{
+    const t=tiles[i];if(!t)return;
+    const size=base*p.sf,x=p.nx*w,y=p.ny*h;
+    Object.assign(t.style,{
+      width:size+'px',height:size+'px',fontSize:size*.72+'px',
+      left:Math.max(0,Math.min(w-size,x-size/2))+'px',
+      top:Math.max(0,Math.min(h-size,y-size/2))+'px',
+      transform:`rotate(${p.rot}deg)`,
+      zIndex:p.z
+    });
+  });
+  uncover();
+}
+// If clutter sits over most of a target, tuck that clutter underneath. Targets are not otherwise raised.
+function uncover(){
+  const els=[...$('picture').children];
+  const isTarget=i=>targets.some(t=>t[1]===arr[i][1]);
+  const mid=el=>[el.offsetLeft+el.offsetWidth/2,el.offsetTop+el.offsetHeight/2];
+  els.forEach((el,i)=>{
+    if(!isTarget(i))return;
+    const [x,y]=mid(el);
+    els.forEach((other,j)=>{
+      if(j===i||isTarget(j)||+other.style.zIndex<+el.style.zIndex)return;
+      const [ox,oy]=mid(other);
+      if(Math.hypot(ox-x,oy-y)<(el.offsetWidth+other.offsetWidth)*.34){if(+el.style.zIndex<1)el.style.zIndex=1;other.style.zIndex=el.style.zIndex-1}
+    });
+  });
+}
+window.addEventListener('resize',()=>{if($('game').classList.contains('hidden'))return;clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>draw(false),120)});
+
+function goHome(){
+  if($('game').classList.contains('hidden')){location.href='index.html';return}
+  if($('quit'))return;
+  const d=document.createElement('div');d.id='quit';
+  d.style.cssText='position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:20px';
+  d.innerHTML='<div class="panel center"><h2>Leave this game?</h2><p>Your scores and progress will be lost.</p><div class="actions"><button id="stay">Keep Playing</button><button class="secondary" id="leave">Go Home</button></div></div>';
+  document.body.appendChild(d);
+  $('stay').onclick=()=>d.remove();
+  $('leave').onclick=()=>{location.href='index.html'};
+  $('stay').focus();
+}
+</script></body></html>

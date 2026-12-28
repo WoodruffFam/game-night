@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memory Masters | Family Game Night</title><style>
+:root{--bg:#063547;--deep:#041d29;--panel:rgba(7,30,54,.96);--gold:#ffc20e;--muted:#b5d1de;--green:#10b981;--red:#ef4444}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(ellipse at top,#0d697f 0%,#063547 52%,#02121d 100%);padding:18px}
+button,select,input{font:inherit}button{border:0;border-radius:13px;padding:13px 18px;font-weight:800;cursor:pointer;background:var(--gold);color:#17212b;box-shadow:0 3px 0 #a87800}button.secondary{background:#173f55;color:#fff;box-shadow:0 3px 0 #092536;border:1px solid #326176}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{max-width:1100px;margin:0 auto 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}h1{margin:0;color:var(--gold);font-size:clamp(1.7rem,4vw,2.8rem);font-weight:900;text-shadow:0 2px 0 #654700}header p{margin:5px 0 0;color:var(--muted)}.wrap{max-width:1100px;margin:auto}.panel{background:var(--panel);border:1px solid #24536a;border-radius:20px;padding:clamp(16px,3vw,28px);box-shadow:0 16px 40px #00131c88;margin:14px 0}.setup{max-width:720px;margin:30px auto}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.row>*{flex:1}label{display:block;color:var(--muted);font-size:.9rem;margin:12px 0 6px}input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #477084;background:#092b3b;color:#fff}.muted{color:var(--muted)}.eyebrow{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:900}.scorebar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.score{background:#092b3b;border:1px solid #326176;border-radius:12px;padding:10px 15px;min-width:120px}.score b{color:var(--gold);font-size:1.35rem}.big{font-size:clamp(1.2rem,3vw,2rem);font-weight:850;text-align:center}.center{text-align:center}.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:18px}.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px;margin:18px 0}.tile{min-height:90px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;background:#103b50;color:#fff;box-shadow:none;padding:8px;border:2px solid #326176;border-radius:15px;font-size:2.2rem;cursor:pointer;user-select:none}.tile small{font-size:.75rem;color:var(--muted);font-weight:600}.tile.selected{border-color:var(--gold);background:#5b4914}.notice{padding:12px 15px;border-radius:12px;background:#123e53;color:var(--muted);margin:12px 0}.hidden{display:none!important}@media(max-width:600px){body{padding:10px}.tile{min-height:72px}.row>*{min-width:100%}header{align-items:flex-start}}
+</style></head><body>
+<header><div><h1>Memory Masters</h1><p>Watch closely, remember the details, and test your memory.</p></div><button class="secondary" onclick="goHome()">⌂ Home</button></header>
+<main class="wrap">
+<section id="setup" class="panel setup"><div class="eyebrow">Memory • solo, teams, or whole family</div><h2>Train your brain!</h2><p class="muted">Choose a challenge type. Players can compete for points or work together to beat the game.</p>
+<label for="mode">Mode</label><select id="mode"><option value="sequence">Sequence Recall</option><option value="objects">Remember the Collection</option><option value="order">Order Matters</option></select>
+<label for="style">Play style</label><select id="style" onchange="syncSetupStyle()"><option value="teams">Two-team competition</option><option value="coop">Cooperative / solo challenge</option></select>
+<div class="row"><div><label for="difficulty">Difficulty</label><select id="difficulty"><option value="easy">Sprouts</option><option value="medium" selected>Explorers</option><option value="hard">Challengers</option><option value="expert">Adult</option></select></div><div><label for="rounds">Rounds</label><select id="rounds"><option>5</option><option selected>8</option><option>10</option></select></div></div>
+<div class="row"><div id="t1wrap"><label for="team1" id="t1label">Team 1</label><input id="team1" value="Team 1"></div><div id="t2wrap"><label for="team2">Team 2</label><input id="team2" value="Team 2"></div></div><div class="actions"><button onclick="start()">Start Memory Masters</button></div></section>
+<section id="game" class="hidden"><div class="panel"><div class="scorebar"><div class="score"><span id="name1">Team 1</span><br><b id="score1">0</b></div><div class="score" id="score2box"><span id="name2">Team 2</span><br><b id="score2">0</b></div><div class="score">Round<br><b id="round">1</b></div></div>
+<h2 id="heading" class="center">Watch carefully!</h2><div id="prompt" class="big"></div><div id="board" class="tiles"></div><div id="message" class="notice center">Get ready.</div><div class="actions"><button id="action" onclick="action()">Show Challenge</button><button class="secondary hidden" id="clearBtn" onclick="clearSelection()">Undo Last</button><button class="secondary" onclick="showHint()">Hint</button><button class="secondary" onclick="next()">Next Round →</button></div></div></section>
+<section id="end" class="panel hidden center"><h2>Memory Masters complete!</h2><div id="result" class="big"></div><button onclick="location.reload()">Play Again</button></section>
+</main><script>
+const $=id=>document.getElementById(id);
+const shuffle=a=>{const r=[...a];for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return r};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function setupNames(){return [($('team1')?.value||'Team 1').trim(),($('team2')?.value||'Team 2').trim()]}
+function announce(msg){$('message').textContent=msg}
+function syncSetupStyle(){const coop=$('style').value==='coop';$('t2wrap').classList.toggle('hidden',coop);$('t1label').textContent=coop?'Team / Family Name':'Team 1';if(coop&&$('team1').value==='Team 1')$('team1').value='Family';if(!coop&&$('team1').value==='Family')$('team1').value='Team 1'}
+
+const icons=['🍎','🚗','🐶','⭐','⚽','🎈','🍕','🦋','🚀','🌻','🧸','🎸','🍄','🐢','👑','🧁','📚','🌙','🪁','🐸'];
+let mode,style,level,round=1,total=8,scores=[0,0],teams=[],sequence=[],answer=[],phase='ready',turn=0,shown=[],orderOpts=[];
+const countMap={easy:4,medium:6,hard:8,expert:10};
+function start(){mode=$('mode').value;style=$('style').value;level=$('difficulty').value;total=+$('rounds').value;teams=setupNames();$('name1').textContent=style==='coop'?teams[0]+' Stars':teams[0];$('name2').textContent=teams[1];$('score2box').classList.toggle('hidden',style==='coop');$('setup').classList.add('hidden');$('game').classList.remove('hidden');newRound()}
+function newRound(){clearTimeout(window.hideTimer);window.chosen=null;phase='ready';turn=(round-1)%2;answer=[];$('round').textContent=round;$('score1').textContent=scores[0];$('score2').textContent=scores[1];$('board').innerHTML='';$('clearBtn').classList.add('hidden');$('heading').textContent=style==='coop'?'Family challenge':'Memory challenge';$('prompt').textContent=mode==='sequence'?'Watch the sequence, then repeat it.':mode==='objects'?'Memorize the collection.':'Remember the order of the pictures.';announce(style==='coop'?'Everyone works together.':`It is ${teams[turn]}'s turn.`);$('action').textContent='Show Challenge';$('action').disabled=false}
+function action(){if(phase==='ready'){beginShow();return}if(phase==='answer'){if(mode!=='objects'&&answer.length<sequence.length){announce('Pick all '+sequence.length+' first.');return}if(mode==='sequence')checkSequence();else if(mode==='objects')showQuestions();else checkOrder();return}if(phase==='question'){checkQuestion();return}}
+function beginShow(){const n=countMap[level];if(mode==='sequence'){const len=level==='easy'?4:level==='medium'?5:level==='hard'?7:9;sequence=Array.from({length:len},()=>pick(icons));shown=[...sequence]}else if(mode==='objects'){shown=shuffle(icons).slice(0,n);sequence=[...shown]}else{sequence=shuffle(icons).slice(0,n);shown=[...sequence]}$('board').innerHTML=shown.map(x=>`<div class="tile">${x}</div>`).join('');phase='show';$('action').disabled=true;announce('Memorize these!');const seconds=level==='easy'?6:level==='medium'?5:4;const hide=()=>{$('board').innerHTML='';phase='answer';$('action').disabled=false;$('action').textContent=mode==='objects'?'Answer Questions':'Enter Answer';if(mode==='sequence'){answer=[];$('prompt').textContent='';renderChoices()}else if(mode==='order'){answer=[];$('prompt').textContent='';renderOrderChoices()}else announce('The collection is hidden. Press Answer Questions.');};if(mode==='sequence')flash(hide);else window.hideTimer=setTimeout(hide,seconds*1000)}
+function renderChoices(){const opts=shuffle([...new Set([...sequence,...shuffle(icons).slice(0,4)])]);$('board').innerHTML=opts.map(x=>`<button type="button" class="tile" onclick="addChoice('${x}')">${x}</button>`).join('');$('clearBtn').classList.remove('hidden');announce('Tap the icons in the exact order you saw them.')}
+function addChoice(x){if(phase!=='answer'||answer.length>=sequence.length)return;answer.push(x);$('prompt').textContent=answer.join(' ');if(answer.length>=sequence.length)announce('Sequence entered. Press Enter Answer.');else announce(`Selected ${answer.length} of ${sequence.length}.`)}
+function renderOrderChoices(){orderOpts=shuffle(sequence);$('board').innerHTML=orderOpts.map((x,i)=>`<button type="button" class="tile" onclick="orderPick(${i})">${x}<small>Tap in order</small></button>`).join('');$('clearBtn').classList.remove('hidden');answer=[];announce('Tap the pictures in the order they appeared.')}
+function orderPick(i){if(phase!=='answer')return;const t=$('board').children[i];const x=orderOpts[i];const existing=answer.indexOf(i);if(existing>-1){answer.splice(existing,1);t.classList.remove('selected')}else if(answer.length<sequence.length){answer.push(i);t.classList.add('selected')}$('prompt').textContent=answer.map(idx=>orderOpts[idx]).join(' ');announce(answer.length===sequence.length?'Order entered. Press Enter Answer.':`Selected ${answer.length} of ${sequence.length}.`)}
+function clearSelection(){if(phase!=='answer')return;if(mode==='sequence'&&answer.length){answer.pop();$('prompt').textContent=answer.join(' ');announce(`Selected ${answer.length} of ${sequence.length}.`)}else if(mode==='order'&&answer.length){const last=answer.pop();$('board').children[last].classList.remove('selected');$('prompt').textContent=answer.map(idx=>orderOpts[idx]).join(' ');announce(`Selected ${answer.length} of ${sequence.length}.`)}}
+function checkSequence(){const ok=answer.length===sequence.length&&answer.every((x,i)=>x===sequence[i]);score(ok);phase='done';$('clearBtn').classList.add('hidden');if(style!=='coop'||!ok)announce(ok?'Perfect sequence!':'Not quite. The sequence was '+sequence.join(' '));$('action').disabled=true}
+function showQuestions(){phase='question';const missing=pick(shown);window.missing=missing;window.chosen=null;const opts=shuffle([missing,...shuffle(icons.filter(x=>!shown.includes(x))).slice(0,3)]);$('board').innerHTML=opts.map(x=>`<button type="button" class="tile" onclick="chooseQuestion('${x}')">${x}</button>`).join('');$('prompt').textContent='Which of these was in the collection?';$('action').textContent='Check Answer';announce('Choose the object that appeared in the collection.')}
+function chooseQuestion(x){if(phase!=='question')return;window.chosen=x;$('board').querySelectorAll('.tile').forEach(el=>el.classList.toggle('selected',el.textContent.includes(x)))}
+function checkQuestion(){if(!window.chosen){announce('Select an object first.');return}const ok=window.chosen===window.missing;score(ok);phase='done';if(style!=='coop'||!ok)announce(ok?'You remembered it!':'The correct object was '+window.missing);$('action').disabled=true}
+function checkOrder(){const picked=answer.map(idx=>orderOpts[idx]);const ok=picked.length===sequence.length&&picked.every((x,i)=>x===sequence[i]);score(ok);phase='done';$('clearBtn').classList.add('hidden');if(style!=='coop'||!ok)announce(ok?'You remembered the full order!':'Original order: '+sequence.join(' '));$('action').disabled=true}
+function score(ok){if(style==='coop'){scores[0]+=ok?1:0;$('score1').textContent=scores[0];announce(ok?'Family earns one star!':'No star this round. Keep going!')}else{scores[turn]+=ok?2:0;$('score1').textContent=scores[0];$('score2').textContent=scores[1]}}
+function showHint(){if(phase==='ready')announce('Press Show Challenge to start the round.');else if(phase==='show')announce('Keep looking carefully!');else if(phase==='done')announce('Round complete! Press Next Round to continue.');else if(mode==='sequence'||mode==='order')announce('The first item was '+sequence[0]);else announce('Try to picture the whole board in your mind.')}
+function next(){if(round>=total){$('game').classList.add('hidden');$('end').classList.remove('hidden');$('result').textContent=style==='coop'?`Family earned ${scores[0]} stars!`:scores[0]===scores[1]?'It’s a tie!':teams[scores[0]>scores[1]?0:1]+' wins!';return}round++;newRound()}
+
+function goHome(){
+  if($('game').classList.contains('hidden')){location.href='index.html';return}
+  if($('quit'))return;
+  const d=document.createElement('div');d.id='quit';
+  d.style.cssText='position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:20px';
+  d.innerHTML='<div class="panel center"><h2>Leave this game?</h2><p>Your scores and progress will be lost.</p><div class="actions"><button id="stay">Keep Playing</button><button class="secondary" id="leave">Go Home</button></div></div>';
+  document.body.appendChild(d);
+  $('stay').onclick=()=>d.remove();
+  $('leave').onclick=()=>{clearTimeout(window.hideTimer);location.href='index.html'};
+  $('stay').focus();
+}
+
+function flash(done){
+  const speed={easy:1400,medium:1100,hard:900,expert:750}[level];
+  let i=0;
+  const step=()=>{
+    if($('quit')){window.hideTimer=setTimeout(step,300);return}
+    if(i>=sequence.length){done();return}
+    $('board').innerHTML='';announce('Watch: '+(i+1)+' of '+sequence.length);
+    window.hideTimer=setTimeout(()=>{
+      $('board').innerHTML='<div class="tile" style="font-size:5rem;grid-column:1/-1">'+sequence[i++]+'</div>';
+      window.hideTimer=setTimeout(step,speed);
+    },250);
+  };
+  step();
+}
+</script></body></html>
