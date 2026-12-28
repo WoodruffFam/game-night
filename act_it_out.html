@@ -430,7 +430,7 @@
     const lvl = state.levels[state.activeTeam];
     if (!state.pools[lvl].length) refillPool(lvl);
     state.currentCard = state.pools[lvl].pop();
-    state.revealed = state.peekMode === "show";
+    state.revealed = state.peekMode === "show" || state.timerRunning;
     renderCard();
   }
 
@@ -513,7 +513,8 @@
   }
 
   function handleAction(type) {
-    if (!state.currentCard) return;
+    if (!state.currentCard || !state.revealed) return;
+    if (state.timerMax && state.timeLeft <= 0) return;
     ensureAudio();
     state.dirty = true;
     state.undoStack.push({
@@ -557,6 +558,7 @@
 
   function openQR() {
     if (!state.currentCard) return;
+    if (state.timerRunning) stopTimer();
     const c = state.currentCard;
     const qrTitle = `Act It Out (${LEVEL_LABEL[state.levels[state.activeTeam]]})`;
     const qrLines = [`${c.e}  ${c.w}`, `Category: ${c.c}`, "Act it out — no talking!"];
@@ -596,7 +598,7 @@
   $("btnSound").addEventListener("click", () => { soundOn = !soundOn; $("btnSound").textContent = soundOn ? "Sound: On" : "Sound: Off"; });
   $("btnReadAloud").addEventListener("click", speakCard);
   $("btnHearWord").addEventListener("click", speakCard);
-  $("btnRevealCard").addEventListener("click", () => { state.revealed = true; renderCard(); });
+  $("btnRevealCard").addEventListener("click", () => { state.revealed = true; renderCard(); if (state.timerMax && !state.timerRunning && state.timeLeft > 0) toggleTimer(); });
   $("btnPass").addEventListener("click", () => handleAction("pass"));
   $("btnGotIt").addEventListener("click", () => handleAction("got"));
   $("btnStartTimer").addEventListener("click", toggleTimer);
@@ -611,6 +613,7 @@
     const tag = (e.target && e.target.tagName) || "";
     if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
     if (!$("viewPlay").classList.contains("active")) return;
+    if (e.repeat) return;
     if (e.code === "Space") { e.preventDefault(); handleAction("pass"); }
     else if (e.code === "Enter") { e.preventDefault(); handleAction("got"); }
   });

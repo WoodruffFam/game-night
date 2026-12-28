@@ -286,6 +286,9 @@
     state.running = false; state.timeLeft = 60; renderTimer();
   }
   function toggleTimer() {
+    // Phones and iPads only allow sound that is unlocked by a tap
+    if (soundOn && !audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
     if (state.running) { clearInterval(state.interval); state.interval = null; state.running = false; renderTimer(); return; }
     if (state.timeLeft <= 0) state.timeLeft = 60;
     state.running = true; renderTimer();
@@ -311,7 +314,7 @@
   });
   $("btnHome").addEventListener("click", () => { resetTimer(); showView("viewHome"); });
   $("btnSound").addEventListener("click", () => { soundOn = !soundOn; $("btnSound").textContent = soundOn ? "Sound: On" : "Sound: Off"; });
-  $("btnNoProps").addEventListener("click", () => { state.noPropsOnly = !state.noPropsOnly; refillPool(); if ($("viewPlay").classList.contains("active")) draw(); else render(); });
+  $("btnNoProps").addEventListener("click", () => { state.noPropsOnly = !state.noPropsOnly; $("propMode").value = state.noPropsOnly ? "none" : "all"; refillPool(); if ($("viewPlay").classList.contains("active")) draw(); else render(); });
   $("btnTimer").addEventListener("click", toggleTimer);
   $("btnResetTimer").addEventListener("click", resetTimer);
   $("btnSkip").addEventListener("click", draw);

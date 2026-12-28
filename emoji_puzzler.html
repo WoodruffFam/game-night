@@ -195,7 +195,7 @@
       <div class="cta-row">
         <button class="btn btn-ghost" id="btnHint" type="button">Show Hint</button>
         <button class="btn btn-gold" id="btnReveal" type="button">Reveal Answer (Enter)</button>
-        <button class="btn btn-ghost" id="btnSpeak" type="button">🔊 Read Answer</button>
+        <button class="btn btn-ghost" id="btnSpeak" type="button">🔊 Read Aloud</button>
       </div>
     </div>
 
@@ -248,7 +248,7 @@
       { e:"⭐⚔️", a:"Star Wars", c:"Movie", h:"Lightsabers in space" },
       { e:"🧊🚢", a:"Titanic", c:"History / Movie", h:"Big ship hits an iceberg" },
       { e:"🏰👸👠", a:"Cinderella", c:"Fairy Tale", h:"Lost glass slipper" },
-      { e:"🐀👨‍🍳", a:"Ratatouille", c:"Movie", h:"A mouse who cooks in Paris" },
+      { e:"🐀👨‍🍳", a:"Ratatouille", c:"Movie", h:"A rat who cooks in Paris" },
       { e:"🌙🚶", a:"Moonwalk", c:"Space / Dance", h:"Walking on the moon" }
     ],
     challengers: [
@@ -353,10 +353,10 @@
   $("btnReveal").addEventListener("click", () => { state.answerShown = true; sfxDing(); render(); });
   $("btnSpeak").addEventListener("click", () => {
     if (!state.cur || !("speechSynthesis" in window)) return;
-    try { window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(state.cur.a)); } catch (e) {}
+    try { window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(state.answerShown ? state.cur.a : state.cur.h)); } catch (e) {}
   });
-  $("btnPt0").addEventListener("click", () => { state.scores[0] += 1; state.dirty = true; sfxDing(); state.turn = 1; draw(); });
-  $("btnPt1").addEventListener("click", () => { state.scores[1] += 1; state.dirty = true; sfxDing(); state.turn = 0; draw(); });
+  $("btnPt0").addEventListener("click", () => { state.scores[0] += 1; state.dirty = true; sfxDing(); state.turn = 1 - state.turn; draw(); });
+  $("btnPt1").addEventListener("click", () => { state.scores[1] += 1; state.dirty = true; sfxDing(); state.turn = 1 - state.turn; draw(); });
   $("btnNext").addEventListener("click", () => { state.turn = state.turn === 0 ? 1 : 0; draw(); });
 
   $("btnQR").addEventListener("click", () => {
