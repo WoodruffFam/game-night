@@ -6904,6 +6904,7 @@ loadSettings();
 applyTitleAndPlayers();
 updateUndoButtons();
 window.addEventListener('beforeunload', e => {
+  if (window.WGN_LEAVING) return;
   if (state.players.some(p => p.score)) { e.preventDefault(); e.returnValue = ''; }
 });
 </script>

@@ -143,6 +143,6 @@ function goHome(){
   $('stay').focus();
 }
 let leaving=false;
-window.addEventListener('beforeunload',e=>{if(!leaving&&!$('game').classList.contains('hidden')){e.preventDefault();e.returnValue=''}});
+window.addEventListener('beforeunload',e=>{if(!window.WGN_LEAVING&&!leaving&&!$('game').classList.contains('hidden')){e.preventDefault();e.returnValue=''}});
 </script><script src="menu-offline.js"></script>
 </body></html>

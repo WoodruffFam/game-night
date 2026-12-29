@@ -558,6 +558,7 @@
   $("btnKeep").onclick = () => finalChoice(false);
   $("btnSwap").onclick = () => finalChoice(true);
   window.addEventListener("beforeunload", (e) => {
+    if (window.WGN_LEAVING) return;
     if (state.dirty || totals.some((t) => t.won.length)) { e.preventDefault(); e.returnValue = ""; }
   });
 })();

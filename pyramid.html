@@ -2071,6 +2071,7 @@
 
   // Score-loss guard
   window.addEventListener("beforeunload", (e) => {
+    if (window.WGN_LEAVING) return;
     if (state.dirty && (state.scores[0] > 0 || state.scores[1] > 0 || state.playActive || state.wcActive)) {
       e.preventDefault();
       e.returnValue = "";

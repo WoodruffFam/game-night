@@ -66,9 +66,25 @@
     document.head.appendChild(style);
   }
 
+  function keepMenuReachable() {
+    var link = document.querySelector('a[data-wgn-back]');
+    if (!link) return;
+    var node = link.parentElement;
+    var hidden = false;
+    while (node && node !== document.body) {
+      var cs = window.getComputedStyle(node);
+      if (cs.display === 'none' || cs.visibility === 'hidden') { hidden = true; break; }
+      node = node.parentElement;
+    }
+    if (!hidden) return;
+    var bar = document.querySelector('header .top-actions, .topbar .top-actions, header, .topbar');
+    if (bar && !bar.contains(link)) bar.appendChild(link);
+  }
+
   function decorateMenuLink(menu) {
     menu.setAttribute('data-wgn-back', '1');
     menu.classList.add('wgn-menu-btn');
+    if (menu.hasAttribute('onclick')) menu.removeAttribute('onclick');
     if (!/Back to Menu/.test(menu.textContent || '')) menu.textContent = '← Back to Menu';
     else menu.textContent = '← Back to Menu';
     menu.style.removeProperty('color');
@@ -76,7 +92,10 @@
     if (!menu.dataset.wgnBound) {
       menu.dataset.wgnBound = '1';
       menu.addEventListener('click', function () {
-        if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.close();
+        window.WGN_LEAVING = true;
+        try {
+          if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.close();
+        } catch (err) {}
       });
     }
   }
@@ -88,6 +107,11 @@
       return /Back to Menu/.test(el.textContent || '') || el.getAttribute('data-wgn-back') === '1';
     });
     links.forEach(decorateMenuLink);
+    keepMenuReachable();
+    if (!window.__wgnMenuWatch) {
+      window.__wgnMenuWatch = new MutationObserver(function () { keepMenuReachable(); });
+      window.__wgnMenuWatch.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class', 'style', 'hidden'] });
+    }
 
     var host = document.querySelector('[data-wgn-menu]');
     if (!host || host.dataset.ready) return;

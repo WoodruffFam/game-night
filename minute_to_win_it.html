@@ -353,6 +353,7 @@
   });
 
   window.addEventListener("beforeunload", (e) => {
+    if (window.WGN_LEAVING) return;
     if (state.dirty && (state.scores[0] > 0 || state.scores[1] > 0)) { e.preventDefault(); e.returnValue = ""; }
   });
 })();

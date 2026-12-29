@@ -479,7 +479,7 @@
   });
   $("btnClose").addEventListener("click", cleanup);
   $("btnEnd").addEventListener("click", cleanup);
-  window.addEventListener("beforeunload", (e) => { if (dirty && roomCode) { e.preventDefault(); e.returnValue = ""; } });
+  window.addEventListener("beforeunload", (e) => { if (window.WGN_LEAVING) return; if (dirty && roomCode) { e.preventDefault(); e.returnValue = ""; } });
 })();
 </script>
 <script src="menu-offline.js"></script>

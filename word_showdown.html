@@ -2707,6 +2707,7 @@ applyTitleAndSettingsUI();
 renderAdminCustomList();
 renderPrintDeck();
 window.addEventListener('beforeunload', e => {
+  if (window.WGN_LEAVING) return;
   if (state.teams.some(t => t.score)) { e.preventDefault(); e.returnValue = ''; }
 });
 </script>

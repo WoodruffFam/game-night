@@ -3235,6 +3235,7 @@ document.addEventListener('keydown', (e) => {
 window.addEventListener('resize', () => { fitTitleToOval(); drawWheel(); });
 
 window.addEventListener('beforeunload', e => {
+  if (window.WGN_LEAVING) return;
   if (state.players.some(p => p.total || p.round)) { e.preventDefault(); e.returnValue = ''; }
 });
 

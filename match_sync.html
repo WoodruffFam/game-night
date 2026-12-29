@@ -1896,6 +1896,7 @@ applyTitleUI();
 renderAdminCustomList();
 renderPrintSheet();
 window.addEventListener('beforeunload', e => {
+  if (window.WGN_LEAVING) return;
   if (state.scores.some(s => s)) { e.preventDefault(); e.returnValue = ''; }
 });
 </script>

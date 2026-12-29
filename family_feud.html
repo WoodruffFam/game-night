@@ -4913,6 +4913,7 @@ if ($('btn-swap-q')) {
 }
 
 window.addEventListener('beforeunload', e => {
+  if (window.WGN_LEAVING) return;
   if (state.t1Score || state.t2Score) { e.preventDefault(); e.returnValue = ''; }
 });
 </script>

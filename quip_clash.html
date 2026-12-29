@@ -628,6 +628,7 @@
   $("btnSound").addEventListener("click", () => { soundOn = !soundOn; $("btnSound").textContent = soundOn ? "Sound: On" : "Sound: Off"; });
 
   window.addEventListener("beforeunload", (e) => {
+    if (window.WGN_LEAVING) return;
     if (dirty && roomCode) { e.preventDefault(); e.returnValue = ""; }
   });
 })();
