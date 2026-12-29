@@ -1658,8 +1658,10 @@ Feud</h1>
               <option value="Christmas">Christmas (20)</option>
               <option value="Thanksgiving">Thanksgiving (12)</option>
               <option value="Everyday Fun">Everyday Fun (10)</option>
-              <option value="Kids (5–12)">Kids (5–12) (5)</option>
-              <option value="all">All Categories (47)</option>
+              <option value="Kids (5–12)">Kids (5–12) (15)</option>
+              <option value="Travel &amp; Holidays">Travel &amp; Holidays (10)</option>
+              <option value="Food &amp; Kitchen">Food &amp; Kitchen (10)</option>
+              <option value="all">All Categories (77)</option>
             </select>
             <button id="btn-admin-fast-all" class="chip-btn">Select Category</button>
             <button id="btn-admin-fast-rand5" class="chip-btn">Pick 5 Random</button>
@@ -1892,7 +1894,24 @@ const EXTRA_CATEGORY_QUESTIONS = [
   { id: 'kd_7', setName: 'Kids (5–12)', checked: false, q: "Name a classic school lunch food.", a: [["PB&J sandwich",30],["Pizza",22],["Chicken nuggets",16],["Mac and cheese",12],["Apple/Fruit",10],["String cheese",6],["Chips",4]] },
   { id: 'kd_8', setName: 'Kids (5–12)', checked: false, q: "Name something you find in a backpack.", a: [["Pencils/Crayons",28],["Books",22],["Folders/Notebooks",18],["Lunchbox",14],["Water bottle",10],["Eraser",5],["Snacks",3]] },
   { id: 'kd_9', setName: 'Kids (5–12)', checked: false, q: "Name a superhero power kids wish they had.", a: [["Flying",38],["Invisibility",22],["Super speed",14],["Super strength",12],["Reading minds",8],["Laser eyes",6]] },
-  { id: 'kd_10', setName: 'Kids (5–12)', checked: false, q: "Name something you do on a snow day.", a: [["Sledding",32],["Build a snowman",28],["Snowball fight",18],["Drink hot cocoa",12],["Snow angels",6],["Watch movies",4]] }
+  { id: 'kd_10', setName: 'Kids (5–12)', checked: false, q: "Name something you do on a snow day.", a: [["Sledding",32],["Build a snowman",28],["Snowball fight",18],["Drink hot cocoa",12],["Snow angels",6],["Watch movies",4]] },
+
+  // Kids (5–12) and Travel & Holidays expansion
+  { id: 'kd_11', setName: 'Kids (5–12)', checked: false, q: "Name something kids do to get ready for bed.", a: [["Brush teeth",36],["Put on pajamas",28],["Read a story",18],["Say prayers",11],["Get a drink",7]] },
+  { id: 'kd_12', setName: 'Kids (5–12)', checked: false, q: "Name a favorite topping to put on ice cream.", a: [["Sprinkles",30],["Hot fudge/Chocolate",28],["Whipped cream",16],["Cherries",12],["Cookie crumbles",9],["Gummy bears",5]] },
+  { id: 'kd_13', setName: 'Kids (5–12)', checked: false, q: "Name an animal you might see at a farm.", a: [["Cow",34],["Pig",22],["Chicken",18],["Horse",12],["Sheep",8],["Duck",6]] },
+  { id: 'kd_14', setName: 'Kids (5–12)', checked: false, q: "Name something you see at a circus.", a: [["Clowns",36],["Elephants",22],["Acrobats",18],["Big tent",12],["Juggler",8]] },
+  { id: 'kd_15', setName: 'Kids (5–12)', checked: false, q: "Name a fun thing to build with LEGO bricks.", a: [["House/Castle",31],["Car/Truck",25],["Spaceship",18],["Robot",12],["Tower",9],["Airplane",5]] },
+  { id: 'kd_16', setName: 'Kids (5–12)', checked: false, q: "Name a chore kids help with at home.", a: [["Clean room",34],["Set the table",22],["Feed the pet",18],["Take out trash",14],["Make the bed",9]] },
+  { id: 'kd_17', setName: 'Kids (5–12)', checked: false, q: "Name something you might find under a kid's bed.", a: [["Toys",34],["Socks",28],["Books",16],["Dust bunnies",12],["Old snacks",8]] },
+  { id: 'kd_18', setName: 'Kids (5–12)', checked: false, q: "Name an animal that would make a very silly pet.", a: [["Elephant",28],["Monkey",24],["Skunk",18],["Giraffe",16],["Shark",10]] },
+  { id: 'kd_19', setName: 'Kids (5–12)', checked: false, q: "Name something you see at a birthday party.", a: [["Cake",36],["Balloons",28],["Presents",20],["Candles",10],["Party hats",6]] },
+  { id: 'kd_20', setName: 'Kids (5–12)', checked: false, q: "Name a classic board game families play together.", a: [["Monopoly",28],["Candy Land",24],["Uno",18],["Chutes & Ladders",12],["Scrabble",10],["Clue",8]] },
+  { id: 'th_11', setName: 'Travel & Holidays', checked: false, q: "Name something you do at the beach.", a: [["Swim",36],["Build sandcastles",28],["Sunbathe",16],["Collect shells",12],["Picnic",6]] },
+  { id: 'th_12', setName: 'Travel & Holidays', checked: false, q: "Name something families argue about on a road trip.", a: [["Music/Radio",28],["Where to eat",24],["Directions",20],["Bathroom stops",16],["Who gets window seat",12]] },
+  { id: 'th_13', setName: 'Travel & Holidays', checked: false, q: "Name something you find in a hotel room.", a: [["Bed",38],["TV",24],["Towels",18],["Little soaps",12],["Ice bucket",6]] },
+  { id: 'th_14', setName: 'Travel & Holidays', checked: false, q: "Name something you see out the window on a road trip.", a: [["Cows",30],["Trucks",24],["Billboards",20],["Trees",14],["Gas stations",10]] },
+  { id: 'th_15', setName: 'Travel & Holidays', checked: false, q: "Name something you hear inside an airport.", a: [["Boarding announcements",38],["Rolling suitcases",22],["Planes taking off",18],["Crying babies",12],["Final call warning",10]] }
 ];
 
 const EXTRA_FAST_MONEY = [
@@ -1912,7 +1931,39 @@ const EXTRA_FAST_MONEY = [
   { id: 'kdfm_2', setName: 'Kids (5–12)', q: "Name a fruit kids love to eat.", a: [["Apple",26],["Strawberry",22],["Banana",20],["Watermelon",14],["Grapes",10],["Orange",8]] },
   { id: 'kdfm_3', setName: 'Kids (5–12)', q: "Name a pet people keep at home.", a: [["Dog",44],["Cat",32],["Fish",10],["Hamster",6],["Bunny",5],["Turtle",3]] },
   { id: 'kdfm_4', setName: 'Kids (5–12)', q: "Name a game you play at recess.", a: [["Tag",36],["Hide and seek",20],["Kickball",16],["Four square",12],["Jump rope",10],["Soccer",6]] },
-  { id: 'kdfm_5', setName: 'Kids (5–12)', q: "Name something you put on pancakes.", a: [["Syrup",56],["Butter",22],["Whipped cream",10],["Strawberries",7],["Chocolate chips",5]] }
+  { id: 'kdfm_5', setName: 'Kids (5–12)', q: "Name something you put on pancakes.", a: [["Syrup",56],["Butter",22],["Whipped cream",10],["Strawberries",7],["Chocolate chips",5]] },
+
+  // Kids, Travel & Holidays, and Food & Kitchen Fast Money expansion
+  { id: 'kdfm_6', setName: 'Kids (5–12)', q: "Name something that bounces.", a: [["Ball",66],["Trampoline",18],["Kangaroo",10],["Frog",6]] },
+  { id: 'kdfm_7', setName: 'Kids (5–12)', q: "Name something you wear on your feet.", a: [["Shoes/Sneakers",52],["Socks",28],["Boots",12],["Sandals",8]] },
+  { id: 'kdfm_8', setName: 'Kids (5–12)', q: "Name something you wear when it is cold.", a: [["Coat",52],["Mittens",22],["Hat",16],["Scarf",10]] },
+  { id: 'kdfm_9', setName: 'Kids (5–12)', q: "Name something you eat with a spoon.", a: [["Cereal",40],["Ice cream",26],["Soup",22],["Yogurt",12]] },
+  { id: 'kdfm_10', setName: 'Kids (5–12)', q: "Name something that has wheels.", a: [["Car",50],["Bike",30],["Skateboard",12],["Wagon",8]] },
+  { id: 'kdfm_11', setName: 'Kids (5–12)', q: "Name something you find in a bathroom.", a: [["Toothbrush",36],["Soap",28],["Bathtub",22],["Towel",12]] },
+  { id: 'kdfm_12', setName: 'Kids (5–12)', q: "Name a shape with 4 sides.", a: [["Square",52],["Rectangle",34],["Diamond",8],["Trapezoid",6]] },
+  { id: 'kdfm_13', setName: 'Kids (5–12)', q: "Name something you use to color a picture.", a: [["Crayons",46],["Markers",30],["Colored pencils",18],["Paint",6]] },
+  { id: 'kdfm_14', setName: 'Kids (5–12)', q: "Name a day of the weekend.", a: [["Saturday",64],["Sunday",36]] },
+  { id: 'kdfm_15', setName: 'Kids (5–12)', q: "Name something bright you see in the sky.", a: [["Sun",54],["Moon",22],["Stars",16],["Rainbow",8]] },
+  { id: 'thfm_1', setName: 'Travel & Holidays', q: "Name something you take to the beach.", a: [["Towel",42],["Sunscreen",28],["Umbrella",16],["Sunglasses",14]] },
+  { id: 'thfm_2', setName: 'Travel & Holidays', q: "Name a popular snack for a long car ride.", a: [["Chips/Pretzels",36],["Crackers/Goldfish",24],["Candy",20],["Fruit",12],["Trail mix",8]] },
+  { id: 'thfm_3', setName: 'Travel & Holidays', q: "Name a type of transportation used for vacation.", a: [["Airplane",48],["Car",32],["Train",12],["Cruise ship",8]] },
+  { id: 'thfm_4', setName: 'Travel & Holidays', q: "Name something you check before leaving home on vacation.", a: [["Doors locked",42],["Stove/Oven off",22],["Windows closed",18],["Lights/Thermostat",12],["Pet food",6]] },
+  { id: 'thfm_5', setName: 'Travel & Holidays', q: "Name a summer holiday.", a: [["4th of July",68],["Memorial Day",16],["Labor Day",12],["Father's Day",4]] },
+  { id: 'thfm_6', setName: 'Travel & Holidays', q: "Name something you put in a suitcase.", a: [["Clothes",58],["Shoes",20],["Toiletries",14],["Pajamas",8]] },
+  { id: 'thfm_7', setName: 'Travel & Holidays', q: "Name a season when families usually take big vacations.", a: [["Summer",74],["Winter",14],["Spring",8],["Fall",4]] },
+  { id: 'thfm_8', setName: 'Travel & Holidays', q: "Name something you eat around a campfire.", a: [["S'mores",60],["Hot dogs",25],["Marshmallows",10],["Popcorn",5]] },
+  { id: 'thfm_9', setName: 'Travel & Holidays', q: "Name a hotel room item people often take home.", a: [["Shampoo/Soap",56],["Pen",20],["Notepad",12],["Slippers",8],["Tea bag",4]] },
+  { id: 'thfm_10', setName: 'Travel & Holidays', q: "Name something kids love doing at a hotel.", a: [["Swimming in pool",54],["Jumping on bed",26],["Free breakfast",12],["Elevator buttons",8]] },
+  { id: 'fkfm_1', setName: 'Food & Kitchen', q: "Name a flavor of pie.", a: [["Apple",44],["Pumpkin",28],["Cherry",16],["Chocolate",8]] },
+  { id: 'fkfm_2', setName: 'Food & Kitchen', q: "Name a vegetable people grow in a garden.", a: [["Tomatoes",42],["Carrots",24],["Cucumbers",18],["Peppers",10]] },
+  { id: 'fkfm_3', setName: 'Food & Kitchen', q: "Name a utensil you use to eat dinner.", a: [["Fork",60],["Spoon",24],["Knife",12],["Chopsticks",4]] },
+  { id: 'fkfm_4', setName: 'Food & Kitchen', q: "Name something you put in a sandwich.", a: [["Cheese",30],["Ham",26],["Lettuce",20],["Peanut butter",14],["Tomato",8]] },
+  { id: 'fkfm_5', setName: 'Food & Kitchen', q: "Name something you toast in a toaster.", a: [["Bread",62],["Bagel",20],["English muffin",10],["Waffle",8]] },
+  { id: 'fkfm_6', setName: 'Food & Kitchen', q: "Name a spice found in almost every kitchen.", a: [["Salt",38],["Pepper",30],["Garlic powder",14],["Cinnamon",10],["Paprika",8]] },
+  { id: 'fkfm_7', setName: 'Food & Kitchen', q: "Name a food you dip in ketchup.", a: [["French fries",64],["Hot dog",14],["Hamburger",10],["Chicken nuggets",8],["Hash browns",4]] },
+  { id: 'fkfm_8', setName: 'Food & Kitchen', q: "Name a round food.", a: [["Pizza",36],["Donut",24],["Apple/Orange",20],["Pancake",12],["Cookie",8]] },
+  { id: 'fkfm_9', setName: 'Food & Kitchen', q: "Name something you bake in an oven.", a: [["Cookies",34],["Cake",28],["Bread",18],["Pizza",12],["Pie",8]] },
+  { id: 'fkfm_10', setName: 'Food & Kitchen', q: "Name a cold drink on a hot day.", a: [["Lemonade",38],["Iced water",28],["Iced tea",18],["Soda",10],["Smoothie",6]] }
 ];
 
 // --- AUDIO ENGINE (Web Audio API, no external files) ---
@@ -3559,7 +3610,7 @@ function updateAdminCounts() {
 function populateSetFilterDropdown() {
   const sel = $('admin-main-set-filter');
   const prev = state.mainSetFilter || 'Christmas';
-  sel.innerHTML = '<option value="Christmas">Christmas (47)</option><option value="Thanksgiving">Thanksgiving (27)</option><option value="Food &amp; Kitchen">Food &amp; Kitchen (12)</option><option value="Everyday Fun">Everyday Fun (12)</option><option value="Travel &amp; Holidays">Travel &amp; Holidays (10)</option><option value="Kids (5–12)">Kids (5–12) (10)</option>';
+  sel.innerHTML = '<option value="Christmas">Christmas (47)</option><option value="Thanksgiving">Thanksgiving (27)</option><option value="Food &amp; Kitchen">Food &amp; Kitchen (12)</option><option value="Everyday Fun">Everyday Fun (12)</option><option value="Travel &amp; Holidays">Travel &amp; Holidays (15)</option><option value="Kids (5–12)">Kids (5–12) (20)</option>';
   state.customSets.forEach(cs => {
     const opt = document.createElement('option');
     opt.value = cs.name;
