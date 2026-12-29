@@ -2,7 +2,17 @@
 (function () {
   'use strict';
 
+  if (window.__wgnMenuBoot) return;
+  window.__wgnMenuBoot = true;
+
   var LIVE_HOME = 'https://woodrufffam.github.io/game-night/index.html';
+  var unloadGuards = [];
+  var nativeAdd = window.addEventListener.bind(window);
+
+  window.addEventListener = function (type, fn, opts) {
+    if (type === 'beforeunload' && typeof fn === 'function') unloadGuards.push(fn);
+    return nativeAdd(type, fn, opts);
+  };
 
   function isOffline() {
     return window.WGN_OFFLINE === true || location.protocol === 'file:';
@@ -62,8 +72,72 @@
       'white-space:nowrap!important;flex:0 0 auto!important;}' +
       'a[data-wgn-back]:hover,a[data-wgn-back]:focus-visible{background:#0d3a52!important;border-color:#ffe08a!important;color:#ffffff!important;}' +
       'a[data-wgn-back]:focus-visible{outline:3px solid #ffc20e!important;outline-offset:2px!important;}' +
-      '@media (max-width:700px){header{flex-wrap:wrap!important;}a[data-wgn-back]{align-self:flex-start!important;}}';
+      '@media (max-width:700px){header{flex-wrap:wrap!important;}a[data-wgn-back]{align-self:flex-start!important;}}' +
+      '#wgn-leave-modal{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(2,10,18,.72);}' +
+      '#wgn-leave-modal.open{display:flex;}' +
+      '#wgn-leave-card{width:min(420px,100%);background:#072238;color:#fff;border:2px solid #ffc20e;border-radius:18px;padding:22px;text-align:center;box-shadow:0 18px 40px rgba(0,0,0,.45);}' +
+      '#wgn-leave-card h2{margin:0 0 8px;font-size:1.25rem;color:#ffc20e;}' +
+      '#wgn-leave-card p{margin:0 0 16px;font-weight:700;}' +
+      '#wgn-leave-card .wgn-leave-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}' +
+      '#wgn-leave-card button{min-height:44px;padding:10px 18px;border-radius:999px;font-weight:800;cursor:pointer;}' +
+      '#wgn-leave-go{border:0;background:#ffc20e;color:#17212b;}' +
+      '#wgn-leave-stay{border:1px solid rgba(255,255,255,.35);background:#173f55;color:#fff;}';
     document.head.appendChild(style);
+  }
+
+  function gameHasProgress() {
+    var prompted = false;
+    var fake = {
+      preventDefault: function () { prompted = true; },
+      returnValue: ''
+    };
+    unloadGuards.forEach(function (fn) {
+      try { fn.call(window, fake); } catch (err) {}
+    });
+    return prompted;
+  }
+
+  function leaveToMenu(href) {
+    window.WGN_LEAVING = true;
+    try {
+      if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.close();
+    } catch (err) {}
+    location.href = href;
+  }
+
+  function ensureLeaveModal() {
+    if (document.getElementById('wgn-leave-modal')) return;
+    var modal = document.createElement('div');
+    modal.id = 'wgn-leave-modal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.innerHTML =
+      '<div id="wgn-leave-card">' +
+        '<h2>Leave this game?</h2>' +
+        '<p>Scores will be lost.</p>' +
+        '<div class="wgn-leave-actions">' +
+          '<button type="button" id="wgn-leave-go">Leave</button>' +
+          '<button type="button" id="wgn-leave-stay">Stay</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(modal);
+    document.getElementById('wgn-leave-stay').addEventListener('click', function () {
+      modal.classList.remove('open');
+    });
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) modal.classList.remove('open');
+    });
+  }
+
+  function askThenLeave(href) {
+    ensureLeaveModal();
+    var modal = document.getElementById('wgn-leave-modal');
+    modal.classList.add('open');
+    var go = document.getElementById('wgn-leave-go');
+    go.onclick = function () {
+      modal.classList.remove('open');
+      leaveToMenu(href);
+    };
   }
 
   function keepMenuReachable() {
@@ -85,17 +159,16 @@
     menu.setAttribute('data-wgn-back', '1');
     menu.classList.add('wgn-menu-btn');
     if (menu.hasAttribute('onclick')) menu.removeAttribute('onclick');
-    if (!/Back to Menu/.test(menu.textContent || '')) menu.textContent = '← Back to Menu';
-    else menu.textContent = '← Back to Menu';
+    menu.textContent = '← Back to Menu';
     menu.style.removeProperty('color');
     if (isOffline()) menu.href = LIVE_HOME;
     if (!menu.dataset.wgnBound) {
       menu.dataset.wgnBound = '1';
-      menu.addEventListener('click', function () {
-        window.WGN_LEAVING = true;
-        try {
-          if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.close();
-        } catch (err) {}
+      menu.addEventListener('click', function (e) {
+        e.preventDefault();
+        var href = menu.href;
+        if (gameHasProgress()) askThenLeave(href);
+        else leaveToMenu(href);
       });
     }
   }
