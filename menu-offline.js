@@ -48,25 +48,56 @@
     });
   }
 
+  function injectMenuStyle() {
+    if (document.getElementById('wgn-menu-style')) return;
+    var style = document.createElement('style');
+    style.id = 'wgn-menu-style';
+    style.textContent =
+      'a[data-wgn-back],a[data-wgn-back]:link,a[data-wgn-back]:visited,a[data-wgn-back]:hover,a[data-wgn-back]:active,a[data-wgn-back]:focus,a[data-wgn-back]:focus-visible{' +
+      'display:inline-flex!important;align-items:center!important;justify-content:center!important;' +
+      'min-height:44px!important;min-width:44px!important;padding:10px 16px!important;margin:0!important;' +
+      'border-radius:999px!important;border:2px solid #ffc20e!important;background:#072033!important;' +
+      'color:#ffffff!important;font-weight:800!important;font-size:0.95rem!important;line-height:1.1!important;' +
+      'text-decoration:none!important;box-shadow:0 2px 0 #041018!important;cursor:pointer!important;' +
+      'white-space:nowrap!important;flex:0 0 auto!important;}' +
+      'a[data-wgn-back]:hover,a[data-wgn-back]:focus-visible{background:#0d3a52!important;border-color:#ffe08a!important;color:#ffffff!important;}' +
+      'a[data-wgn-back]:focus-visible{outline:3px solid #ffc20e!important;outline-offset:2px!important;}' +
+      '@media (max-width:700px){header{flex-wrap:wrap!important;}a[data-wgn-back]{align-self:flex-start!important;}}';
+    document.head.appendChild(style);
+  }
+
+  function decorateMenuLink(menu) {
+    menu.setAttribute('data-wgn-back', '1');
+    menu.classList.add('wgn-menu-btn');
+    if (!/Back to Menu/.test(menu.textContent || '')) menu.textContent = '← Back to Menu';
+    else menu.textContent = '← Back to Menu';
+    menu.style.removeProperty('color');
+    if (isOffline()) menu.href = LIVE_HOME;
+    if (!menu.dataset.wgnBound) {
+      menu.dataset.wgnBound = '1';
+      menu.addEventListener('click', function () {
+        if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.close();
+      });
+    }
+  }
+
   function mountButtons() {
     applyOfflineMode();
+    injectMenuStyle();
+    var links = Array.from(document.querySelectorAll('a')).filter(function (el) {
+      return /Back to Menu/.test(el.textContent || '') || el.getAttribute('data-wgn-back') === '1';
+    });
+    links.forEach(decorateMenuLink);
+
     var host = document.querySelector('[data-wgn-menu]');
     if (!host || host.dataset.ready) return;
     host.dataset.ready = '1';
     var menuStyle = 'display:inline-flex;align-items:center;justify-content:center;margin:8px 6px;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(7,30,54,.85);color:#fff;font-weight:800;text-decoration:none;cursor:pointer;';
-    var already = Array.from(document.querySelectorAll('a,button')).some(function (el) {
-      return /Back to Menu/.test(el.textContent || '');
-    });
-    if (!already) {
+    if (!links.length) {
       var menu = document.createElement('a');
       menu.href = isOffline() ? LIVE_HOME : 'index.html';
-      menu.textContent = 'Back to Menu';
-      menu.className = host.getAttribute('data-menu-class') || 'wgn-menu-btn';
-      menu.style.cssText = menuStyle;
-      menu.setAttribute('data-wgn-back', '1');
-      menu.addEventListener('click', function () {
-        if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.close();
-      });
+      menu.textContent = '← Back to Menu';
+      decorateMenuLink(menu);
       host.appendChild(menu);
     }
     var offlineName = host.getAttribute('data-offline');
