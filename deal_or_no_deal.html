@@ -81,6 +81,7 @@
   .btn-green { background: linear-gradient(180deg, #34d399, #059669); color: #022116; box-shadow: 0 8px 22px rgba(16,185,129,0.32); }
   .btn-red { background: linear-gradient(180deg, #f87171, #dc2626); color: #ffffff; box-shadow: 0 8px 22px rgba(239,68,68,0.32); }
   .btn-ghost { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.24); color: var(--white); }
+  a.btn { text-decoration: none; }
 
   /* Game Layout */
   .banner {
@@ -274,13 +275,19 @@
   <!-- RESULT -->
   <section class="view" id="viewResult">
     <div class="result-card">
-      <div class="hero-badge" id="resBadge">Game Complete</div>
-      <h2 id="resHeading" style="font-size:clamp(1.6rem,4vw,2.4rem); font-weight:900;">Congratulations!</h2>
+      <div style="font-size:3.2rem; line-height:1; margin-bottom:8px;">🏆</div>
+      <div class="hero-badge" id="resBadge">FINAL RESULT • GAME OVER</div>
+      <h2 id="resHeading" style="font-size:clamp(1.7rem,4.4vw,2.6rem); font-weight:900; margin-bottom:6px;">Game Complete!</h2>
       <div class="result-won" id="resAmount">$0</div>
-      <p id="resDetail" style="color:#d6e7f0; font-size:1.02rem; line-height:1.5; max-width:500px; margin:0 auto 24px;"></p>
-      <div class="scores" id="finalScores"></div>
+      <p id="resDetail" style="color:#d6e7f0; font-size:1.02rem; line-height:1.55; max-width:520px; margin:0 auto 18px;"></p>
+      <div id="sessionTotalsWrap" style="display:none; margin:0 auto 22px; max-width:520px; padding:12px 16px; border-radius:14px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14);">
+        <div id="sessionTotalsLabel" style="font-size:0.74rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); margin-bottom:8px;">Running Session Totals</div>
+        <div class="scores" id="finalScores" style="margin-bottom:0;"></div>
+      </div>
       <div class="cta-row">
-        <button class="btn btn-gold" id="btnPlayAgain" type="button">Play Again</button>
+        <button class="btn btn-gold" id="btnNewGame" type="button">Start New Game (Reset Scores)</button>
+        <button class="btn btn-ghost" id="btnPlayAgain" type="button">Play Another Round (Keep Totals)</button>
+        <a class="btn btn-ghost" id="btnExitMenu" data-wgn-exit="1" href="index.html">Exit to Menu</a>
       </div>
     </div>
   </section>
@@ -397,14 +404,14 @@
   const showView = (id) => document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === id));
   const modal = (id, on) => $(id).classList.toggle("open", on);
 
-  function startGame() {
+  function startGame(resetTotals = false) {
     ensureAudio();
     const names = $("playerName").value.split(",").map((n) => n.trim()).filter(Boolean).slice(0, 4);
     if (!names.length) names.push("Contestant");
     state.mode = $("prizeMode").value;
     state.values = state.mode === "cash" ? CASH_VALUES : state.mode === "family" ? FAMILY_VALUES : PICS.map((_, i) => i + 1);
     const k = state.mode + "|" + names.join("|");
-    if (k !== key) { key = k; totals = names.map(() => ({ sum: 0, won: [] })); }
+    if (resetTotals || k !== key) { key = k; totals = names.map(() => ({ sum: 0, won: [] })); }
     state.players = names.map((name) => ({ name, num: null, result: null }));
     state.cases = shuffle(state.values).map((val, i) => ({ num: i + 1, val, opened: false }));
     Object.assign(state, { round: 0, picksLeft: PLANS[names.length][0], turn: 0, busy: false, dirty: false, queue: [] });
@@ -530,16 +537,30 @@
     state.players.forEach((p, i) => { totals[i].sum += p.result; totals[i].won.push(p.result); });
     const best = Math.max(...state.players.map((p) => p.result));
     const winners = state.players.filter((p) => p.result === best);
+    const gamesPlayed = totals[0] ? totals[0].won.length : 1;
     sfxWin(); confetti();
-    $("resBadge").textContent = "Game Complete";
-    $("resHeading").textContent = state.players.length === 1 ? "Congratulations!" : `${winners.map((p) => p.name).join(" & ")} won this round!`;
+    $("resBadge").textContent = gamesPlayed > 1 ? `GAME ${gamesPlayed} COMPLETE` : "FINAL RESULT • GAME OVER";
+    $("resHeading").textContent = state.players.length === 1
+      ? `${state.players[0].name} Finished the Game!`
+      : `${winners.map((p) => p.name).join(" & ")} ${winners.length > 1 ? "Tie for the Win!" : "Wins the Game!"}`;
     $("resAmount").textContent = fmt(best);
-    $("resDetail").innerHTML = state.players.map((p) => `${esc(p.name)} won <b>${fmt(p.result)}</b> (Case #${p.num} held ${fmt(caseOf(p).val)})`).join("<br>");
-    renderScores($("finalScores")); showView("viewResult");
+    $("resDetail").innerHTML = state.players.map((p) => {
+      const held = fmt(caseOf(p).val);
+      const dealt = p.result !== caseOf(p).val ? ` (made a deal; Case #${p.num} had ${held})` : ` (from Case #${p.num})`;
+      return `${esc(p.name)} won <b>${fmt(p.result)}</b>${dealt}`;
+    }).join("<br>");
+    const showTotals = gamesPlayed > 1;
+    $("sessionTotalsWrap").style.display = showTotals ? "block" : "none";
+    if (showTotals) {
+      $("sessionTotalsLabel").textContent = `Running Session Totals (${gamesPlayed} Games Played)`;
+      renderScores($("finalScores"));
+    }
+    showView("viewResult");
   }
 
-  $("btnStart").onclick = startGame;
-  $("btnPlayAgain").onclick = startGame;
+  $("btnStart").onclick = () => startGame(false);
+  $("btnNewGame").onclick = () => startGame(true);
+  $("btnPlayAgain").onclick = () => startGame(false);
   function goHome() {
     clearTimeout(revealTimer); state.dirty = false;
     $("revealFlash").classList.remove("show");

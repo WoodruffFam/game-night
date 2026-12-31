@@ -155,22 +155,26 @@
     if (bar && !bar.contains(link)) bar.appendChild(link);
   }
 
+  function bindLeaveLink(link) {
+    if (isOffline()) link.href = LIVE_HOME;
+    if (!link.dataset.wgnBound) {
+      link.dataset.wgnBound = '1';
+      link.addEventListener('click', function (e) {
+        e.preventDefault();
+        var href = link.href;
+        if (gameHasProgress()) askThenLeave(href);
+        else leaveToMenu(href);
+      });
+    }
+  }
+
   function decorateMenuLink(menu) {
     menu.setAttribute('data-wgn-back', '1');
     menu.classList.add('wgn-menu-btn');
     if (menu.hasAttribute('onclick')) menu.removeAttribute('onclick');
     menu.textContent = '← Back to Menu';
     menu.style.removeProperty('color');
-    if (isOffline()) menu.href = LIVE_HOME;
-    if (!menu.dataset.wgnBound) {
-      menu.dataset.wgnBound = '1';
-      menu.addEventListener('click', function (e) {
-        e.preventDefault();
-        var href = menu.href;
-        if (gameHasProgress()) askThenLeave(href);
-        else leaveToMenu(href);
-      });
-    }
+    bindLeaveLink(menu);
   }
 
   function mountButtons() {
@@ -180,6 +184,7 @@
       return /Back to Menu/.test(el.textContent || '') || el.getAttribute('data-wgn-back') === '1';
     });
     links.forEach(decorateMenuLink);
+    document.querySelectorAll('a[data-wgn-exit]').forEach(bindLeaveLink);
     keepMenuReachable();
     if (!window.__wgnMenuWatch) {
       window.__wgnMenuWatch = new MutationObserver(function () { keepMenuReachable(); });
