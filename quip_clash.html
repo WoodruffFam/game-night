@@ -9,6 +9,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="judge-qr.js"></script>
 <script src="room.js"></script>
+<script src="phone-round.js"></script>
 <style>
   :root {
     --panel: rgba(7, 30, 54, 0.92);
@@ -170,6 +171,7 @@
           </select>
         </div>
       </div>
+      <div id="phone-pace-host"></div>
       <div style="text-align:center;">
         <button class="btn btn-gold" id="btnCreateRoom" type="button">Open Room &amp; Get QR Code →</button>
       </div>
@@ -233,6 +235,7 @@
 
 <script>
 (() => {
+  if (window.PhoneRound) PhoneRound.mount(document.getElementById("phone-pace-host"));
   const PROMPTS = {
     family: [
       { t: "The worst flavor of ice cream ever invented", k: ["Broccoli Swirl", "Soggy Sock", "Pickles & Garlic", "Homework Crunch"] },
@@ -390,12 +393,33 @@
     $(id).classList.add("active");
   }
 
+  function hostPlayers() {
+    return Object.keys((latestRoom && latestRoom.players) || {}).map((id) => ({ id, name: latestRoom.players[id].name }));
+  }
+  function armHost(roundKey, onContinue, typing) {
+    PhoneRound.show({
+      code: roomCode,
+      roundKey,
+      players: hostPlayers(),
+      typing: typing !== false,
+      onContinue
+    });
+  }
   function startTimer(endsAt, onDone) {
     if (timerInt) clearInterval(timerInt);
+    if (!endsAt) { $("timerNum").textContent = "∞"; return; }
     function tick() {
       const s = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
       $("timerNum").textContent = s;
-      if (s <= 0) { clearInterval(timerInt); timerInt = null; if (onDone) onDone(); }
+      if (s <= 0) {
+        clearInterval(timerInt); timerInt = null;
+        PhoneRound.timeUp({
+          code: roomCode,
+          roundKey: `r${currentRound}`,
+          players: hostPlayers(),
+          onContinue: onDone
+        });
+      }
     }
     tick();
     timerInt = setInterval(tick, 400);
@@ -409,7 +433,7 @@
   function startPromptRound() {
     currentRound += 1;
     curPrompt = takeUnused("quip_clash", $("packSelect").value, PROMPTS[$("packSelect").value], (it) => normItem(it.t), 1)[0];
-    const endsAt = Date.now() + 60000;
+    const endsAt = PhoneRound.endsAt(60);
     const rKey = `r${currentRound}`;
     $("roundLabel").textContent = `Round ${currentRound} of ${totalRounds}`;
     $("promptText").textContent = curPrompt.t;
@@ -431,10 +455,13 @@
       $("btnNextPhase").disabled = false;
     });
     startTimer(endsAt, () => { if (latestRoom && latestRoom.phase === "PROMPT") moveToVoting(); });
+    $("btnNextPhase").textContent = "Everyone's done / Continue";
+    armHost(`r${currentRound}`, () => { if (latestRoom && latestRoom.phase === "PROMPT") moveToVoting(); }, true);
     showView("viewPlay");
   }
 
   function moveToVoting() {
+    PhoneRound.hide();
     if (!latestRoom || latestRoom.phase !== "PROMPT") return;
     phaseBusy = true; $("btnNextPhase").disabled = true;
     if (timerInt) { clearInterval(timerInt); timerInt = null; }
@@ -452,10 +479,10 @@
       revealResults(options, {});
       return;
     }
-    const endsAt = Date.now() + 30000;
+    const endsAt = PhoneRound.endsAt(30);
     if (latestRoom) latestRoom.phase = "VOTE";
     Room.setPhase(roomCode, "VOTE", { voteOptions: options, timerEndsAt: endsAt }).then(() => {
-      $("btnNextPhase").textContent = "Reveal Results →";
+      $("btnNextPhase").textContent = "Everyone's done / Continue";
     }).finally(() => {
       phaseBusy = false;
       $("btnNextPhase").disabled = false;
@@ -463,9 +490,12 @@
     $("ansGrid").style.display = "grid";
     $("ansGrid").innerHTML = options.map((o) => `<div class="ans-card"><div class="ans-text">${esc(o.text)}</div></div>`).join("");
     startTimer(endsAt, () => { if (latestRoom && latestRoom.phase === "VOTE") computeAndReveal(); });
+    $("btnNextPhase").textContent = "Everyone's done / Continue";
+    armHost(`r${currentRound}`, () => { if (latestRoom && latestRoom.phase === "VOTE") computeAndReveal(); }, false);
   }
 
   function computeAndReveal() {
+    PhoneRound.hide();
     if (!latestRoom || latestRoom.phase !== "VOTE") {
       phaseBusy = false; $("btnNextPhase").disabled = false; return;
     }

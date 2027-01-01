@@ -9,6 +9,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="judge-qr.js"></script>
 <script src="room.js"></script>
+<script src="phone-round.js"></script>
 <style>
   :root {
     --panel: rgba(7, 30, 54, 0.92);
@@ -84,6 +85,7 @@
           <option value="kids">Kids (5–12)</option>
         </select>
       </div>
+      <div id="phone-pace-host"></div>
       <button class="btn btn-gold" id="btnCreate" type="button">Open Drawing Room &amp; Get QR →</button>
     </div>
   </main>
@@ -259,18 +261,29 @@
   let chosenPack = "family";
   function packPrompts() { return PROMPTS[chosenPack] || PROMPTS.family; }
   const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+  if (window.PhoneRound) PhoneRound.mount(document.getElementById("phone-pace-host"));
 
   let roomCode = null, unsub = null, latestRoom = null, timerInt = null;
   let secretByPlayer = {}, drawOrder = [], drawIdx = 0, phaseBusy = false, dirty = false, galleryStarted = false;
 
   const showView = (id) => document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === id));
 
+  function hostPlayers() {
+    return Object.keys((latestRoom && latestRoom.players) || {}).map((id) => ({ id, name: latestRoom.players[id].name }));
+  }
+  function armHost(roundKey, onContinue, typing) {
+    PhoneRound.show({ code: roomCode, roundKey, players: hostPlayers(), typing: typing !== false, onContinue });
+  }
   function startTimer(endsAt, onDone) {
     if (timerInt) clearInterval(timerInt);
+    if (!endsAt) { $("timerNum").textContent = "∞"; return; }
     function tick() {
       const s = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
       $("timerNum").textContent = s;
-      if (s <= 0) { clearInterval(timerInt); timerInt = null; if (onDone) onDone(); }
+      if (s <= 0) {
+        clearInterval(timerInt); timerInt = null;
+        PhoneRound.timeUp({ code: roomCode, roundKey: `r${Math.max(1, drawIdx + 2)}`, players: hostPlayers(), typing: latestRoom && latestRoom.phase === "PROMPT", onContinue: onDone });
+      }
     }
     tick(); timerInt = setInterval(tick, 400);
   }
@@ -286,7 +299,7 @@
     secretByPlayer = {};
     galleryStarted = false;
     players.forEach((pid, i) => { secretByPlayer[pid] = pool[i % pool.length]; });
-    const endsAt = Date.now() + 60000;
+    const endsAt = PhoneRound.endsAt(60);
     $("drawingImg").style.display = "none";
     $("ansGrid").style.display = "none";
     $("stageLabel").textContent = "Drawing Phase";
@@ -297,11 +310,14 @@
     if (latestRoom) latestRoom.phase = "DRAW";
     Room.setPhase(roomCode, "DRAW", { round: 1, secretPrompts: secretByPlayer, timerEndsAt: endsAt, artistId: null })
       .finally(() => { phaseBusy = false; $("btnNext").disabled = false; });
-    startTimer(endsAt, () => { if (latestRoom && !galleryStarted) setTimeout(() => { if (roomCode) beginGallery(); }, 3000); });
+    startTimer(endsAt, () => { if (latestRoom && !galleryStarted) beginGallery(); });
+    $("btnNext").textContent = "Everyone's done / Continue";
+    armHost("r1", () => { if (latestRoom && !galleryStarted) beginGallery(); }, false);
     showView("viewPlay");
   }
 
   function beginGallery() {
+    PhoneRound.hide();
     if (galleryStarted) return;
     galleryStarted = true;
     const drawings = (latestRoom && latestRoom.drawings && latestRoom.drawings.r1) || {};
@@ -325,7 +341,7 @@
       else showFinal();
       return;
     }
-    const endsAt = Date.now() + 45000;
+    const endsAt = PhoneRound.endsAt(45);
     $("drawingImg").src = imgData;
     $("drawingImg").style.display = "block";
     $("ansGrid").style.display = "none";
@@ -344,9 +360,12 @@
       .then(() => { $("btnNext").textContent = "Move to Voting →"; })
       .finally(() => { phaseBusy = false; $("btnNext").disabled = false; });
     startTimer(endsAt, () => { if (latestRoom && latestRoom.phase === "PROMPT") moveToVoting(); });
+    $("btnNext").textContent = "Everyone's done / Continue";
+    armHost(`r${drawIdx + 2}`, () => { if (latestRoom && latestRoom.phase === "PROMPT") moveToVoting(); }, true);
   }
 
   function moveToVoting() {
+    PhoneRound.hide();
     if (!latestRoom || latestRoom.phase !== "PROMPT") return;
     phaseBusy = true; $("btnNext").disabled = true;
     if (timerInt) { clearInterval(timerInt); timerInt = null; }
@@ -365,7 +384,7 @@
       if (same) same.authors.push(o.playerId); else merged.push({ playerId: o.playerId, text: o.text, authors: [o.playerId] });
     });
     const shuffled = shuffle(merged);
-    const endsAt = Date.now() + 30000;
+    const endsAt = PhoneRound.endsAt(30);
     latestRoom.phase = "VOTE";
     Room.setPhase(roomCode, "VOTE", { voteOptions: shuffled, timerEndsAt: endsAt })
       .then(() => { $("btnNext").textContent = "Reveal Title & Artist →"; })
@@ -374,6 +393,8 @@
     $("ansGrid").innerHTML = shuffled.map((o) => `<div class="ans-card"><strong>${esc(o.text)}</strong></div>`).join("");
     $("stageTitle").textContent = "Vote on your phone for the REAL title!";
     startTimer(endsAt, () => { if (latestRoom && latestRoom.phase === "VOTE") revealDrawing(); });
+    $("btnNext").textContent = "Everyone's done / Continue";
+    armHost(`r${drawIdx + 2}`, () => { if (latestRoom && latestRoom.phase === "VOTE") revealDrawing(); }, false);
   }
 
   function revealDrawing() {

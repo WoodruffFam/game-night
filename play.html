@@ -437,10 +437,7 @@
         drawSession = session;
         wipeCanvas();
         clearTimeout(autoSend);
-        autoSend = setTimeout(() => {
-          const sent = curRoom && curRoom.drawings && curRoom.drawings[rKey] && curRoom.drawings[rKey][my.playerId];
-          if (curRoom && curRoom.phase === "DRAW" && hasInk && !sent && my.playerId) $("btnSubmitDraw").click();
-        }, Math.max(0, (room.timerEndsAt || 0) - Date.now() - 1500));
+        autoSend = null;
       }
       const myDraw = room.drawings && room.drawings[rKey] && room.drawings[rKey][my.playerId];
       const secret = (room.secretPrompts && room.secretPrompts[my.playerId]) || "Something silly!";

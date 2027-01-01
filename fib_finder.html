@@ -9,6 +9,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="judge-qr.js"></script>
 <script src="room.js"></script>
+<script src="phone-round.js"></script>
 <style>
   :root {
     --panel: rgba(7, 30, 54, 0.92);
@@ -103,6 +104,7 @@
           </select>
         </div>
       </div>
+      <div id="phone-pace-host"></div>
       <div style="text-align:center;">
         <button class="btn btn-gold" id="btnCreate" type="button">Open Room &amp; Get QR Code →</button>
       </div>
@@ -275,18 +277,29 @@
     return picked;
   }
   const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+  if (window.PhoneRound) PhoneRound.mount(document.getElementById("phone-pace-host"));
 
   let roomCode = null, unsub = null, latestRoom = null, timerInt = null;
   let deck = [], totalRounds = 5, curRound = 0, curQ = null, phaseBusy = false, dirty = false;
 
   const showView = (id) => document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === id));
 
+  function hostPlayers() {
+    return Object.keys((latestRoom && latestRoom.players) || {}).map((id) => ({ id, name: latestRoom.players[id].name }));
+  }
+  function armHost(roundKey, onContinue, typing) {
+    PhoneRound.show({ code: roomCode, roundKey, players: hostPlayers(), typing: typing !== false, onContinue });
+  }
   function startTimer(endsAt, onDone) {
     if (timerInt) clearInterval(timerInt);
+    if (!endsAt) { $("timerNum").textContent = "∞"; return; }
     function tick() {
       const s = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
       $("timerNum").textContent = s;
-      if (s <= 0) { clearInterval(timerInt); timerInt = null; if (onDone) onDone(); }
+      if (s <= 0) {
+        clearInterval(timerInt); timerInt = null;
+        PhoneRound.timeUp({ code: roomCode, roundKey: `r${curRound}`, players: hostPlayers(), onContinue: onDone });
+      }
     }
     tick(); timerInt = setInterval(tick, 400);
   }
@@ -300,7 +313,7 @@
     curRound += 1;
     curQ = takeUnused("fib_finder", $("packSelect").value, QUESTIONS[$("packSelect").value], (it) => normItem(it.q), 1)[0];
     const rKey = `r${curRound}`;
-    const endsAt = Date.now() + 60000;
+    const endsAt = PhoneRound.endsAt(60);
     $("roundLabel").textContent = `Round ${curRound} of ${totalRounds}`;
     $("promptText").textContent = curQ.q;
     $("ansGrid").style.display = "none";
@@ -312,10 +325,13 @@
       .then(() => Room.setPhase(roomCode, "PROMPT", { round: curRound, prompt: { text: curQ.q }, kidChoices: curQ.k, voteOptions: [], timerEndsAt: endsAt }))
       .finally(() => { phaseBusy = false; $("btnNext").disabled = false; });
     startTimer(endsAt, () => { if (latestRoom && latestRoom.phase === "PROMPT") moveToVoting(); });
+    $("btnNext").textContent = "Everyone's done / Continue";
+    armHost(`r${curRound}`, () => { if (latestRoom && latestRoom.phase === "PROMPT") moveToVoting(); }, true);
     showView("viewPlay");
   }
 
   function moveToVoting() {
+    PhoneRound.hide();
     if (!latestRoom || latestRoom.phase !== "PROMPT") return;
     phaseBusy = true; $("btnNext").disabled = true;
     if (timerInt) { clearInterval(timerInt); timerInt = null; }
@@ -333,7 +349,7 @@
       if (same) same.authors.push(o.playerId); else merged.push({ playerId: o.playerId, text: o.text, authors: [o.playerId] });
     });
     const shuffled = shuffle(merged);
-    const endsAt = Date.now() + 30000;
+    const endsAt = PhoneRound.endsAt(30);
     latestRoom.phase = "VOTE";
     Room.setPhase(roomCode, "VOTE", { voteOptions: shuffled, timerEndsAt: endsAt })
       .then(() => { $("btnNext").textContent = "Reveal the Truth →"; })
@@ -341,9 +357,12 @@
     $("ansGrid").style.display = "grid";
     $("ansGrid").innerHTML = shuffled.map((o) => `<div class="ans-card"><div class="ans-text">${esc(o.text)}</div></div>`).join("");
     startTimer(endsAt, () => { if (latestRoom && latestRoom.phase === "VOTE") revealTruth(); });
+    $("btnNext").textContent = "Everyone's done / Continue";
+    armHost(`r${curRound}`, () => { if (latestRoom && latestRoom.phase === "VOTE") revealTruth(); }, false);
   }
 
   function revealTruth() {
+    PhoneRound.hide();
     if (!latestRoom || latestRoom.phase !== "VOTE") { phaseBusy = false; $("btnNext").disabled = false; return; }
     phaseBusy = true; $("btnNext").disabled = true;
     latestRoom.phase = "RESULTS";
