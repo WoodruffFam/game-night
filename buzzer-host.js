@@ -20,8 +20,15 @@
     started: false,
     answerTimer: null,
     reviewTimer: null,
-    reviewApply: null
+    reviewApply: null,
+    hostTick: null,
+    hostEndsAt: 0,
+    hostTimedOut: false,
+    hostOpen: false,
+    answerClosed: false
   };
+
+  var ANSWER_KEY = 'wgn_answer_time';
 
   function joinUrl(code) {
     return new URL('play.html?room=' + encodeURIComponent(code), location.href).href;
@@ -90,6 +97,63 @@
     document.body.appendChild(review);
     document.getElementById('btn-buzz-accept').addEventListener('click', function () { BuzzerHost.finishReview(true); });
     document.getElementById('btn-buzz-reject').addEventListener('click', function () { BuzzerHost.finishReview(false); });
+
+    var host = document.createElement('div');
+    host.id = 'buzz-host-panel';
+    host.setAttribute('data-online-only', '');
+    host.style.cssText = 'display:none;position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:76;width:min(760px,94vw);background:#071828;color:#fff;border:3px solid #ffc20e;border-radius:20px;padding:16px 18px 18px;text-align:center;box-shadow:0 18px 40px rgba(0,0,0,.5);';
+    host.innerHTML =
+      '<div data-host-name style="font-size:clamp(1.2rem,3vw,1.7rem);font-weight:900;color:#ffc20e;"></div>' +
+      '<div data-host-clock style="font-size:clamp(2.4rem,7vw,4.2rem);font-weight:900;line-height:1;margin:6px 0 8px;">30</div>' +
+      '<div data-host-status style="font-weight:800;margin-bottom:10px;min-height:1.2em;"></div>' +
+      '<form data-host-form autocomplete="off" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">' +
+        '<input data-host-input type="text" maxlength="120" placeholder="Type what they said" aria-label="Type what they said" style="flex:1 1 240px;min-width:0;padding:14px 16px;border-radius:12px;border:2px solid #ffc20e;background:#041526;color:#fff;font-size:1.15rem;font-weight:800;">' +
+        '<button type="submit" style="padding:14px 18px;border:0;border-radius:12px;font-weight:900;background:#ffc20e;color:#17212b;cursor:pointer;">Check</button>' +
+      '</form>' +
+      '<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:12px;">' +
+        '<button type="button" id="btn-host-correct" style="min-width:150px;padding:16px 22px;border:0;border-radius:14px;font-size:1.2rem;font-weight:900;background:#10b981;color:#042016;cursor:pointer;">Correct</button>' +
+        '<button type="button" id="btn-host-wrong" style="min-width:150px;padding:16px 22px;border:0;border-radius:14px;font-size:1.2rem;font-weight:900;background:#ef4444;color:#fff;cursor:pointer;">Wrong</button>' +
+      '</div>';
+    document.body.appendChild(host);
+    var input = host.querySelector('[data-host-input]');
+    input.addEventListener('keydown', function (e) { e.stopPropagation(); });
+    input.addEventListener('keyup', function (e) { e.stopPropagation(); });
+    host.querySelector('[data-host-form]').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var text = input.value.trim();
+      if (!text || !state.hostOpen || state.answerClosed) return;
+      var fn = state.hostTyped;
+      BuzzerHost.closeHostJudge();
+      if (fn) fn(text);
+    });
+    document.getElementById('btn-host-correct').addEventListener('click', function () {
+      if (!state.hostOpen || state.answerClosed) return;
+      var fn = state.hostCorrect;
+      BuzzerHost.closeHostJudge();
+      if (fn) fn();
+    });
+    document.getElementById('btn-host-wrong').addEventListener('click', function () {
+      if (!state.hostOpen || state.answerClosed) return;
+      var fn = state.hostWrong;
+      BuzzerHost.closeHostJudge();
+      if (fn) fn();
+    });
+  }
+
+  function paintHostClock() {
+    var box = document.getElementById('buzz-host-panel');
+    if (!box) return;
+    var clock = box.querySelector('[data-host-clock]');
+    if (state.hostTimedOut) {
+      clock.textContent = '0';
+      return;
+    }
+    if (!state.hostEndsAt) {
+      clock.textContent = 'No limit';
+      return;
+    }
+    var left = Math.max(0, Math.ceil((state.hostEndsAt - Date.now()) / 1000));
+    clock.textContent = String(left);
   }
 
   function paint() {
@@ -127,6 +191,10 @@
           state.room = room;
           paint();
           var buzz = room.buzz || {};
+          if (buzz.id && buzz.id !== state.seenBuzzId) {
+            state.seenBuzzId = buzz.id;
+            state.lastWinner = null;
+          }
           if (buzz.winnerId && buzz.winnerId !== state.lastWinner) {
             state.lastWinner = buzz.winnerId;
             var player = (room.players && room.players[buzz.winnerId]) || {};
@@ -139,7 +207,12 @@
           var answer = room.answer;
           if (answer && answer.ts && answer.ts !== state.lastAnswerTs) {
             state.lastAnswerTs = answer.ts;
-            if (state.answerHandler) state.answerHandler(answer);
+            if (!state.answerClosed) {
+              state.answerClosed = true;
+              BuzzerHost.clearAnswerTimer();
+              BuzzerHost.closeHostJudge();
+              if (state.answerHandler) state.answerHandler(answer);
+            }
           }
           var wager = room.wager;
           if (wager && wager.ts && wager.ts !== state.lastWagerTs) {
@@ -221,15 +294,54 @@
       return null;
     },
 
+    answerChoice: function () {
+      try {
+        var v = localStorage.getItem(ANSWER_KEY);
+        if (v === '15' || v === '30' || v === '60' || v === '0') return Number(v);
+      } catch (e) {}
+      return 30;
+    },
+
+    setAnswerChoice: function (value) {
+      var n = Number(value);
+      if (n !== 15 && n !== 30 && n !== 60 && n !== 0) n = 30;
+      try { localStorage.setItem(ANSWER_KEY, String(n)); } catch (e) {}
+      return n;
+    },
+
+    secondsFor: function (kind) {
+      var choice = BuzzerHost.answerChoice();
+      if (choice === 0) return 0;
+      if (kind === 'dd') return 45;
+      if (kind === 'final') return 60;
+      return choice;
+    },
+
+    mountAnswerChoice: function (anchor) {
+      if (!anchor || document.getElementById('answer-time-select')) return;
+      var wrap = document.createElement('label');
+      wrap.setAttribute('data-online-only', '');
+      wrap.style.cssText = 'display:block;margin-top:8px;font-weight:800;';
+      wrap.innerHTML = 'Answer time: <select id="answer-time-select" style="margin-left:6px;padding:6px 8px;border-radius:8px;font-weight:800;">' +
+        '<option value="15">15 s</option><option value="30" selected>30 s</option><option value="60">60 s</option><option value="0">No limit</option></select>';
+      anchor.appendChild(wrap);
+      var sel = document.getElementById('answer-time-select');
+      sel.value = String(BuzzerHost.answerChoice());
+      sel.addEventListener('change', function () { BuzzerHost.setAnswerChoice(sel.value); });
+    },
+
     beginAnswer: function (opts) {
       if (!state.on || !state.code) return Promise.resolve();
       opts = opts || {};
       BuzzerHost.clearAnswerTimer();
       BuzzerHost.hideReview();
       state.lastAnswerTs = 0;
-      var seconds = Number(opts.seconds) || 5;
-      var ends = Date.now() + seconds * 1000;
+      state.answerClosed = false;
+      var seconds = opts.seconds == null ? BuzzerHost.secondsFor('buzz') : Number(opts.seconds);
+      if (!Number.isFinite(seconds) || seconds < 0) seconds = 30;
+      var ends = seconds > 0 ? Date.now() + seconds * 1000 : 0;
       var phase = opts.phase || 'BUZZ_ANSWER';
+      state.hostEndsAt = ends;
       return Room.openAnswer(state.code, {
         phase: phase,
         timerEndsAt: ends,
@@ -238,6 +350,8 @@
         wagerMax: opts.wagerMax == null ? null : opts.wagerMax,
         answer: null
       }).then(function () {
+        paintHostClock();
+        if (!seconds) return;
         state.answerTimer = setTimeout(function () {
           state.answerTimer = null;
           var room = state.room || {};
@@ -246,9 +360,64 @@
             return;
           }
           if (room.answer && room.answer.ts) return;
+          if (state.answerClosed) return;
           if (state.timeoutHandler) state.timeoutHandler();
         }, seconds * 1000 + 250);
       });
+    },
+
+    showHostJudge: function (opts) {
+      if (!state.on) return;
+      ensureUi();
+      opts = opts || {};
+      state.hostOpen = true;
+      state.hostTimedOut = false;
+      state.answerClosed = false;
+      state.hostTyped = opts.onTyped || null;
+      state.hostCorrect = opts.onCorrect || null;
+      state.hostWrong = opts.onWrong || null;
+      var box = document.getElementById('buzz-host-panel');
+      box.querySelector('[data-host-name]').textContent = (opts.name || 'Player') + ' buzzed in';
+      box.querySelector('[data-host-status]').textContent = 'Host can type the spoken answer, or tap Correct or Wrong.';
+      box.querySelector('[data-host-input]').value = '';
+      box.style.display = 'block';
+      paintHostClock();
+      if (state.hostTick) clearInterval(state.hostTick);
+      state.hostTick = setInterval(paintHostClock, 250);
+      setTimeout(function () {
+        var input = box.querySelector('[data-host-input]');
+        if (input && state.hostOpen) {
+          input.focus();
+          try { input.focus({ preventScroll: true }); } catch (e) {}
+        }
+      }, 40);
+    },
+
+    hostDecides: function () {
+      var box = document.getElementById('buzz-host-panel');
+      if (!box || !state.hostOpen) return;
+      box.querySelector('[data-host-status]').textContent = "Time's up - host decides";
+      state.hostTimedOut = true;
+      state.hostEndsAt = 0;
+      box.querySelector('[data-host-clock]').textContent = '0';
+    },
+
+    closeHostJudge: function () {
+      state.hostOpen = false;
+      state.hostTyped = null;
+      state.hostCorrect = null;
+      state.hostWrong = null;
+      if (state.hostTick) { clearInterval(state.hostTick); state.hostTick = null; }
+      var box = document.getElementById('buzz-host-panel');
+      if (box) box.style.display = 'none';
+    },
+
+    closeAnswer: function () {
+      state.answerClosed = true;
+      BuzzerHost.clearAnswerTimer();
+      BuzzerHost.closeHostJudge();
+      if (!state.on || !state.code) return Promise.resolve();
+      return Room.setPhase(state.code, 'BUZZ_WAIT', { timerEndsAt: 0 });
     },
 
     onTimeout: function (fn) { state.timeoutHandler = fn; },
@@ -300,8 +469,9 @@
       if (!state.on || !state.code) return Promise.resolve();
       BuzzerHost.clearAnswerTimer();
       BuzzerHost.hideReview();
+      BuzzerHost.closeHostJudge();
+      state.answerClosed = false;
       state.buzzSeq += 1;
-      state.lastWinner = null;
       state.lastAnswerTs = 0;
       return Room.clearAnswer(state.code).then(function () {
         return Room.openBuzz(state.code, 'b' + state.buzzSeq);
@@ -320,6 +490,7 @@
       if (state.unsub) { state.unsub(); state.unsub = null; }
       BuzzerHost.clearAnswerTimer();
       BuzzerHost.hideReview();
+      BuzzerHost.closeHostJudge();
       state.on = false;
       state.code = null;
       state.url = '';

@@ -1360,6 +1360,7 @@ Feud</h1>
       <div data-online-only style="width:100%;margin-top:8px;text-align:center;">
         <button type="button" id="phone-buzzers" aria-pressed="false" style="padding:12px 18px;border-radius:14px;border:2px solid #ffc20e;background:#072033;color:#ffc20e;font-weight:900;cursor:pointer;">📱 Use Phone Buzzers</button>
         <div style="margin-top:6px;font-size:0.86rem;font-weight:700;opacity:.85;">Players buzz in from their own phones</div>
+        <div id="answer-time-host"></div>
       </div>
       <button id="btn-start-game" class="btn-start">START TV SHOW (4 Qs)</button>
       <button id="btn-open-fast-title" class="btn-secondary">Fast Money Round</button>
@@ -3124,10 +3125,20 @@ function armFeudPhoneAnswer() {
   const start = () => {
     BuzzerHost.onTimeout(() => {
       if (state.phase === 'faceoff' && state.faceoffBuzzer !== null && !BuzzerHost.reviewing()) {
-        applyFeudPhoneGuess(' ', -1);
+        BuzzerHost.hostDecides();
       }
     });
-    BuzzerHost.beginAnswer({ seconds: 8, phase: 'BUZZ_ANSWER', prompt: 'Face-off answer' });
+    BuzzerHost.beginAnswer({ seconds: BuzzerHost.secondsFor('buzz'), phase: 'BUZZ_ANSWER', prompt: 'Face-off answer' });
+    const teamNow = state.faceoffBuzzer;
+    BuzzerHost.showHostJudge({
+      name: teamNow ? teamLabel(teamNow) : 'Player',
+      onTyped: (text) => {
+        const matchIdx = feudPhoneMatchIndex(text);
+        applyFeudPhoneGuess(text, matchIdx);
+      },
+      onCorrect: () => showToast('Tap the matching answer tile.'),
+      onWrong: () => applyFeudPhoneGuess(' ', -1)
+    });
   };
   setTimeout(() => {
     if (actor) BuzzerHost.setActor(actor).then(start);
@@ -3554,6 +3565,8 @@ $('btn-over-new').addEventListener('click', () => {
 
 // Keyboard shortcuts on game screen
 document.addEventListener('keydown', (e) => {
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
   if ($('screen-faceoff').classList.contains('active')) {
     if (e.code === 'Space' && faceoffPrepMode) {
       e.preventDefault();
@@ -4913,6 +4926,7 @@ if ($('btn-swap-q')) {
   });
 }
 
+if (window.BuzzerHost && $('answer-time-host')) BuzzerHost.mountAnswerChoice($('answer-time-host'));
 window.addEventListener('beforeunload', e => {
   if (window.WGN_LEAVING) return;
   if (state.t1Score || state.t2Score) { e.preventDefault(); e.returnValue = ''; }

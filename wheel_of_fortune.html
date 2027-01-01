@@ -1003,6 +1003,7 @@
       <div data-online-only style="width:100%;margin-top:8px;text-align:center;">
         <button type="button" id="phone-buzzers" aria-pressed="false" style="padding:12px 18px;border-radius:14px;border:2px solid #ffc20e;background:#072033;color:#ffc20e;font-weight:900;cursor:pointer;">📱 Use Phone Buzzers</button>
         <div style="margin-top:6px;font-size:0.86rem;font-weight:700;opacity:.85;">Players buzz in from their own phones</div>
+        <div id="answer-time-host"></div>
       </div>
       <button id="btn-start-game" class="btn-start">START GAME</button>
       <button id="btn-open-admin-title" class="btn-secondary">Admin Panel</button>
@@ -2503,9 +2504,24 @@ function wheelPhoneMatch(guess) {
 function armWheelPhoneAnswer() {
   if (!(window.BuzzerHost && BuzzerHost.isOn())) return;
   BuzzerHost.onTimeout(() => {
-    if (state.tuPhase === 'buzzed' && !BuzzerHost.reviewing()) handleTossUpMiss();
+    if (state.tuPhase === 'buzzed' && !BuzzerHost.reviewing()) BuzzerHost.hostDecides();
   });
-  BuzzerHost.beginAnswer({ seconds: 10, phase: 'BUZZ_ANSWER', prompt: 'Solve the toss-up' });
+  BuzzerHost.beginAnswer({ seconds: BuzzerHost.secondsFor('buzz'), phase: 'BUZZ_ANSWER', prompt: 'Solve the toss-up' });
+  const who = state.players[state.tuBuzzedPlayer];
+  BuzzerHost.showHostJudge({
+    name: who ? who.name : 'Player',
+    onTyped: (text) => {
+      if (wheelPhoneMatch(text)) {
+        $('tu-solve-input').value = state.tuPuzzle.puzzle;
+        $('tu-solve-form').requestSubmit();
+      } else handleTossUpMiss();
+    },
+    onCorrect: () => {
+      $('tu-solve-input').value = state.tuPuzzle.puzzle;
+      $('tu-solve-form').requestSubmit();
+    },
+    onWrong: () => handleTossUpMiss()
+  });
 }
 
 function onWheelPhoneAnswer(answer) {
@@ -3247,6 +3263,7 @@ applyTitleAndNames();
 renderAdminCustomList();
 renderHostKeyTable();
 drawWheel();
+if (window.BuzzerHost && $('answer-time-host')) BuzzerHost.mountAnswerChoice($('answer-time-host'));
 </script>
 
 </body>

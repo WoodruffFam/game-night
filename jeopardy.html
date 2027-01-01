@@ -988,6 +988,7 @@
       <div data-online-only style="width:100%;margin-top:8px;text-align:center;">
         <button type="button" id="phone-buzzers" aria-pressed="false" style="padding:12px 18px;border-radius:14px;border:2px solid #ffc20e;background:#072033;color:#ffc20e;font-weight:900;cursor:pointer;">📱 Use Phone Buzzers</button>
         <div style="margin-top:6px;font-size:0.86rem;font-weight:700;opacity:.85;">Players buzz in from their own phones</div>
+        <div id="answer-time-host"></div>
       </div>
       <button type="button" id="btn-start-game" class="btn-start">START JEOPARDY!</button>
       <button type="button" id="btn-open-admin-title" class="btn-secondary">Admin Panel</button>
@@ -5305,9 +5306,28 @@ function hostTookClueJudge() {
 function armJeopardyPhoneAnswer(seconds, phase) {
   if (!(window.BuzzerHost && BuzzerHost.isOn())) return;
   BuzzerHost.onTimeout(() => {
-    if (state.cluePhase === 'buzzed' || state.cluePhase === 'dd_clue') handleClueAnswerSubmit(false);
+    if (state.cluePhase === 'buzzed' || state.cluePhase === 'dd_clue') BuzzerHost.hostDecides();
   });
   BuzzerHost.beginAnswer({ seconds: seconds, phase: phase || 'BUZZ_ANSWER', prompt: 'Answer in the form of a question if you can.' });
+}
+
+function showJeopardyHostJudge() {
+  if (!(window.BuzzerHost && BuzzerHost.isOn())) return;
+  const isDD = state.cluePhase === 'dd_clue';
+  const pIdx = isDD ? state.boardControl : state.buzzedPlayer;
+  const p = state.players[pIdx];
+  if (!p) return;
+  BuzzerHost.showHostJudge({
+    name: p.name,
+    onTyped: (text) => {
+      const ac = state.activeClue;
+      if (!ac) return;
+      $('answer-input').value = text;
+      handleClueAnswerSubmit(checkPhoneAnswerMatch(text, ac.clue.a, ac.clue.al));
+    },
+    onCorrect: () => handleClueAnswerSubmit(true),
+    onWrong: () => handleClueAnswerSubmit(false)
+  });
 }
 
 function onJeopardyPhoneWager(wager) {
@@ -5879,11 +5899,13 @@ function renderClueScreen() {
     meta.textContent = `DAILY DOUBLE • ${ac.catName} • Wager: ${fmtMoney(ac.wager)}`;
     big.textContent = ac.clue.c;
     sub.textContent = `${p.name}'s clue — type answer and press Enter (or use host override).`;
-    ansForm.style.display = 'flex';
-    $('answer-input').placeholder = `${p.name}'s response (What is...)`;
+    if (!(window.BuzzerHost && BuzzerHost.isOn())) {
+      ansForm.style.display = 'flex';
+      $('answer-input').placeholder = `${p.name}'s response (What is...)`;
+      setTimeout(() => { if ($('answer-input')) $('answer-input').focus(); }, 60);
+    }
     nobodyBtn.style.display = 'inline-block';
     pads.style.display = 'none';
-    setTimeout(() => { if ($('answer-input')) $('answer-input').focus(); }, 60);
     return;
   }
 
@@ -5907,10 +5929,12 @@ function renderClueScreen() {
     meta.textContent = `${ac.catName} • ${fmtMoney(ac.value)}`;
     big.textContent = ac.clue.c;
     sub.textContent = `${p.name} buzzed in! Enter response below.`;
-    ansForm.style.display = 'flex';
-    $('answer-input').placeholder = `${p.name}'s response (What is...)`;
+    if (!(window.BuzzerHost && BuzzerHost.isOn())) {
+      ansForm.style.display = 'flex';
+      $('answer-input').placeholder = `${p.name}'s response (What is...)`;
+      setTimeout(() => { if ($('answer-input')) $('answer-input').focus(); }, 50);
+    }
     nobodyBtn.style.display = 'inline-block';
-    setTimeout(() => { if ($('answer-input')) $('answer-input').focus(); }, 50);
   } else if (state.cluePhase === 'resolved') {
     meta.textContent = `${ac.catName} • ${fmtMoney(ac.value)}`;
     big.textContent = ac.clue.c;
@@ -5965,7 +5989,10 @@ function triggerBuzz(playerIdx) {
   if (state.cluePhase !== 'live') return;
   if (playerIdx >= state.playerCount || state.lockedOut.has(playerIdx)) return;
   if (window.BuzzerHost && BuzzerHost.isOn()) {
-    BuzzerHost.lock().then(() => armJeopardyPhoneAnswer(5, 'BUZZ_ANSWER'));
+    BuzzerHost.lock().then(() => {
+      armJeopardyPhoneAnswer(BuzzerHost.secondsFor('buzz'), 'BUZZ_ANSWER');
+      showJeopardyHostJudge();
+    });
   }
   pushUndo(`${state.players[playerIdx].name} buzzed in`);
   ensureAudio();
@@ -5988,6 +6015,7 @@ function resolveCurrentClueCorrect(playerIdx, valueDelta) {
     html: `<span>&#10003; Correct! ${escapeHtml(state.players[playerIdx].name)} +${fmtMoney(valueDelta)} &bull; Answer: <strong>${escapeHtml(ac.clue.a)}</strong></span>`
   };
   playDing();
+  if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.lock();
   renderClueScreen();
   renderBoard();
   broadcastJudgeState();
@@ -6024,6 +6052,7 @@ function resolveCurrentClueWrong(playerIdx, valueDelta, isDD) {
       };
     }
   }
+  if (state.cluePhase === 'resolved' && window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.lock();
   renderClueScreen();
   renderBoard();
   broadcastJudgeState();
@@ -6032,6 +6061,9 @@ function resolveCurrentClueWrong(playerIdx, valueDelta, isDD) {
 
 function handleClueAnswerSubmit(override = null) {
   hostTookClueJudge();
+  if (window.BuzzerHost && BuzzerHost.isOn()) {
+    BuzzerHost.closeHostJudge();
+  }
   const ac = state.activeClue;
   if (!ac) return;
   const isDD = state.cluePhase === 'dd_clue';
@@ -6061,6 +6093,10 @@ function revealNobodyKnows() {
     cls: 'info',
     html: `<span>Correct response: <strong>${escapeHtml(ac.clue.a)}</strong></span>`
   };
+  if (window.BuzzerHost && BuzzerHost.isOn()) {
+    BuzzerHost.closeHostJudge();
+    BuzzerHost.lock();
+  }
   renderClueScreen();
   renderBoard();
   broadcastJudgeState();
@@ -6659,8 +6695,14 @@ $('btn-start-game').addEventListener('click', () => {
   ensureAudio();
   const teams = [0,1,2,3].slice(0, Number($('setup-pcount').value) || 3).map(i => ({ id: String(i), name: ($('setup-p' + (i+1)).value || ('Player ' + (i+1))).trim() }));
   BuzzerHost.onWinner((w) => {
+    if (state.cluePhase !== 'live') return;
     const idx = Number(w.team);
-    if (Number.isInteger(idx)) triggerBuzz(idx);
+    if (!Number.isInteger(idx)) return;
+    if (state.lockedOut.has(idx)) {
+      BuzzerHost.open();
+      return;
+    }
+    triggerBuzz(idx);
   });
   BuzzerHost.onAnswer(onJeopardyPhoneAnswer);
   BuzzerHost.onWager(onJeopardyPhoneWager);
@@ -6756,7 +6798,10 @@ $('btn-dd-lock').addEventListener('click', () => {
   broadcastJudgeState();
   if (window.BuzzerHost && BuzzerHost.isOn()) {
     const actor = BuzzerHost.actorForTeam(String(state.boardControl));
-    const startAnswer = () => armJeopardyPhoneAnswer(10, 'DD_ANSWER');
+    const startAnswer = () => {
+      armJeopardyPhoneAnswer(BuzzerHost.secondsFor('dd'), 'DD_ANSWER');
+      showJeopardyHostJudge();
+    };
     if (actor) BuzzerHost.setActor(actor).then(startAnswer);
     else startAnswer();
   }
@@ -6792,7 +6837,7 @@ $('btn-fj-action').addEventListener('click', () => {
       BuzzerHost.onTimeout(() => {
         if (state.fjPhase === 'clue') showToast("Time's up! Lock responses when ready.");
       });
-      BuzzerHost.beginAnswer({ seconds: 30, phase: 'FJ_ANSWER', prompt: 'Final Jeopardy response' });
+      BuzzerHost.beginAnswer({ seconds: BuzzerHost.secondsFor('final'), phase: 'FJ_ANSWER', prompt: 'Final Jeopardy response' });
     }
   } else if (state.fjPhase === 'clue') {
     if (window.BuzzerHost && BuzzerHost.isOn()) BuzzerHost.clearAnswerTimer();
@@ -6903,6 +6948,7 @@ window.addEventListener('load', fitTitleToBox);
 // Initial boot
 loadSettings();
 applyTitleAndPlayers();
+if (window.BuzzerHost && $('answer-time-host')) BuzzerHost.mountAnswerChoice($('answer-time-host'));
 updateUndoButtons();
 window.addEventListener('beforeunload', e => {
   if (window.WGN_LEAVING) return;
