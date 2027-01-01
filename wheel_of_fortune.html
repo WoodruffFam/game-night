@@ -1140,7 +1140,12 @@
         <div id="bonus-player-name" style="font-size:clamp(1.2rem,2.6vw,1.7rem);font-weight:900;">Winner Plays!</div>
       </div>
       <div style="display:flex;align-items:center;gap:10px;">
-        <div id="bonus-timer" class="bonus-timer">10</div>
+        <div id="bonus-timer" class="bonus-timer">30</div>
+        <select id="bonus-time-select" aria-label="Bonus solve time" style="padding:6px 8px;border-radius:8px;font-weight:800;">
+          <option value="30" selected>30 s</option>
+          <option value="60">60 s</option>
+          <option value="0">No limit</option>
+        </select>
         <button id="btn-bonus-judge" class="chip-btn" style="color:var(--gold);border-color:rgba(255,194,14,0.65);" data-online-only>Answer Key (host only)</button>
         <button id="btn-bonus-home" class="chip-btn">Home</button>
       </div>
@@ -1160,7 +1165,7 @@
     <div id="bonus-kb-card" class="keyboard-card" style="max-width:780px;width:100%;margin:0 auto;">
       <div class="kb-label">
         <span id="bonus-pick-label">Consonants: 0/3 &bull; Vowel: 0/1</span>
-        <button type="button" id="btn-bonus-reveal-picks" class="chip-btn active" disabled>Reveal Picks &amp; Start 10s Timer</button>
+        <button type="button" id="btn-bonus-reveal-picks" class="chip-btn active" disabled>Reveal Picks &amp; Start Timer</button>
       </div>
       <div id="bonus-kb-grid" class="kb-grid"></div>
     </div>
@@ -2583,12 +2588,12 @@ function openBonusRound() {
   state.bonusPickedCons = [];
   state.bonusPickedVowel = null;
   state.bonusPhase = 'pick';
-  state.bonusSeconds = 10;
+  state.bonusSeconds = 30;
   state.bonusRevealedLetters = new Set(RSTLNE);
 
   $('bonus-player-name').textContent = `${state.players[winIdx].name} ($${state.players[winIdx].total.toLocaleString()})`;
   $('bonus-category').textContent = state.bonusPuzzle.category;
-  $('bonus-timer').textContent = '10';
+  $('bonus-timer').textContent = '30';
   $('bonus-timer').classList.remove('low');
   $('bonus-status').innerHTML = '<span><strong>R, S, T, L, N, E</strong> revealed! Pick <strong>3 consonants</strong> and <strong>1 vowel</strong>.</span>';
   $('bonus-status').className = 'status-banner';
@@ -2648,9 +2653,16 @@ function startBonusTimer() {
   $('bonus-solve-form').classList.add('show');
   $('bonus-solve-input').value = '';
   $('bonus-solve-input').focus();
-  $('bonus-status').innerHTML = '<span><strong>10 SECONDS!</strong> Type your solve and press Enter!</span>';
+  const picked = Number(($('bonus-time-select') && $('bonus-time-select').value) || 30);
+  state.bonusNoLimit = picked === 0;
+  state.bonusSeconds = state.bonusNoLimit ? 0 : picked;
+  $('bonus-timer').textContent = state.bonusNoLimit ? '∞' : String(state.bonusSeconds);
+  $('bonus-status').innerHTML = state.bonusNoLimit
+    ? '<span><strong>NO LIMIT.</strong> Type your solve and press Enter. Host decides.</span>'
+    : `<span><strong>${state.bonusSeconds} SECONDS!</strong> Type your solve and press Enter!</span>`;
 
   stopBonusTimer();
+  if (state.bonusNoLimit) return;
   state.bonusTimerId = setInterval(() => {
     state.bonusSeconds -= 1;
     $('bonus-timer').textContent = Math.max(0, state.bonusSeconds);
@@ -2660,9 +2672,26 @@ function startBonusTimer() {
     }
     if (state.bonusSeconds <= 0) {
       stopBonusTimer();
-      finishBonusRound(false, "Time's up!");
+      showBonusHostDecide();
     }
   }, 1000);
+}
+
+function showBonusHostDecide() {
+  state.bonusPhase = 'solve';
+  $('bonus-status').className = 'status-banner';
+  $('bonus-status').innerHTML = '<span><strong>Time\'s up - host decides</strong></span>';
+  let box = document.getElementById('bonus-host-decide');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'bonus-host-decide';
+    box.style.cssText = 'display:flex;gap:12px;justify-content:center;margin:10px 0;';
+    box.innerHTML = '<button type="button" id="btn-bonus-host-correct" class="action-btn solve">Correct</button><button type="button" id="btn-bonus-host-wrong" class="chip-btn">Wrong</button>';
+    $('bonus-solve-form').after(box);
+    document.getElementById('btn-bonus-host-correct').onclick = () => { box.style.display = 'none'; finishBonusRound(true, ''); };
+    document.getElementById('btn-bonus-host-wrong').onclick = () => { box.style.display = 'none'; finishBonusRound(false, "Time's up - host marked wrong"); };
+  }
+  box.style.display = 'flex';
 }
 
 function finishBonusRound(won, msg) {

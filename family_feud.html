@@ -1482,6 +1482,7 @@ Feud</h1>
         <div id="fm-clock" class="fm-clock">20</div>
         <button id="btn-fm-t20" class="chip-btn">20s</button>
         <button id="btn-fm-t30" class="chip-btn">30s</button>
+        <button id="btn-fm-tnone" class="chip-btn">No limit</button>
         <button id="btn-fm-toggle" class="btn-start" style="font-size:0.9rem;padding:8px 18px;box-shadow:none;">Start Timer</button>
       </div>
     </div>
@@ -2755,9 +2756,10 @@ function updateFastTotals() {
 
 function setFmTime(sec) {
   stopFmTimer();
+  state.fmNoLimit = sec === 0;
   state.fmSeconds = sec;
-  $('fm-clock').textContent = sec;
-  $('fm-clock').classList.toggle('low', sec <= 5);
+  $('fm-clock').textContent = state.fmNoLimit ? '∞' : sec;
+  $('fm-clock').classList.toggle('low', !state.fmNoLimit && sec <= 5);
 }
 
 function stopFmTimer() {
@@ -2772,6 +2774,10 @@ function stopFmTimer() {
 function toggleFmTimer() {
   if (state.fmRunning) {
     stopFmTimer();
+    return;
+  }
+  if (state.fmNoLimit) {
+    $('fm-clock').textContent = '∞';
     return;
   }
   if (state.fmSeconds <= 0) setFmTime(20);
@@ -3107,15 +3113,56 @@ function renderPhaseBanner() {
 }
 
 function feudPhoneMatchIndex(guess) {
+  const hits = feudPhoneMatches(guess);
+  return hits.length === 1 ? hits[0] : (hits.length ? hits[0] : -1);
+}
+
+function feudPhoneMatches(guess) {
   const q = currentQ();
   const list = activeAnswers(q);
+  const hits = [];
   const exact = findMatchingAnswerIndex(guess, q);
-  if (exact >= 0) return exact;
-  if (!(window.BuzzerHost && BuzzerHost.fuzzyEquals)) return -1;
-  for (let i = 0; i < list.length; i++) {
-    if (BuzzerHost.fuzzyAny(guess, [list[i][0]])) return i;
+  if (exact >= 0) hits.push(exact);
+  if (window.BuzzerHost && BuzzerHost.fuzzyAny) {
+    for (let i = 0; i < list.length; i++) {
+      if (hits.indexOf(i) < 0 && BuzzerHost.fuzzyAny(guess, [list[i][0]])) hits.push(i);
+    }
   }
-  return -1;
+  return hits.filter((i) => !state.revealed.has(i));
+}
+
+function revealFeudMatch(guess) {
+  const hits = feudPhoneMatches(guess);
+  if (hits.length === 1) {
+    applyFeudPhoneGuess(guess, hits[0]);
+    return;
+  }
+  if (hits.length > 1) {
+    showFeudTilePick(hits, guess);
+    return;
+  }
+  showToast('No single tile matched. Tap the answer tile.');
+}
+
+function showFeudTilePick(hits, guess) {
+  let box = document.getElementById('feud-tile-pick');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'feud-tile-pick';
+    box.style.cssText = 'position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:78;background:#071828;color:#fff;border:3px solid #ffc20e;border-radius:16px;padding:16px;min-width:min(420px,92vw);text-align:center;';
+    document.body.appendChild(box);
+  }
+  const list = activeAnswers(currentQ());
+  box.innerHTML = '<div style="font-weight:900;margin-bottom:10px;">Which answer tile?</div>' + hits.map((i) =>
+    `<button type="button" data-tile="${i}" style="display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:0;font-weight:900;background:#ffc20e;color:#17212b;cursor:pointer;">${i + 1}. ${String(list[i][0]).replace(/[&<>]/g, '')} · ${list[i][1]}</button>`
+  ).join('');
+  box.style.display = 'block';
+  box.querySelectorAll('button').forEach((btn) => {
+    btn.onclick = () => {
+      box.style.display = 'none';
+      applyFeudPhoneGuess(guess, Number(btn.dataset.tile));
+    };
+  });
 }
 
 function armFeudPhoneAnswer() {
@@ -3132,11 +3179,8 @@ function armFeudPhoneAnswer() {
     const teamNow = state.faceoffBuzzer;
     BuzzerHost.showHostJudge({
       name: teamNow ? teamLabel(teamNow) : 'Player',
-      onTyped: (text) => {
-        const matchIdx = feudPhoneMatchIndex(text);
-        applyFeudPhoneGuess(text, matchIdx);
-      },
-      onCorrect: () => showToast('Tap the matching answer tile.'),
+      onTyped: (text) => revealFeudMatch(text),
+      onCorrect: () => revealFeudMatch(state.lastFeudGuess || ''),
       onWrong: () => applyFeudPhoneGuess(' ', -1)
     });
   };
@@ -3161,13 +3205,14 @@ function applyFeudPhoneGuess(guess, matchIdx) {
 function onFeudPhoneAnswer(answer) {
   if (!answer || state.phase !== 'faceoff' || state.faceoffBuzzer === null) return;
   BuzzerHost.clearAnswerTimer();
+  state.lastFeudGuess = answer.text;
   const matchIdx = feudPhoneMatchIndex(answer.text);
   BuzzerHost.showReview(answer.text, matchIdx >= 0, (correct) => {
-    if (correct && matchIdx < 0) {
-      showToast('Host accepted. Tap the matching answer tile.');
+    if (!correct) {
+      applyFeudPhoneGuess(answer.text, -1);
       return;
     }
-    applyFeudPhoneGuess(answer.text, correct ? matchIdx : -1);
+    revealFeudMatch(answer.text);
   });
 }
 
@@ -3547,6 +3592,7 @@ $('btn-fm-show-key').addEventListener('click', () => {
 });
 $('btn-fm-t20').addEventListener('click', () => setFmTime(20));
 $('btn-fm-t30').addEventListener('click', () => setFmTime(30));
+$('btn-fm-tnone').addEventListener('click', () => setFmTime(0));
 $('btn-fm-toggle').addEventListener('click', toggleFmTimer);
 
 $('btn-over-fast').addEventListener('click', () => {

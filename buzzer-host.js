@@ -91,8 +91,8 @@
       '<div data-review-text style="font-size:clamp(1.6rem,4vw,2.6rem);font-weight:900;margin:8px 0;word-break:break-word;"></div>' +
       '<div data-review-judge style="font-weight:800;margin-bottom:12px;"></div>' +
       '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">' +
-        '<button type="button" id="btn-buzz-accept" style="padding:10px 16px;border:0;border-radius:12px;font-weight:900;background:#10b981;color:#042016;cursor:pointer;">Accept</button>' +
-        '<button type="button" id="btn-buzz-reject" style="padding:10px 16px;border:0;border-radius:12px;font-weight:900;background:#ef4444;color:#fff;cursor:pointer;">Reject</button>' +
+        '<button type="button" id="btn-buzz-accept" style="padding:10px 16px;border:0;border-radius:12px;font-weight:900;background:#10b981;color:#042016;cursor:pointer;">Correct</button>' +
+        '<button type="button" id="btn-buzz-reject" style="padding:10px 16px;border:0;border-radius:12px;font-weight:900;background:#ef4444;color:#fff;cursor:pointer;">Wrong</button>' +
       '</div>';
     document.body.appendChild(review);
     document.getElementById('btn-buzz-accept').addEventListener('click', function () { BuzzerHost.finishReview(true); });
@@ -441,13 +441,10 @@
       BuzzerHost.hideReview();
       var box = document.getElementById('buzz-answer-review');
       box.querySelector('[data-review-text]').textContent = text || '(blank)';
-      box.querySelector('[data-review-judge]').textContent = autoCorrect ? 'Auto-judge: Correct' : 'Auto-judge: Wrong';
+      box.querySelector('[data-review-judge]').textContent = autoCorrect ? 'Suggestion: Correct — host confirms' : 'Suggestion: Wrong — host confirms';
       box.style.display = 'block';
       state.reviewApply = applyFn;
       state.reviewAuto = !!autoCorrect;
-      state.reviewTimer = setTimeout(function () {
-        BuzzerHost.finishReview(state.reviewAuto);
-      }, 3000);
     },
 
     finishReview: function (correct) {
